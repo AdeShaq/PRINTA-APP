@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import html2canvas from 'html2canvas';
@@ -38,32 +37,18 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     };
     
     const handlePrint = () => {
-       if (cardRef.current) {
-            html2canvas(cardRef.current, { 
-                backgroundColor: '#ffffff', // Ensure a solid white background for printing
-                scale: 2 // Increase resolution for better print quality
-            }).then(canvas => {
-                const dataUrl = canvas.toDataURL('image/png');
-                
-                const iframe = document.createElement('iframe');
-                iframe.style.position = 'absolute';
-                iframe.style.width = '0';
-                iframe.style.height = '0';
-                iframe.style.border = '0';
-                
-                document.body.appendChild(iframe);
-                
-                iframe.contentDocument?.write(`<html><head><title>Print QR Code</title></head><body style="text-align:center; margin: 0; padding: 20px;"><img src="${dataUrl}" style="max-width: 100%;" /></body></html>`);
-                iframe.contentDocument?.close();
-                
-                iframe.onload = function() {
-                    iframe.contentWindow?.focus();
-                    iframe.contentWindow?.print();
-                    document.body.removeChild(iframe);
-                };
-            });
-        }
-    }
+        const cardElement = cardRef.current;
+        if (!cardElement) return;
+
+        const onAfterPrint = () => {
+            cardElement.classList.remove('print-section');
+            window.removeEventListener('afterprint', onAfterPrint);
+        };
+
+        window.addEventListener('afterprint', onAfterPrint);
+        cardElement.classList.add('print-section');
+        window.print();
+    };
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 p-4" onClick={onClose}>
@@ -79,7 +64,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     </div>
                 </div>
 
-                <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                <div className="mt-6 flex flex-col sm:flex-row gap-3 no-print">
                     <button onClick={handlePrint} className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-blue-700 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                         <PrintIcon className="w-5 h-5"/> Print
                     </button>
@@ -88,7 +73,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     </button>
                 </div>
 
-                <button onClick={onClose} className="absolute top-2 right-2 p-1 text-gray-400 hover:text-gray-600 rounded-full bg-gray-100 hover:bg-gray-200">
+                <button onClick={onClose} className="absolute top-2 right-2 p-1 text-gray-400 hover:text-gray-600 rounded-full bg-gray-100 hover:bg-gray-200 no-print">
                      <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
