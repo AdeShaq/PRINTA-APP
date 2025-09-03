@@ -4,14 +4,23 @@ import { mockFirestore } from '../services/firebase.mock';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon } from './icons';
 
-// A mapping of common Nigerian bank names (normalized) to their potential deep link schemes.
+// A more comprehensive mapping of common Nigerian bank names to their deep link schemes.
 const bankDeepLinks: { [key: string]: string } = {
     'gtbank': 'gtworld://',
+    'guaranty trust bank': 'gtworld://',
     'kuda bank': 'kudabank://',
+    'kuda': 'kudabank://',
     'access bank': 'accessbank://',
     'zenith bank': 'zenithbank://',
     'first bank': 'firstmonie://',
+    'first bank of nigeria': 'firstmonie://',
     'uba': 'ubamobile://',
+    'united bank for africa': 'ubamobile://',
+    'opay': 'opay://',
+    'palmpay': 'palmpay://',
+    'wema bank': 'alat://',
+    'alat by wema': 'alat://',
+    'stanbic ibtc bank': 'stanbic://',
 };
 
 const CustomerPage: React.FC = () => {
@@ -82,28 +91,37 @@ const CustomerPage: React.FC = () => {
     
     const handleBankRedirect = () => {
         if (!printer) return;
-        
+
         const normalizedBankName = printer.bankName.toLowerCase().trim();
         const deepLink = bankDeepLinks[normalizedBankName];
+        let fallbackTimeout: number;
+
+        const handleBlur = () => {
+            // The window lost focus, indicating the deep link likely worked or a native prompt appeared.
+            clearTimeout(fallbackTimeout);
+            window.removeEventListener('blur', handleBlur);
+        };
 
         const fallback = () => {
+            window.removeEventListener('blur', handleBlur);
             navigator.clipboard.writeText(printer.accountNumber);
             setCopySuccess(true);
             setBankRedirectInfo(`Could not open ${printer.bankName} app. Account number copied!`);
             setTimeout(() => {
                 setBankRedirectInfo(null);
                 setCopySuccess(false);
-            }, 3000);
+            }, 4000);
         };
 
         if (deepLink) {
+            // Listen for the window losing focus
+            window.addEventListener('blur', handleBlur);
+            // Set a timer that will run the fallback if the app doesn't open
+            fallbackTimeout = window.setTimeout(fallback, 2500);
+            // Attempt to navigate to the deep link
             window.location.href = deepLink;
-            setTimeout(() => {
-                if (!document.hidden) {
-                    fallback();
-                }
-            }, 1200);
         } else {
+            // If the bank is not in our list, go straight to the fallback.
             fallback();
         }
     };
@@ -130,7 +148,6 @@ const CustomerPage: React.FC = () => {
             ));
             
             setSuccess(true);
-            const uploadedFileNames = files.map(f => f.name); // Keep track of uploaded files for success message
             setCustomerName('');
             setFiles([]);
             setTimeout(() => setSuccess(false), 6000);
