@@ -13,14 +13,14 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
     
-    // Data to be encoded in the QR code URL
-    const printerInfo = {
+    // CONSTRUCT a clearer URL with individual search parameters.
+    // This is more robust and easier to debug than a single base64 blob.
+    const queryParams = new URLSearchParams({
         fullName: printer.fullName,
         bankName: printer.bankName,
         accountNumber: printer.accountNumber,
-    };
-    const encodedData = encodeURIComponent(btoa(JSON.stringify(printerInfo)));
-    const qrUrl = `${window.location.origin}${window.location.pathname}#/p/${printer.uid}?data=${encodedData}`;
+    });
+    const qrUrl = `${window.location.origin}${window.location.pathname}#/p/${printer.uid}?${queryParams.toString()}`;
 
     useEffect(() => {
         if (canvasRef.current) {

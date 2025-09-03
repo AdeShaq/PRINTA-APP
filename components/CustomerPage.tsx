@@ -3,70 +3,7 @@ import { useParams, useLocation } from 'react-router-dom';
 import { mockFirestore } from '../services/firebase.mock';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon } from './icons';
-
-// A more comprehensive mapping of common Nigerian bank names to their deep link schemes.
-const bankDeepLinks: { [key: string]: string } = {
-    // GTBank
-    'guaranty trust bank': 'gtworld://',
-    'gtbank': 'gtworld://',
-    'gtb': 'gtworld://',
-
-    // Kuda
-    'kuda bank': 'kudabank://',
-    'kuda': 'kudabank://',
-    
-    // Access Bank
-    'access bank': 'accessbank://',
-    'access': 'accessbank://',
-
-    // Zenith Bank
-    'zenith bank': 'zenithbank://',
-    'zenith': 'zenithbank://',
-
-    // First Bank
-    'first bank of nigeria': 'firstmonie://',
-    'first bank': 'firstmonie://',
-    'firstbank': 'firstmonie://',
-    'fbn': 'firstmonie://',
-
-    // UBA
-    'united bank for africa': 'ubamobile://',
-    'uba': 'ubamobile://',
-
-    // OPay
-    'opay': 'opay://',
-
-    // PalmPay
-    'palmpay': 'palmpay://',
-
-    // Wema Bank
-    'alat by wema': 'alat://',
-    'wema bank': 'alat://',
-    'alat': 'alat://',
-
-    // Stanbic IBTC
-    'stanbic ibtc bank': 'stanbic://',
-    'stanbic': 'stanbic://',
-
-    // Fidelity Bank
-    'fidelity bank': 'fidelity://',
-    'fidelity': 'fidelity://',
-    
-    // Union Bank
-    'union bank': 'unionbank://',
-
-    // Sterling Bank
-    'sterling bank': 'sterling://',
-    'onebank': 'sterling://',
-
-    // Polaris Bank
-    'polaris bank': 'polaris://',
-    'polaris': 'polaris://',
-
-    // FCMB
-    'first city monument bank': 'fcmbmobile://',
-    'fcmb': 'fcmbmobile://',
-};
+import { findBank } from '../services/bankInfo';
 
 
 const CustomerPage: React.FC = () => {
@@ -84,34 +21,32 @@ const CustomerPage: React.FC = () => {
 
     useEffect(() => {
         const searchParams = new URLSearchParams(location.search);
-        const dataParam = searchParams.get('data');
+        const fullName = searchParams.get('fullName');
+        const bankName = searchParams.get('bankName');
+        const accountNumber = searchParams.get('accountNumber');
 
-        if (dataParam) {
+        if (printerId && fullName && bankName && accountNumber) {
             try {
-                const decodedData = JSON.parse(atob(decodeURIComponent(dataParam)));
-                if (decodedData.fullName && decodedData.bankName && decodedData.accountNumber && printerId) {
-                     const printerData: Printer = {
-                        uid: printerId,
-                        fullName: decodedData.fullName,
-                        bankName: decodedData.bankName,
-                        accountNumber: decodedData.accountNumber,
-                        email: '',
-                        phoneNumber: '',
-                        businessAddress: '',
-                    };
-                    setPrinter(printerData);
-                    // Add this printer to the local mock DB so that uploads can be associated with it.
-                    mockFirestore.addTempPrinter(printerData);
-                } else {
-                    throw new Error("Incomplete printer data in URL");
-                }
+                const printerData: Printer = {
+                    uid: printerId,
+                    fullName: fullName,
+                    bankName: bankName,
+                    accountNumber: accountNumber,
+                    email: '',
+                    phoneNumber: '',
+                    businessAddress: '',
+                };
+                setPrinter(printerData);
+                // Add this printer to the local mock DB so that uploads can be associated with it.
+                mockFirestore.addTempPrinter(printerData);
             } catch (e) {
-                console.error("Failed to parse printer data from URL", e);
+                console.error("Failed to process printer data from URL", e);
                 setError('Invalid or corrupted printer profile link.');
             } finally {
                 setLoading(false);
             }
         } else if (printerId) {
+            // Fallback for direct links without QR code data.
             setLoading(true);
             mockFirestore.getPrinter(printerId)
                 .then(data => {
@@ -137,55 +72,70 @@ const CustomerPage: React.FC = () => {
     
     const handleBankRedirect = () => {
         if (!printer) return;
-    
-        const normalizedBankName = printer.bankName.toLowerCase().trim();
-        let deepLink: string | undefined;
-    
-        // Improved matching: find the first key that is a substring of the normalized bank name.
-        // Sorting keys by length descending helps match "guaranty trust bank" before "gtb".
-        const sortedKeys = Object.keys(bankDeepLinks).sort((a, b) => b.length - a.length);
-        for (const key of sortedKeys) {
-            if (normalizedBankName.includes(key)) {
-                deepLink = bankDeepLinks[key];
-                break; 
-            }
-        }
-        
-        let fallbackTimeout: number;
-    
-        const handleBlur = () => {
-            // The window lost focus, indicating the deep link likely worked or a native prompt appeared.
-            clearTimeout(fallbackTimeout);
-            window.removeEventListener('blur', handleBlur);
-        };
-    
-        const fallback = () => {
-            window.removeEventListener('blur', handleBlur);
-            
-            // Use the existing copy handler for consistent behavior
-            handleFileCopy();
 
-            // Inform the user
-            setBankRedirectInfo(`Could not open ${printer.bankName} app. Account number copied!`);
-            
-            // Clear the message after a few seconds
+        const bankDetails = findBank(printer.bankName);
+
+        // This is the primary action, and it happens immediately.
+        navigator.clipboard.writeText(printer.accountNumber).catch(err => {
+            console.error('Failed to copy account number:', err);
+        });
+        setCopySuccess(true); // Show visual feedback for copy right away.
+
+        // If we can't find a deep link, the action is complete. Just inform the user.
+        if (!bankDetails) {
+            setBankRedirectInfo(`Auto-open is not supported for ${printer.bankName}, but the account number has been copied.`);
             setTimeout(() => {
+                setCopySuccess(false);
                 setBankRedirectInfo(null);
-            }, 4000);
-        };
-    
-        if (deepLink) {
-            // Listen for the window losing focus
-            window.addEventListener('blur', handleBlur);
-            // Set a timer that will run the fallback if the app doesn't open
-            fallbackTimeout = window.setTimeout(fallback, 2500);
-            // Attempt to navigate to the deep link
-            window.location.href = deepLink;
-        } else {
-            // If the bank is not in our deep link list, go straight to the fallback.
-            fallback();
+            }, 5000);
+            return;
         }
+
+        // If we found a deep link, manage expectations and attempt the redirect.
+        setBankRedirectInfo(`Copied! Trying to open your ${bankDetails.name} app...`);
+
+        const deepLink = bankDetails.deepLink;
+        let fallbackTimeout: number;
+
+        const cleanup = () => {
+            clearTimeout(fallbackTimeout);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+
+        const handleVisibilityChange = () => {
+            // If the tab is hidden, we assume the app switch was successful.
+            if (document.visibilityState === 'hidden') {
+                cleanup();
+                // The user is in their bank app, clear the info message after a short delay.
+                setTimeout(() => {
+                    setBankRedirectInfo(null);
+                    setCopySuccess(false);
+                }, 1500);
+            }
+        };
+        
+        // This is the fallback that runs if the app doesn't open.
+        const executeFallback = () => {
+            cleanup();
+            // Update the message to give the user a clear next step.
+            setBankRedirectInfo(`Couldn't open the app. Use the copied account number to complete the payment.`);
+            // Keep the "copied" checkmark and the message visible for a while.
+            setTimeout(() => {
+                setCopySuccess(false);
+                setBankRedirectInfo(null);
+            }, 5000);
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        
+        // Set a timer. If the browser tab is still visible after this time,
+        // we assume the deep link failed.
+        fallbackTimeout = window.setTimeout(executeFallback, 2500);
+
+        // Attempt to navigate to the deep link.
+        window.location.href = deepLink;
     };
+
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
