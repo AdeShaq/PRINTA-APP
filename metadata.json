@@ -1,0 +1,5 @@
+{
+  "name": "PRINTA",
+  "description": "A streamlined platform for printers in Nigeria to manage print jobs and for customers to easily send files for printing after scanning a QR code.",
+  "requestFramePermissions": []
+}
