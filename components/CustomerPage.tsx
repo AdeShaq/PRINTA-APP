@@ -161,12 +161,16 @@ const CustomerPage: React.FC = () => {
     
         const fallback = () => {
             window.removeEventListener('blur', handleBlur);
-            navigator.clipboard.writeText(printer.accountNumber);
-            setCopySuccess(true);
+            
+            // Use the existing copy handler for consistent behavior
+            handleFileCopy();
+
+            // Inform the user
             setBankRedirectInfo(`Could not open ${printer.bankName} app. Account number copied!`);
+            
+            // Clear the message after a few seconds
             setTimeout(() => {
                 setBankRedirectInfo(null);
-                setCopySuccess(false);
             }, 4000);
         };
     
@@ -178,7 +182,7 @@ const CustomerPage: React.FC = () => {
             // Attempt to navigate to the deep link
             window.location.href = deepLink;
         } else {
-            // If the bank is not in our list, go straight to the fallback.
+            // If the bank is not in our deep link list, go straight to the fallback.
             fallback();
         }
     };
