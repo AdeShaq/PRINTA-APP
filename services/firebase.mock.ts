@@ -1,4 +1,3 @@
-
 import type { Printer, PrintJob, User } from '../types';
 
 // --- MOCK DATABASE PERSISTENCE ---
@@ -191,5 +190,19 @@ export const mockFirestore = {
             resolve();
         }, 1000);
     });
+  },
+
+  addTempPrinter: (printer: Printer): void => {
+    // This function is for the customer-side to temporarily add printer info
+    // to their local storage so that file uploads can succeed.
+    MOCK_DB = deserializeDb(localStorage.getItem(DB_KEY)); // Ensure DB is fresh
+    if (!MOCK_DB.printers.has(printer.uid)) {
+        MOCK_DB.printers.set(printer.uid, printer);
+        // Also initialize an empty jobs array for this new printer
+        if (!MOCK_DB.jobs.has(printer.uid)) {
+            MOCK_DB.jobs.set(printer.uid, []);
+        }
+        saveDb();
+    }
   }
 };

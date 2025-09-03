@@ -1,6 +1,5 @@
-
 import React, { useState, useEffect, ChangeEvent } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import { mockFirestore } from '../services/firebase.mock';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon } from './icons';
@@ -17,6 +16,7 @@ const bankDeepLinks: { [key: string]: string } = {
 
 const CustomerPage: React.FC = () => {
     const { printerId } = useParams<{ printerId: string }>();
+    const location = useLocation();
     const [printer, setPrinter] = useState<Printer | null>(null);
     const [customerName, setCustomerName] = useState('');
     const [files, setFiles] = useState<File[]>([]);
@@ -28,18 +28,50 @@ const CustomerPage: React.FC = () => {
     const [bankRedirectInfo, setBankRedirectInfo] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!printerId) return;
-        setLoading(true);
-        mockFirestore.getPrinter(printerId)
-            .then(data => {
-                if (data) {
-                    setPrinter(data);
+        const searchParams = new URLSearchParams(location.search);
+        const dataParam = searchParams.get('data');
+
+        if (dataParam) {
+            try {
+                const decodedData = JSON.parse(atob(decodeURIComponent(dataParam)));
+                if (decodedData.fullName && decodedData.bankName && decodedData.accountNumber && printerId) {
+                     const printerData: Printer = {
+                        uid: printerId,
+                        fullName: decodedData.fullName,
+                        bankName: decodedData.bankName,
+                        accountNumber: decodedData.accountNumber,
+                        email: '',
+                        phoneNumber: '',
+                        businessAddress: '',
+                    };
+                    setPrinter(printerData);
+                    // Add this printer to the local mock DB so that uploads can be associated with it.
+                    mockFirestore.addTempPrinter(printerData);
                 } else {
-                    setError('Printer profile not found.');
+                    throw new Error("Incomplete printer data in URL");
                 }
-            })
-            .finally(() => setLoading(false));
-    }, [printerId]);
+            } catch (e) {
+                console.error("Failed to parse printer data from URL", e);
+                setError('Invalid or corrupted printer profile link.');
+            } finally {
+                setLoading(false);
+            }
+        } else if (printerId) {
+            setLoading(true);
+            mockFirestore.getPrinter(printerId)
+                .then(data => {
+                    if (data) {
+                        setPrinter(data);
+                    } else {
+                        setError('Printer profile not found.');
+                    }
+                })
+                .finally(() => setLoading(false));
+        } else {
+            setError("No printer profile specified.");
+            setLoading(false);
+        }
+    }, [printerId, location.search]);
 
     const handleFileCopy = () => {
         if (!printer) return;
@@ -60,20 +92,18 @@ const CustomerPage: React.FC = () => {
             setBankRedirectInfo(`Could not open ${printer.bankName} app. Account number copied!`);
             setTimeout(() => {
                 setBankRedirectInfo(null);
+                setCopySuccess(false);
             }, 3000);
         };
 
         if (deepLink) {
             window.location.href = deepLink;
-            // This is a heuristic: if the user is still on the page after a short delay,
-            // we assume the deep link failed to open the external app.
             setTimeout(() => {
                 if (!document.hidden) {
                     fallback();
                 }
             }, 1200);
         } else {
-            // Execute fallback if the bank isn't in our deep link list
             fallback();
         }
     };
@@ -82,117 +112,137 @@ const CustomerPage: React.FC = () => {
         if (e.target.files) {
             setFiles(Array.from(e.target.files));
         }
+        setSuccess(false);
+        setError(null);
     };
     
     const handleUpload = async () => {
         if (!printerId || !customerName || files.length === 0) {
-            setError('Please enter your name and select at least one file.');
+            setError('Please provide your name and select at least one file.');
             return;
         }
         setUploading(true);
         setError(null);
 
         try {
-            await Promise.all(files.map(file => mockFirestore.createJob(printerId, customerName, file)));
+            await Promise.all(files.map(file => 
+                mockFirestore.createJob(printerId, customerName, file)
+            ));
+            
             setSuccess(true);
+            const uploadedFileNames = files.map(f => f.name); // Keep track of uploaded files for success message
+            setCustomerName('');
+            setFiles([]);
+            setTimeout(() => setSuccess(false), 6000);
+
         } catch (err: any) {
-            setError(err.message || 'An error occurred during upload.');
+            setError(err.message || 'An unexpected error occurred during upload.');
         } finally {
             setUploading(false);
         }
     };
 
     if (loading) {
-        return <div className="flex items-center justify-center min-h-screen">Loading Profile...</div>;
+        return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-slate-500 animate-pulse">Loading Printer Profile...</p></div>;
     }
+
     if (error && !printer) {
-        return <div className="flex items-center justify-center min-h-screen text-red-500">{error}</div>;
+        return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600 bg-red-100 p-4 rounded-md">{error}</p></div>;
     }
+
     if (!printer) {
-        return null;
+        return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
     }
 
     return (
-        <div className="bg-slate-100 min-h-screen flex items-center justify-center p-4">
-            <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-6 space-y-6">
-                
-                {success ? (
-                     <div className="text-center py-10">
-                        <CheckCircleIcon className="w-16 h-16 text-green-500 mx-auto mb-4" />
-                        <h2 className="text-2xl font-bold text-slate-800">Files Sent!</h2>
-                        <p className="text-gray-600 mt-2">Your files have been successfully sent to {printer.fullName}.</p>
-                    </div>
-                ) : (
-                <>
-                    <div className="text-center">
-                        <h1 className="text-3xl font-bold text-slate-800">{printer.fullName}</h1>
-                        <p className="text-gray-500">Send files for printing</p>
-                    </div>
-
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center space-y-2">
-                        <p className="text-sm font-medium text-blue-800">Pay to:</p>
-                        
-                        <button 
+        <div className="min-h-screen bg-slate-100 flex flex-col justify-center items-center p-4">
+            <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                <div className="p-6 sm:p-8">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800">{printer.fullName}</h1>
+                    <p className="text-center text-slate-500 mt-1">Send your files for printing.</p>
+                    
+                    <div className="mt-6 bg-slate-50 border border-slate-200 rounded-lg p-4">
+                        <p className="text-sm font-medium text-slate-600 text-center">Payment Details</p>
+                        <div className="mt-3 text-center">
+                            <p className="font-semibold text-blue-900">{printer.bankName}</p>
+                            <div className="flex justify-center items-center gap-2 mt-1">
+                                <p className="text-xl sm:text-2xl text-slate-700 tracking-wider font-mono">{printer.accountNumber}</p>
+                                <button onClick={handleFileCopy} className="p-1.5 text-slate-500 hover:bg-slate-200 rounded-md transition-colors" aria-label="Copy account number">
+                                    {copySuccess ? <CheckCircleIcon className="w-5 h-5 text-green-600" /> : <CopyIcon className="w-5 h-5" />}
+                                </button>
+                            </div>
+                        </div>
+                         <button 
                             onClick={handleBankRedirect}
-                            className="w-full text-lg font-bold text-slate-900 bg-white border border-blue-200 rounded-md py-2 px-4 flex items-center justify-center gap-2 hover:bg-blue-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            aria-label={`Open ${printer.bankName} app`}
+                            className="mt-4 w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                         >
-                            {printer.bankName}
-                            <ExternalLinkIcon className="w-4 h-4 text-slate-500" />
+                            Pay with {printer.bankName} App <ExternalLinkIcon className="w-4 h-4" />
                         </button>
-                        
-                        <button onClick={handleFileCopy} className="inline-flex items-center gap-2 bg-white px-3 py-1.5 rounded-md text-slate-700 hover:bg-blue-100 transition-colors border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <span className="text-xl font-mono tracking-widest">{printer.accountNumber}</span>
-                            {copySuccess ? <CheckCircleIcon className="w-5 h-5 text-green-500"/> : <CopyIcon className="w-5 h-5" />}
-                        </button>
-                        
-                        {bankRedirectInfo && <p className="text-xs text-blue-700 mt-2">{bankRedirectInfo}</p>}
+                        {bankRedirectInfo && <p className="text-xs text-center text-slate-500 mt-2">{bankRedirectInfo}</p>}
                     </div>
 
-                    <div className="space-y-4">
-                        <div>
-                            <label htmlFor="customerName" className="block text-sm font-medium text-gray-700">Your Name</label>
-                            <input
-                                type="text"
-                                id="customerName"
-                                value={customerName}
-                                onChange={(e) => setCustomerName(e.target.value)}
-                                required
-                                className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                                placeholder="e.g. John Doe"
-                            />
-                        </div>
-                        <div>
-                           <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700 mb-1">Select File(s)</label>
-                           <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500 border-2 border-dashed border-gray-300 flex justify-center items-center h-32 p-4">
-                                <div className="text-center">
-                                    <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400"/>
-                                    <p className="text-sm text-gray-600">
-                                      {files.length > 0 ? `${files.length} file(s) selected` : "Click to upload"}
-                                    </p>
-                                    <input id="file-upload" name="file-upload" type="file" multiple className="sr-only" onChange={handleFileChange} />
+                    <div className="mt-8">
+                        {success ? (
+                            <div className="text-center p-4 bg-green-50 text-green-800 rounded-lg border border-green-200">
+                                <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
+                                <h3 className="mt-2 text-lg font-semibold">Upload Successful!</h3>
+                                <p className="mt-1 text-sm">Your file(s) have been sent to the printer.</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                <div>
+                                    <label htmlFor="customer-name" className="block text-sm font-medium text-gray-700">Your Name</label>
+                                    <input
+                                        type="text"
+                                        id="customer-name"
+                                        value={customerName}
+                                        onChange={(e) => setCustomerName(e.target.value)}
+                                        className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                        placeholder="e.g., Ada Okoro"
+                                        disabled={uploading}
+                                        aria-required="true"
+                                    />
                                 </div>
-                            </label>
-                        </div>
-                    </div>
-                    
-                    {files.length > 0 && (
-                        <ul className="text-sm text-gray-600 list-disc list-inside space-y-1">
-                            {files.map(f => <li key={f.name} className="truncate">{f.name}</li>)}
-                        </ul>
-                    )}
-                    
-                    {error && <p className="text-sm text-red-600 text-center">{error}</p>}
 
-                    <button
-                        onClick={handleUpload}
-                        disabled={uploading || !customerName || files.length === 0}
-                        className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed"
-                    >
-                        {uploading ? 'Sending...' : 'Send Files'}
-                    </button>
-                </>
-                )}
+                                <div>
+                                    <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700">File(s) to Print</label>
+                                    <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+                                        <div className="space-y-1 text-center">
+                                            <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400"/>
+                                            <div className="flex text-sm text-gray-600">
+                                                <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
+                                                    <span>Upload file(s)</span>
+                                                    <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} disabled={uploading} />
+                                                </label>
+                                                <p className="pl-1">or drag and drop</p>
+                                            </div>
+                                            <p className="text-xs text-gray-500">PDF, DOCX, PNG, JPG etc.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {files.length > 0 && (
+                                    <div className="text-sm text-slate-600">
+                                        <p className="font-medium">Selected files:</p>
+                                        <ul className="list-disc list-inside mt-1 space-y-1" aria-label="Selected files">
+                                            {files.map((file, index) => <li key={index}>{file.name}</li>)}
+                                        </ul>
+                                    </div>
+                                )}
+
+                                {error && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
+                                
+                                <button
+                                    onClick={handleUpload}
+                                    disabled={uploading || !customerName || files.length === 0}
+                                    className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400 disabled:cursor-not-allowed"
+                                >
+                                    {uploading ? 'Uploading...' : 'Send to Printer'}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
             </div>
         </div>
     );

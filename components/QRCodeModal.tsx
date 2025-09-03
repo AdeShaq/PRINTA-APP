@@ -12,7 +12,15 @@ interface QRCodeModalProps {
 const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
-    const qrUrl = `${window.location.origin}${window.location.pathname}#/p/${printer.uid}`;
+    
+    // Data to be encoded in the QR code URL
+    const printerInfo = {
+        fullName: printer.fullName,
+        bankName: printer.bankName,
+        accountNumber: printer.accountNumber,
+    };
+    const encodedData = encodeURIComponent(btoa(JSON.stringify(printerInfo)));
+    const qrUrl = `${window.location.origin}${window.location.pathname}#/p/${printer.uid}?data=${encodedData}`;
 
     useEffect(() => {
         if (canvasRef.current) {
