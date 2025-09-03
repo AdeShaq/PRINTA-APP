@@ -73,67 +73,75 @@ const CustomerPage: React.FC = () => {
     const handleBankRedirect = () => {
         if (!printer) return;
 
-        const bankDetails = findBank(printer.bankName);
-
-        // This is the primary action, and it happens immediately.
+        // Immediately copy the account number as the primary action.
         navigator.clipboard.writeText(printer.accountNumber).catch(err => {
             console.error('Failed to copy account number:', err);
         });
-        setCopySuccess(true); // Show visual feedback for copy right away.
+        setCopySuccess(true); 
 
-        // If we can't find a deep link, the action is complete. Just inform the user.
+        const bankDetails = findBank(printer.bankName);
+
         if (!bankDetails) {
             setBankRedirectInfo(`Auto-open is not supported for ${printer.bankName}, but the account number has been copied.`);
-            setTimeout(() => {
-                setCopySuccess(false);
-                setBankRedirectInfo(null);
-            }, 5000);
+            setTimeout(() => setCopySuccess(false), 3000);
             return;
         }
 
-        // If we found a deep link, manage expectations and attempt the redirect.
-        setBankRedirectInfo(`Copied! Trying to open your ${bankDetails.name} app...`);
+        // Detect iOS to provide a more reliable experience.
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
 
-        const deepLink = bankDetails.deepLink;
-        let fallbackTimeout: number;
+        // On iOS, custom URL schemes are unreliable and show a harsh error message.
+        // Redirecting to the App Store is a more robust UX. The user will see an "Open" button if the app is installed.
+        if (isIOS) {
+            if (bankDetails.iosLink) {
+                setBankRedirectInfo(`Account number copied. Continue to the App Store to open ${bankDetails.name}.`);
+                window.location.href = bankDetails.iosLink;
+            } else {
+                setBankRedirectInfo(`Account number copied. Please open your banking app manually.`);
+                setTimeout(() => setCopySuccess(false), 3000); // Clear the checkmark
+            }
+            return;
+        }
+        
+        // For other platforms (Android, Desktop), we can attempt the deep link with a fallback.
+        if (bankDetails.deepLink) {
+            setBankRedirectInfo(`Copied! Trying to open your ${bankDetails.name} app...`);
+            
+            const deepLink = bankDetails.deepLink;
+            let fallbackTimeout: number;
 
-        const cleanup = () => {
-            clearTimeout(fallbackTimeout);
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
-        };
+            const cleanup = () => {
+                clearTimeout(fallbackTimeout);
+                document.removeEventListener('visibilitychange', handleVisibilityChange);
+            };
 
-        const handleVisibilityChange = () => {
-            // If the tab is hidden, we assume the app switch was successful.
-            if (document.visibilityState === 'hidden') {
+            const handleVisibilityChange = () => {
+                if (document.visibilityState === 'hidden') {
+                    cleanup();
+                    setTimeout(() => {
+                        setBankRedirectInfo(null);
+                        setCopySuccess(false);
+                    }, 1500);
+                }
+            };
+            
+            const executeFallback = () => {
                 cleanup();
-                // The user is in their bank app, clear the info message after a short delay.
+                setBankRedirectInfo(`Couldn't open the app. Use the copied account number to complete the payment.`);
                 setTimeout(() => {
                     setBankRedirectInfo(null);
                     setCopySuccess(false);
-                }, 1500);
-            }
-        };
-        
-        // This is the fallback that runs if the app doesn't open.
-        const executeFallback = () => {
-            cleanup();
-            // Update the message to give the user a clear next step.
-            setBankRedirectInfo(`Couldn't open the app. Use the copied account number to complete the payment.`);
-            // Keep the "copied" checkmark and the message visible for a while.
-            setTimeout(() => {
-                setCopySuccess(false);
-                setBankRedirectInfo(null);
-            }, 5000);
-        };
+                }, 5000);
+            };
 
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-        
-        // Set a timer. If the browser tab is still visible after this time,
-        // we assume the deep link failed.
-        fallbackTimeout = window.setTimeout(executeFallback, 2500);
-
-        // Attempt to navigate to the deep link.
-        window.location.href = deepLink;
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            fallbackTimeout = window.setTimeout(executeFallback, 2500);
+            window.location.href = deepLink;
+        } else {
+            // Fallback if there's no deep link available for the platform.
+            setBankRedirectInfo(`Account number copied. Please open your banking app manually.`);
+            setTimeout(() => setCopySuccess(false), 3000);
+        }
     };
 
 
