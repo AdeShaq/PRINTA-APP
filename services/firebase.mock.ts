@@ -1,17 +1,51 @@
 
 import type { Printer, PrintJob, User } from '../types';
 
-// --- MOCK DATABASE ---
-const MOCK_DB = {
-  printers: new Map<string, Printer>(),
-  jobs: new Map<string, PrintJob[]>(),
+// --- MOCK DATABASE PERSISTENCE ---
+
+const DB_KEY = 'printa-mock-db';
+
+// Helper to serialize the DB state, converting Maps to Arrays for JSON.
+const serializeDb = (db: { printers: Map<string, Printer>, jobs: Map<string, PrintJob[]> }) => {
+  return JSON.stringify({
+    printers: Array.from(db.printers.entries()),
+    jobs: Array.from(db.jobs.entries()),
+  });
 };
 
-// --- PRINTERS ---
-// All demo printers have been removed.
+// Helper to deserialize the DB state, converting Arrays back to Maps.
+const deserializeDb = (json: string | null): { printers: Map<string, Printer>, jobs: Map<string, PrintJob[]> } => {
+  if (!json) {
+    return {
+      printers: new Map<string, Printer>(),
+      jobs: new Map<string, PrintJob[]>(),
+    };
+  }
+  try {
+    const data = JSON.parse(json);
+    return {
+      printers: new Map(data.printers || []),
+      jobs: new Map(data.jobs || []),
+    };
+  } catch (e) {
+    console.error("Failed to parse mock DB from localStorage", e);
+    return {
+      printers: new Map<string, Printer>(),
+      jobs: new Map<string, PrintJob[]>(),
+    };
+  }
+};
 
-// --- JOBS ---
-// All demo jobs have been removed.
+let MOCK_DB = deserializeDb(localStorage.getItem(DB_KEY));
+
+const saveDb = () => {
+    try {
+        localStorage.setItem(DB_KEY, serializeDb(MOCK_DB));
+    } catch (e) {
+        console.error("Failed to save mock DB to localStorage", e);
+    }
+};
+
 
 // --- MOCK AUTH ---
 let currentUser: User | null = null;
@@ -51,8 +85,8 @@ export const mockFirebaseAuth = {
             const newPrinter: Printer = { ...printerData, uid };
             MOCK_DB.printers.set(uid, newPrinter);
             currentUser = { uid, email: newPrinter.email };
-            // Initialize with an empty job list instead of demo data
             MOCK_DB.jobs.set(uid, []);
+            saveDb(); // Persist changes
             notifyListener();
             resolve(currentUser);
         }, 500);
@@ -71,9 +105,7 @@ export const mockFirebaseAuth = {
 
   onAuthStateChanged: (callback: (user: User | null) => void) => {
     authStateListener = callback;
-    // Immediately invoke with current state
     setTimeout(() => notifyListener(), 0);
-    // Return an unsubscribe function
     return () => {
       authStateListener = null;
     };
@@ -86,27 +118,29 @@ export const mockFirebaseAuth = {
 export const mockFirestore = {
   getPrinter: async (uid: string): Promise<Printer | null> => {
     return new Promise(resolve => {
+        // Re-load DB from local storage in case it was updated in another tab/device
+        MOCK_DB = deserializeDb(localStorage.getItem(DB_KEY));
         setTimeout(() => resolve(MOCK_DB.printers.get(uid) || null), 300);
     });
   },
 
   getJobs: (printerId: string, callback: (jobs: PrintJob[]) => void): (() => void) => {
-    // Simulate real-time subscription
-    const interval = setInterval(() => {
+    const updateJobs = () => {
         const jobs = (MOCK_DB.jobs.get(printerId) || []).filter(job => {
-            // Auto-delete after 24 hours
             const isOld = (Date.now() - job.createdAt) > 24 * 60 * 60 * 1000;
             return !isOld;
         });
-        MOCK_DB.jobs.set(printerId, jobs); // update the DB
+        if (jobs.length !== (MOCK_DB.jobs.get(printerId) || []).length) {
+          MOCK_DB.jobs.set(printerId, jobs);
+          saveDb();
+        }
         callback(jobs.sort((a, b) => b.createdAt - a.createdAt));
-    }, 1000);
+    }
     
-    // initial call
-    const jobs = MOCK_DB.jobs.get(printerId) || [];
-    callback(jobs.sort((a, b) => b.createdAt - a.createdAt));
+    const interval = setInterval(updateJobs, 1000);
+    updateJobs();
 
-    return () => clearInterval(interval); // Unsubscribe function
+    return () => clearInterval(interval);
   },
 
   deleteMultipleJobs: async (printerId: string, jobIds: string[]): Promise<void> => {
@@ -116,6 +150,7 @@ export const mockFirestore = {
             const jobIdsSet = new Set(jobIds);
             jobs = jobs.filter(j => !jobIdsSet.has(j.id));
             MOCK_DB.jobs.set(printerId, jobs);
+            saveDb(); // Persist changes
             resolve();
         }, 300);
     });
@@ -127,6 +162,7 @@ export const mockFirestore = {
             let jobs = MOCK_DB.jobs.get(printerId) || [];
             jobs = jobs.filter(j => j.id !== jobId);
             MOCK_DB.jobs.set(printerId, jobs);
+            saveDb(); // Persist changes
             resolve();
         }, 300);
     });
@@ -134,6 +170,7 @@ export const mockFirestore = {
   
   createJob: async (printerId: string, customerName: string, file: File): Promise<void> => {
     return new Promise((resolve, reject) => {
+        MOCK_DB = deserializeDb(localStorage.getItem(DB_KEY)); // Ensure DB is fresh
         if (!MOCK_DB.printers.has(printerId)) {
             reject(new Error("Printer not found"));
             return;
@@ -144,12 +181,13 @@ export const mockFirestore = {
                 id: `job-${Date.now()}`,
                 customerName,
                 fileName: file.name,
-                fileUrl: URL.createObjectURL(file), // Mock storage URL
+                fileUrl: URL.createObjectURL(file),
                 createdAt: Date.now(),
                 printerId,
             };
             jobs.push(newJob);
             MOCK_DB.jobs.set(printerId, jobs);
+            saveDb(); // Persist changes
             resolve();
         }, 1000);
     });
