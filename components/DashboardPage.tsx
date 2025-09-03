@@ -1,10 +1,10 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Header from './Header';
 import { useAuth } from '../hooks/useAuth';
 import { mockFirestore } from '../services/firebase.mock';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 
 const DashboardPage: React.FC = () => {
@@ -13,6 +13,9 @@ const DashboardPage: React.FC = () => {
     const [printer, setPrinter] = useState<Printer | null>(null);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [sortBy, setSortBy] = useState('date-desc'); // Default sort: newest first
+    const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
 
     useEffect(() => {
         if (!user) return;
@@ -38,17 +41,81 @@ const DashboardPage: React.FC = () => {
             }
         };
     }, [user]);
+    
+    const filteredAndSortedJobs = useMemo(() => {
+        return jobs
+            .filter(job =>
+                job.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                job.fileName.toLowerCase().includes(searchTerm.toLowerCase())
+            )
+            .sort((a, b) => {
+                switch (sortBy) {
+                    case 'date-asc':
+                        return a.createdAt - b.createdAt;
+                    case 'name-asc':
+                        return a.fileName.localeCompare(b.fileName);
+                    case 'name-desc':
+                        return b.fileName.localeCompare(a.fileName);
+                    case 'date-desc':
+                    default:
+                        return b.createdAt - a.createdAt;
+                }
+            });
+    }, [jobs, searchTerm, sortBy]);
+
+    useEffect(() => {
+        // Clear selection if filtered jobs change
+        setSelectedJobs([]);
+    }, [searchTerm, sortBy]);
+
+    const handleSelectJob = (jobId: string) => {
+        setSelectedJobs(prev => 
+            prev.includes(jobId) 
+                ? prev.filter(id => id !== jobId) 
+                : [...prev, jobId]
+        );
+    };
+
+    const handleSelectAll = () => {
+        if (selectedJobs.length === filteredAndSortedJobs.length) {
+            setSelectedJobs([]);
+        } else {
+            setSelectedJobs(filteredAndSortedJobs.map(job => job.id));
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        if (!user || selectedJobs.length === 0) return;
+        const count = selectedJobs.length;
+        if (window.confirm(`Are you sure you want to delete ${count} selected job(s)? This action cannot be undone.`)) {
+            const originalJobs = [...jobs];
+            // Optimistic update
+            setJobs(prevJobs => prevJobs.filter(job => !selectedJobs.includes(job.id)));
+            const deletedJobs = [...selectedJobs];
+            setSelectedJobs([]);
+            try {
+              await mockFirestore.deleteMultipleJobs(user.uid, deletedJobs);
+            } catch (error) {
+              console.error("Failed to delete jobs:", error);
+              // Revert on failure
+              setJobs(originalJobs);
+            }
+        }
+    };
 
     const handleDelete = async (jobId: string) => {
         if (!user) return;
-        // Optimistic UI update
-        setJobs(prevJobs => prevJobs.filter(job => job.id !== jobId));
-        try {
-          await mockFirestore.deleteJob(user.uid, jobId);
-        } catch (error) {
-          // Revert if error
-          // In a real app, you'd refetch or show a toast message
-          console.error("Failed to delete job:", error);
+        if (window.confirm('Are you sure you want to delete this print job? This action cannot be undone.')) {
+            // Optimistic UI update
+            setJobs(prevJobs => prevJobs.filter(job => job.id !== jobId));
+            setSelectedJobs(prev => prev.filter(id => id !== jobId));
+            try {
+              await mockFirestore.deleteJob(user.uid, jobId);
+            } catch (error) {
+              // Revert if error
+              // In a real app, you'd refetch or show a toast message
+              console.error("Failed to delete job:", error);
+            }
         }
     };
     
@@ -69,19 +136,30 @@ const DashboardPage: React.FC = () => {
       });
     }
 
-    const JobCard: React.FC<{ job: PrintJob }> = ({ job }) => {
+    const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void }> = ({ job, isSelected, onSelect }) => {
         const date = new Date(job.createdAt);
         return (
-            <div className="bg-white p-4 rounded-lg shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
-                <div className="flex-grow">
-                    <p className="font-semibold text-blue-800">{job.fileName}</p>
-                    <p className="text-sm text-gray-600">From: <span className="font-medium">{job.customerName}</span></p>
-                    <p className="text-xs text-gray-400">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
+            <div className={`p-4 rounded-lg shadow-md flex items-center gap-4 transition-colors ${isSelected ? 'bg-blue-50 border-blue-300 border' : 'bg-white'}`}>
+                <div className="flex-shrink-0">
+                    <input 
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => onSelect(job.id)}
+                        className="h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        aria-label={`Select job ${job.fileName}`}
+                    />
                 </div>
-                <div className="flex items-center space-x-2 justify-end">
-                    <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors"><DownloadIcon className="w-5 h-5" /></button>
-                    <button onClick={() => handlePrintFile(job.fileUrl)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors"><PrintIcon className="w-5 h-5" /></button>
-                    <button onClick={() => handleDelete(job.id)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors"><TrashIcon className="w-5 h-5" /></button>
+                <div className="flex-grow flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
+                    <div className="flex-grow">
+                        <p className="font-semibold text-blue-800">{job.fileName}</p>
+                        <p className="text-sm text-gray-600">From: <span className="font-medium">{job.customerName}</span></p>
+                        <p className="text-xs text-gray-400">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
+                    </div>
+                    <div className="flex items-center space-x-2 justify-end">
+                        <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handlePrintFile(job.fileUrl)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handleDelete(job.id)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
+                    </div>
                 </div>
             </div>
         )
@@ -91,26 +169,100 @@ const DashboardPage: React.FC = () => {
         <div className="min-h-screen bg-slate-100">
             <Header />
             <main className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-                <div className="flex justify-between items-center mb-6">
+                <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
                     <div>
                         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
                         <p className="text-gray-600 mt-1">Manage all your customer tasks here.</p>
                     </div>
                     <button
                         onClick={() => setIsModalOpen(true)}
-                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                        className="flex-shrink-0 flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                     >
                         <QrCodeIcon className="w-5 h-5" />
                         My QR Code
                     </button>
                 </div>
 
-                {loading ? (
-                    <p>Loading jobs...</p>
-                ) : jobs.length > 0 ? (
-                    <div className="space-y-4">
-                        {jobs.map(job => <JobCard key={job.id} job={job} />)}
+                <div className="flex flex-col sm:flex-row gap-4 mb-6">
+                    <div className="relative flex-grow">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <SearchIcon className="h-5 w-5 text-gray-400" />
+                        </div>
+                        <input
+                            type="search"
+                            placeholder="Search by customer or file name..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                            aria-label="Search print jobs"
+                        />
                     </div>
+                    <div className="flex-shrink-0">
+                         <select
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value)}
+                            className="block w-full sm:w-auto pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+                            aria-label="Sort print jobs by"
+                        >
+                            <option value="date-desc">Newest First</option>
+                            <option value="date-asc">Oldest First</option>
+                            <option value="name-asc">File Name (A-Z)</option>
+                            <option value="name-desc">File Name (Z-A)</option>
+                        </select>
+                    </div>
+                </div>
+
+                {loading ? (
+                    <p className="text-center text-gray-500">Loading jobs...</p>
+                ) : jobs.length > 0 ? (
+                    <>
+                        <div className="flex items-center justify-between mb-4 px-1">
+                            <div className="relative flex items-start">
+                                <div className="flex items-center h-5">
+                                    <input
+                                        id="select-all"
+                                        type="checkbox"
+                                        className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded cursor-pointer disabled:cursor-not-allowed"
+                                        checked={filteredAndSortedJobs.length > 0 && selectedJobs.length === filteredAndSortedJobs.length}
+                                        onChange={handleSelectAll}
+                                        disabled={filteredAndSortedJobs.length === 0}
+                                        aria-label="Select all visible jobs"
+                                    />
+                                </div>
+                                <div className="ml-3 text-sm">
+                                    <label htmlFor="select-all" className="font-medium text-gray-700 cursor-pointer">
+                                        Select All
+                                    </label>
+                                </div>
+                            </div>
+                            {selectedJobs.length > 0 && (
+                                <button
+                                    onClick={handleBulkDelete}
+                                    className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                                >
+                                    <TrashIcon className="w-4 h-4 mr-2" />
+                                    Delete ({selectedJobs.length})
+                                </button>
+                            )}
+                        </div>
+                        {filteredAndSortedJobs.length > 0 ? (
+                            <div className="space-y-4">
+                                {filteredAndSortedJobs.map(job => 
+                                    <JobCard 
+                                        key={job.id} 
+                                        job={job} 
+                                        isSelected={selectedJobs.includes(job.id)} 
+                                        onSelect={handleSelectJob} 
+                                    />
+                                )}
+                            </div>
+                        ) : (
+                             <div className="text-center py-16 bg-white rounded-lg shadow">
+                                <h3 className="text-lg font-medium text-gray-900">No Matching Jobs</h3>
+                                <p className="mt-1 text-sm text-gray-500">Your search for "{searchTerm}" did not match any jobs.</p>
+                            </div>
+                        )}
+                    </>
                 ) : (
                     <div className="text-center py-16 bg-white rounded-lg shadow">
                         <h3 className="text-lg font-medium text-gray-900">No new jobs yet</h3>

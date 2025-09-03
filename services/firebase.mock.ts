@@ -7,23 +7,11 @@ const MOCK_DB = {
   jobs: new Map<string, PrintJob[]>(),
 };
 
-// Pre-populate with a waitlist user for demonstration
-const waitlistPrinter: Printer = {
-  uid: 'waitlist-user-123',
-  fullName: 'Ada Lovelace',
-  email: 'waitlist@printa.com',
-  phoneNumber: '08012345678',
-  businessAddress: '123 Innovation Drive, Lagos',
-  bankName: 'GTBank',
-  accountNumber: '0123456789'
-};
-MOCK_DB.printers.set(waitlistPrinter.uid, waitlistPrinter);
+// --- PRINTERS ---
+// All demo printers have been removed.
 
-const initialJobs: PrintJob[] = [
-    { id: 'job-1', customerName: 'Charles Babbage', fileName: 'analytical_engine.pdf', fileUrl: '#', createdAt: Date.now() - 3600000, printerId: 'waitlist-user-123' },
-    { id: 'job-2', customerName: 'Grace Hopper', fileName: 'compiler_notes.docx', fileUrl: '#', createdAt: Date.now(), printerId: 'waitlist-user-123' },
-];
-MOCK_DB.jobs.set(waitlistPrinter.uid, initialJobs);
+// --- JOBS ---
+// All demo jobs have been removed.
 
 // --- MOCK AUTH ---
 let currentUser: User | null = null;
@@ -63,6 +51,7 @@ export const mockFirebaseAuth = {
             const newPrinter: Printer = { ...printerData, uid };
             MOCK_DB.printers.set(uid, newPrinter);
             currentUser = { uid, email: newPrinter.email };
+            // Initialize with an empty job list instead of demo data
             MOCK_DB.jobs.set(uid, []);
             notifyListener();
             resolve(currentUser);
@@ -118,6 +107,18 @@ export const mockFirestore = {
     callback(jobs.sort((a, b) => b.createdAt - a.createdAt));
 
     return () => clearInterval(interval); // Unsubscribe function
+  },
+
+  deleteMultipleJobs: async (printerId: string, jobIds: string[]): Promise<void> => {
+    return new Promise(resolve => {
+        setTimeout(() => {
+            let jobs = MOCK_DB.jobs.get(printerId) || [];
+            const jobIdsSet = new Set(jobIds);
+            jobs = jobs.filter(j => !jobIdsSet.has(j.id));
+            MOCK_DB.jobs.set(printerId, jobs);
+            resolve();
+        }, 300);
+    });
   },
 
   deleteJob: async (printerId: string, jobId: string): Promise<void> => {
