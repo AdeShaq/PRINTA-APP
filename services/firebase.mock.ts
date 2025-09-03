@@ -123,6 +123,23 @@ export const mockFirestore = {
     });
   },
 
+  updatePrinter: async (uid: string, data: Partial<Printer>): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        MOCK_DB = deserializeDb(localStorage.getItem(DB_KEY));
+        const currentPrinter = MOCK_DB.printers.get(uid);
+        if (currentPrinter) {
+          const updatedPrinter = { ...currentPrinter, ...data };
+          MOCK_DB.printers.set(uid, updatedPrinter);
+          saveDb();
+          resolve();
+        } else {
+          reject(new Error("Printer not found for update."));
+        }
+      }, 500);
+    });
+  },
+
   getJobs: (printerId: string, callback: (jobs: PrintJob[]) => void): (() => void) => {
     const updateJobs = () => {
         const jobs = (MOCK_DB.jobs.get(printerId) || []).filter(job => {

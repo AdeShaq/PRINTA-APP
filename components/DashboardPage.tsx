@@ -4,15 +4,17 @@ import Header from './Header';
 import { useAuth } from '../hooks/useAuth';
 import { mockFirestore } from '../services/firebase.mock';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
+import ProfileModal from './ProfileModal';
 
 const DashboardPage: React.FC = () => {
     const { user } = useAuth();
     const [jobs, setJobs] = useState<PrintJob[]>([]);
     const [printer, setPrinter] = useState<Printer | null>(null);
     const [loading, setLoading] = useState(true);
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+    const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [sortBy, setSortBy] = useState('date-desc'); // Default sort: newest first
     const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
@@ -174,13 +176,22 @@ const DashboardPage: React.FC = () => {
                         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
                         <p className="text-gray-600 mt-1">Manage all your customer tasks here.</p>
                     </div>
-                    <button
-                        onClick={() => setIsModalOpen(true)}
-                        className="flex-shrink-0 flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                    >
-                        <QrCodeIcon className="w-5 h-5" />
-                        My QR Code
-                    </button>
+                    <div className="flex-shrink-0 flex items-center gap-2">
+                        <button
+                            onClick={() => setIsProfileModalOpen(true)}
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                        >
+                            <EditIcon className="w-5 h-5" />
+                            Edit Profile
+                        </button>
+                        <button
+                            onClick={() => setIsQrModalOpen(true)}
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                        >
+                            <QrCodeIcon className="w-5 h-5" />
+                            My QR Code
+                        </button>
+                    </div>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-4 mb-6">
@@ -270,7 +281,8 @@ const DashboardPage: React.FC = () => {
                     </div>
                 )}
             </main>
-            {isModalOpen && printer && <QRCodeModal printer={printer} onClose={() => setIsModalOpen(false)} />}
+            {isQrModalOpen && printer && <QRCodeModal printer={printer} onClose={() => setIsQrModalOpen(false)} />}
+            {isProfileModalOpen && printer && <ProfileModal printer={printer} onClose={() => setIsProfileModalOpen(false)} onProfileUpdate={setPrinter} />}
         </div>
     );
 };

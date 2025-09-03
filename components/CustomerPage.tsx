@@ -6,22 +6,68 @@ import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon } from './
 
 // A more comprehensive mapping of common Nigerian bank names to their deep link schemes.
 const bankDeepLinks: { [key: string]: string } = {
-    'gtbank': 'gtworld://',
+    // GTBank
     'guaranty trust bank': 'gtworld://',
+    'gtbank': 'gtworld://',
+    'gtb': 'gtworld://',
+
+    // Kuda
     'kuda bank': 'kudabank://',
     'kuda': 'kudabank://',
+    
+    // Access Bank
     'access bank': 'accessbank://',
+    'access': 'accessbank://',
+
+    // Zenith Bank
     'zenith bank': 'zenithbank://',
-    'first bank': 'firstmonie://',
+    'zenith': 'zenithbank://',
+
+    // First Bank
     'first bank of nigeria': 'firstmonie://',
-    'uba': 'ubamobile://',
+    'first bank': 'firstmonie://',
+    'firstbank': 'firstmonie://',
+    'fbn': 'firstmonie://',
+
+    // UBA
     'united bank for africa': 'ubamobile://',
+    'uba': 'ubamobile://',
+
+    // OPay
     'opay': 'opay://',
+
+    // PalmPay
     'palmpay': 'palmpay://',
-    'wema bank': 'alat://',
+
+    // Wema Bank
     'alat by wema': 'alat://',
+    'wema bank': 'alat://',
+    'alat': 'alat://',
+
+    // Stanbic IBTC
     'stanbic ibtc bank': 'stanbic://',
+    'stanbic': 'stanbic://',
+
+    // Fidelity Bank
+    'fidelity bank': 'fidelity://',
+    'fidelity': 'fidelity://',
+    
+    // Union Bank
+    'union bank': 'unionbank://',
+
+    // Sterling Bank
+    'sterling bank': 'sterling://',
+    'onebank': 'sterling://',
+
+    // Polaris Bank
+    'polaris bank': 'polaris://',
+    'polaris': 'polaris://',
+
+    // FCMB
+    'first city monument bank': 'fcmbmobile://',
+    'fcmb': 'fcmbmobile://',
 };
+
 
 const CustomerPage: React.FC = () => {
     const { printerId } = useParams<{ printerId: string }>();
@@ -91,17 +137,28 @@ const CustomerPage: React.FC = () => {
     
     const handleBankRedirect = () => {
         if (!printer) return;
-
+    
         const normalizedBankName = printer.bankName.toLowerCase().trim();
-        const deepLink = bankDeepLinks[normalizedBankName];
+        let deepLink: string | undefined;
+    
+        // Improved matching: find the first key that is a substring of the normalized bank name.
+        // Sorting keys by length descending helps match "guaranty trust bank" before "gtb".
+        const sortedKeys = Object.keys(bankDeepLinks).sort((a, b) => b.length - a.length);
+        for (const key of sortedKeys) {
+            if (normalizedBankName.includes(key)) {
+                deepLink = bankDeepLinks[key];
+                break; 
+            }
+        }
+        
         let fallbackTimeout: number;
-
+    
         const handleBlur = () => {
             // The window lost focus, indicating the deep link likely worked or a native prompt appeared.
             clearTimeout(fallbackTimeout);
             window.removeEventListener('blur', handleBlur);
         };
-
+    
         const fallback = () => {
             window.removeEventListener('blur', handleBlur);
             navigator.clipboard.writeText(printer.accountNumber);
@@ -112,7 +169,7 @@ const CustomerPage: React.FC = () => {
                 setCopySuccess(false);
             }, 4000);
         };
-
+    
         if (deepLink) {
             // Listen for the window losing focus
             window.addEventListener('blur', handleBlur);
