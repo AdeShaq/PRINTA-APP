@@ -1,6 +1,6 @@
 import React, { useState, useEffect, ChangeEvent } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
-import { mockFirestore } from '../services/firebase.mock';
+import { getPrinter, createJob } from '../services/supabase';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon } from './icons';
 import { findBank } from '../services/bankInfo';
@@ -14,49 +14,51 @@ const CustomerPage: React.FC = () => {
     const [files, setFiles] = useState<File[]>([]);
     const [loading, setLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
     const [copySuccess, setCopySuccess] = useState(false);
     const [bankRedirectInfo, setBankRedirectInfo] = useState<string | null>(null);
 
     useEffect(() => {
+        const fetchPrinterData = async (id: string) => {
+            setLoading(true);
+            try {
+                const data = await getPrinter(id);
+                if (data) {
+                    setPrinter(data);
+                } else {
+                    setError('Printer profile not found.');
+                }
+            } catch (err) {
+                setError('Failed to load printer profile.');
+            } finally {
+                setLoading(false);
+            }
+        };
+
         const searchParams = new URLSearchParams(location.search);
         const fullName = searchParams.get('fullName');
         const bankName = searchParams.get('bankName');
         const accountNumber = searchParams.get('accountNumber');
-
+        
+        // If all data is in the URL, we can render immediately without a DB fetch.
+        // This makes the QR code flow faster.
         if (printerId && fullName && bankName && accountNumber) {
-            try {
-                const printerData: Printer = {
-                    uid: printerId,
-                    fullName: fullName,
-                    bankName: bankName,
-                    accountNumber: accountNumber,
-                    email: '',
-                    phoneNumber: '',
-                    businessAddress: '',
-                };
-                setPrinter(printerData);
-                // Add this printer to the local mock DB so that uploads can be associated with it.
-                mockFirestore.addTempPrinter(printerData);
-            } catch (e) {
-                console.error("Failed to process printer data from URL", e);
-                setError('Invalid or corrupted printer profile link.');
-            } finally {
-                setLoading(false);
-            }
+            const printerData: Printer = {
+                uid: printerId,
+                fullName,
+                bankName,
+                accountNumber,
+                email: '', // Not needed on customer page
+                phoneNumber: '',
+                businessAddress: '',
+            };
+            setPrinter(printerData);
+            setLoading(false);
         } else if (printerId) {
-            // Fallback for direct links without QR code data.
-            setLoading(true);
-            mockFirestore.getPrinter(printerId)
-                .then(data => {
-                    if (data) {
-                        setPrinter(data);
-                    } else {
-                        setError('Printer profile not found.');
-                    }
-                })
-                .finally(() => setLoading(false));
+            // Fallback for direct links: fetch from database.
+            fetchPrinterData(printerId);
         } else {
             setError("No printer profile specified.");
             setLoading(false);
@@ -87,23 +89,18 @@ const CustomerPage: React.FC = () => {
             return;
         }
 
-        // Detect iOS to provide a more reliable experience.
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
-
-        // On iOS, custom URL schemes are unreliable and show a harsh error message.
-        // Redirecting to the App Store is a more robust UX. The user will see an "Open" button if the app is installed.
         if (isIOS) {
             if (bankDetails.iosLink) {
                 setBankRedirectInfo(`Account number copied. Continue to the App Store to open ${bankDetails.name}.`);
                 window.location.href = bankDetails.iosLink;
             } else {
                 setBankRedirectInfo(`Account number copied. Please open your banking app manually.`);
-                setTimeout(() => setCopySuccess(false), 3000); // Clear the checkmark
+                setTimeout(() => setCopySuccess(false), 3000);
             }
             return;
         }
         
-        // For other platforms (Android, Desktop), we can attempt the deep link with a fallback.
         if (bankDetails.deepLink) {
             setBankRedirectInfo(`Copied! Trying to open your ${bankDetails.name} app...`);
             
@@ -138,7 +135,6 @@ const CustomerPage: React.FC = () => {
             fallbackTimeout = window.setTimeout(executeFallback, 2500);
             window.location.href = deepLink;
         } else {
-            // Fallback if there's no deep link available for the platform.
             setBankRedirectInfo(`Account number copied. Please open your banking app manually.`);
             setTimeout(() => setCopySuccess(false), 3000);
         }
@@ -160,17 +156,20 @@ const CustomerPage: React.FC = () => {
         }
         setUploading(true);
         setError(null);
+        setUploadProgress(0);
 
         try {
-            await Promise.all(files.map(file => 
-                mockFirestore.createJob(printerId, customerName, file)
-            ));
+            const totalFiles = files.length;
+            for (let i = 0; i < totalFiles; i++) {
+                const file = files[i];
+                await createJob(printerId, customerName, file);
+                // Update progress after each file is successfully uploaded
+                setUploadProgress(((i + 1) / totalFiles) * 100);
+            }
             
             setSuccess(true);
             setCustomerName('');
             setFiles([]);
-            setTimeout(() => setSuccess(false), 6000);
-
         } catch (err: any) {
             setError(err.message || 'An unexpected error occurred during upload.');
         } finally {
@@ -261,13 +260,28 @@ const CustomerPage: React.FC = () => {
                                     <div className="text-sm text-slate-600">
                                         <p className="font-medium">Selected files:</p>
                                         <ul className="list-disc list-inside mt-1 space-y-1" aria-label="Selected files">
-                                            {files.map((file, index) => <li key={index}>{file.name}</li>)}
+                                            {files.map((file, index) => <li key={index} className="truncate">{file.name}</li>)}
                                         </ul>
                                     </div>
                                 )}
 
                                 {error && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
                                 
+                                {uploading && (
+                                    <div className="my-4" aria-live="polite">
+                                        <div className="flex justify-between mb-1">
+                                            <span className="text-sm font-medium text-slate-700">Uploading...</span>
+                                            <span className="text-sm font-medium text-slate-700">{Math.round(uploadProgress)}%</span>
+                                        </div>
+                                        <div className="w-full bg-slate-200 rounded-full h-2.5">
+                                            <div 
+                                                className="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-linear" 
+                                                style={{ width: `${uploadProgress}%` }}
+                                            ></div>
+                                        </div>
+                                    </div>
+                                )}
+
                                 <button
                                     onClick={handleUpload}
                                     disabled={uploading || !customerName || files.length === 0}

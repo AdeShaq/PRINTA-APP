@@ -41,11 +41,10 @@ const AuthPage: React.FC = () => {
     }
     setLoading(true);
     try {
-      const printerData: Omit<Printer, 'uid'> = {
-        fullName, email, phoneNumber, businessAddress, bankName, accountNumber
+      const printerData: Omit<Printer, 'uid' | 'email'> = {
+        fullName, phoneNumber, businessAddress, bankName, accountNumber
       };
-      // For mock, pass a dummy password, it's not used
-      await signUp(printerData);
+      await signUp(printerData, email, password);
       // Router will handle navigation
     } catch (err: any)
     {

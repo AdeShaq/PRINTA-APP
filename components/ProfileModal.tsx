@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Printer } from '../types';
-import { mockFirestore } from '../services/firebase.mock';
+import { updatePrinter } from '../services/supabase';
 
 interface ProfileModalProps {
   printer: Printer;
@@ -29,15 +29,13 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ printer, onClose, onProfile
     setLoading(true);
     setError(null);
     try {
-      // Create a data object with only the fields that can be updated
-      const updateData: Partial<Printer> = { ...formData };
-      await mockFirestore.updatePrinter(printer.uid, updateData);
+      const updateData: Partial<Omit<Printer, 'uid' | 'email'>> = { ...formData };
+      await updatePrinter(printer.uid, updateData);
       
-      // Create the full updated printer object to pass back to the dashboard
       const updatedPrinter: Printer = { ...printer, ...updateData };
       onProfileUpdate(updatedPrinter);
 
-      onClose(); // Close modal on success
+      onClose();
     } catch (err: any) {
       setError(err.message || 'Failed to update profile. Please try again.');
     } finally {

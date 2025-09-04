@@ -1,4 +1,3 @@
-
 export interface Printer {
   uid: string;
   fullName: string;
@@ -10,12 +9,13 @@ export interface Printer {
 }
 
 export interface PrintJob {
-  id: string;
+  id: number; // Changed to number for Supabase primary key
   customerName: string;
   fileName: string;
-  fileUrl: string; // This would be a gs:// URL in a real app
-  createdAt: number; // Using timestamp for easier serialization
+  fileUrl: string;
+  createdAt: string; // Supabase returns ISO string timestamps
   printerId: string;
+  storagePath: string;
 }
 
 export interface User {

@@ -1,8 +1,7 @@
-
 import React, { useState, useEffect, useMemo } from 'react';
 import Header from './Header';
 import { useAuth } from '../hooks/useAuth';
-import { mockFirestore } from '../services/firebase.mock';
+import { getPrinter, getJobsSubscription, deleteJob, deleteMultipleJobs } from '../services/supabase';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
@@ -17,29 +16,34 @@ const DashboardPage: React.FC = () => {
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [sortBy, setSortBy] = useState('date-desc'); // Default sort: newest first
-    const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
+    const [selectedJobs, setSelectedJobs] = useState<number[]>([]);
 
     useEffect(() => {
         if (!user) return;
         
-        let unsubscribeJobs: () => void;
+        let unsubscribe: (() => void) | null = null;
         
         const fetchData = async () => {
             setLoading(true);
-            const printerData = await mockFirestore.getPrinter(user.uid);
+            const printerData = await getPrinter(user.uid);
             setPrinter(printerData);
 
-            unsubscribeJobs = mockFirestore.getJobs(user.uid, (newJobs) => {
-                setJobs(newJobs);
-            });
-            setLoading(false);
+            if (printerData) {
+                // The subscription function returns an unsubscribe cleanup function.
+                unsubscribe = getJobsSubscription(user.uid, (newJobs) => {
+                    setJobs(newJobs);
+                    setLoading(false); // Set loading to false on first data payload
+                });
+            } else {
+                 setLoading(false);
+            }
         };
 
         fetchData();
         
         return () => {
-            if (unsubscribeJobs) {
-                unsubscribeJobs();
+            if (unsubscribe) {
+                unsubscribe();
             }
         };
     }, [user]);
@@ -51,16 +55,18 @@ const DashboardPage: React.FC = () => {
                 job.fileName.toLowerCase().includes(searchTerm.toLowerCase())
             )
             .sort((a, b) => {
+                const dateA = new Date(a.createdAt).getTime();
+                const dateB = new Date(b.createdAt).getTime();
                 switch (sortBy) {
                     case 'date-asc':
-                        return a.createdAt - b.createdAt;
+                        return dateA - dateB;
                     case 'name-asc':
                         return a.fileName.localeCompare(b.fileName);
                     case 'name-desc':
                         return b.fileName.localeCompare(a.fileName);
                     case 'date-desc':
                     default:
-                        return b.createdAt - a.createdAt;
+                        return dateB - dateA;
                 }
             });
     }, [jobs, searchTerm, sortBy]);
@@ -70,7 +76,7 @@ const DashboardPage: React.FC = () => {
         setSelectedJobs([]);
     }, [searchTerm, sortBy]);
 
-    const handleSelectJob = (jobId: string) => {
+    const handleSelectJob = (jobId: number) => {
         setSelectedJobs(prev => 
             prev.includes(jobId) 
                 ? prev.filter(id => id !== jobId) 
@@ -91,32 +97,32 @@ const DashboardPage: React.FC = () => {
         const count = selectedJobs.length;
         if (window.confirm(`Are you sure you want to delete ${count} selected job(s)? This action cannot be undone.`)) {
             const originalJobs = [...jobs];
-            // Optimistic update
+            const jobsToDelete = jobs.filter(job => selectedJobs.includes(job.id));
+            
             setJobs(prevJobs => prevJobs.filter(job => !selectedJobs.includes(job.id)));
-            const deletedJobs = [...selectedJobs];
             setSelectedJobs([]);
+
             try {
-              await mockFirestore.deleteMultipleJobs(user.uid, deletedJobs);
+              await deleteMultipleJobs(jobsToDelete);
             } catch (error) {
               console.error("Failed to delete jobs:", error);
-              // Revert on failure
               setJobs(originalJobs);
+              alert('Could not delete jobs. Please try again.');
             }
         }
     };
 
-    const handleDelete = async (jobId: string) => {
+    const handleDelete = async (job: PrintJob) => {
         if (!user) return;
         if (window.confirm('Are you sure you want to delete this print job? This action cannot be undone.')) {
-            // Optimistic UI update
-            setJobs(prevJobs => prevJobs.filter(job => job.id !== jobId));
-            setSelectedJobs(prev => prev.filter(id => id !== jobId));
+            setJobs(prevJobs => prevJobs.filter(j => j.id !== job.id));
+            setSelectedJobs(prev => prev.filter(id => id !== job.id));
             try {
-              await mockFirestore.deleteJob(user.uid, jobId);
+              await deleteJob(job);
             } catch (error) {
-              // Revert if error
-              // In a real app, you'd refetch or show a toast message
               console.error("Failed to delete job:", error);
+              setJobs(prev => [...prev, job].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+              alert('Could not delete job. Please try again.');
             }
         }
     };
@@ -124,6 +130,7 @@ const DashboardPage: React.FC = () => {
     const handleDownload = (fileUrl: string, fileName: string) => {
         const link = document.createElement('a');
         link.href = fileUrl;
+        link.target = "_blank"; // To handle various file types gracefully
         link.download = fileName;
         document.body.appendChild(link);
         link.click();
@@ -131,14 +138,13 @@ const DashboardPage: React.FC = () => {
     }
     
     const handlePrintFile = (fileUrl: string) => {
-      // Best cross-browser support for printing files is to open them in a new tab
       const printWindow = window.open(fileUrl, '_blank');
       printWindow?.addEventListener('load', () => {
           printWindow.print();
       });
     }
 
-    const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void }> = ({ job, isSelected, onSelect }) => {
+    const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: number) => void }> = ({ job, isSelected, onSelect }) => {
         const date = new Date(job.createdAt);
         return (
             <div className={`p-4 rounded-lg shadow-md flex items-center gap-4 transition-colors ${isSelected ? 'bg-blue-50 border-blue-300 border' : 'bg-white'}`}>
@@ -160,7 +166,7 @@ const DashboardPage: React.FC = () => {
                     <div className="flex items-center space-x-2 justify-end">
                         <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
                         <button onClick={() => handlePrintFile(job.fileUrl)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handleDelete(job.id)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handleDelete(job)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
                     </div>
                 </div>
             </div>
