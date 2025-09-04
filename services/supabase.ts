@@ -37,16 +37,16 @@ export const updatePrinter = async (uid: string, data: Partial<Omit<Printer, 'ui
 
 export const getJobsSubscription = (printerId: string, callback: (jobs: PrintJob[]) => void): (() => void) => {
     const channel = supabase
-        .channel(`public:jobs:printer_id=eq.${printerId}`)
+        .channel(`public:jobs:printerId=eq.${printerId}`)
         .on(
             'postgres_changes',
-            { event: '*', schema: 'public', table: 'jobs', filter: `printer_id=eq.${printerId}` },
+            { event: '*', schema: 'public', table: 'jobs', filter: `printerId=eq.${printerId}` },
             async () => {
                 // When a change occurs, refetch all jobs for simplicity
                 const { data: jobs, error } = await supabase
                     .from('jobs')
                     .select('*')
-                    .eq('printer_id', printerId)
+                    .eq('printerId', printerId)
                     .order('created_at', { ascending: false });
 
                 if (error) {
@@ -63,7 +63,7 @@ export const getJobsSubscription = (printerId: string, callback: (jobs: PrintJob
         const { data: jobs, error } = await supabase
             .from('jobs')
             .select('*')
-            .eq('printer_id', printerId)
+            .eq('printerId', printerId)
             .order('created_at', { ascending: false });
 
         if (error) {
@@ -138,7 +138,7 @@ export const createJob = async (printerId: string, customerName: string, file: F
 
     // 3. Create job document in the database
     const newJob = {
-        printer_id: printerId,
+        printerId: printerId,
         customerName,
         fileName: file.name,
         fileUrl: urlData.publicUrl,
@@ -147,5 +147,11 @@ export const createJob = async (printerId: string, customerName: string, file: F
     
     const { error: insertError } = await supabase.from('jobs').insert(newJob);
 
-    if (insertError) throw new Error(`Database Error: ${insertError.message}`);
+    if (insertError) {
+       // Check for RLS violation and provide a more specific error
+        if (insertError.message.includes('violates row-level security policy')) {
+            throw new Error('Storage Error: new row violates row-level security policy');
+        }
+        throw new Error(`Database Error: ${insertError.message}`);
+    }
 };
