@@ -127,7 +127,13 @@ export const createJob = async (printerId: string, customerName: string, file: F
         .from('uploads')
         .upload(storagePath, file);
 
-    if (uploadError) throw new Error(`Storage Error: ${uploadError.message}`);
+    if (uploadError) {
+        // Intercept the generic "Failed to fetch" which is often a CORS or Storage Policy issue.
+        if (uploadError.message === 'Failed to fetch') {
+             throw new Error('Storage Error: Upload failed. This is likely a server configuration (CORS) or storage access policy issue.');
+        }
+        throw new Error(`Storage Error: ${uploadError.message}`);
+    }
 
     // 2. Get public URL for the uploaded file
     const { data: urlData } = supabase.storage

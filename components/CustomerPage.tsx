@@ -16,6 +16,7 @@ const CustomerPage: React.FC = () => {
     const [uploading, setUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [error, setError] = useState<string | null>(null);
+    const [isConfigError, setIsConfigError] = useState(false);
     const [success, setSuccess] = useState(false);
     const [copySuccess, setCopySuccess] = useState(false);
     const [bankRedirectInfo, setBankRedirectInfo] = useState<string | null>(null);
@@ -147,6 +148,7 @@ const CustomerPage: React.FC = () => {
         }
         setSuccess(false);
         setError(null);
+        setIsConfigError(false);
     };
     
     const handleUpload = async () => {
@@ -156,6 +158,7 @@ const CustomerPage: React.FC = () => {
         }
         setUploading(true);
         setError(null);
+        setIsConfigError(false);
         setUploadProgress(0);
 
         try {
@@ -171,11 +174,29 @@ const CustomerPage: React.FC = () => {
             setCustomerName('');
             setFiles([]);
         } catch (err: any) {
-            setError(err.message || 'An unexpected error occurred during upload.');
+            if (err.message && err.message.includes('server configuration (CORS) or storage access policy')) {
+                setIsConfigError(true);
+                setError(null);
+            } else {
+                setError(err.message || 'An unexpected error occurred during upload.');
+                setIsConfigError(false);
+            }
         } finally {
             setUploading(false);
         }
     };
+
+    const ConfigurationError = () => (
+        <div role="alert" className="text-sm text-amber-800 bg-amber-50 p-4 rounded-md border border-amber-200">
+            <h4 className="font-bold">Configuration Needed</h4>
+            <p className="mt-1">
+                The file upload failed due to a Supabase configuration issue, not an app bug. This usually means the app's URL hasn't been added to the allowed origins (CORS) in your Supabase Storage settings.
+            </p>
+            <p className="mt-2">
+                <strong>Action:</strong> Please check your <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" className="font-medium underline hover:text-amber-900">Supabase Dashboard</a> under <strong>Storage &gt; Buckets &gt; uploads &gt; Bucket settings</strong> to configure CORS and Storage Policies.
+            </p>
+        </div>
+    );
 
     if (loading) {
         return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-slate-500 animate-pulse">Loading Printer Profile...</p></div>;
@@ -265,7 +286,8 @@ const CustomerPage: React.FC = () => {
                                     </div>
                                 )}
 
-                                {error && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
+                                {isConfigError && <ConfigurationError />}
+                                {error && !isConfigError && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
                                 
                                 {uploading && (
                                     <div className="my-4" aria-live="polite">
