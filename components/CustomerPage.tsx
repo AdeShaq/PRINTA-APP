@@ -14,7 +14,7 @@ const CustomerPage: React.FC = () => {
     const [files, setFiles] = useState<File[]>([]);
     const [loading, setLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
-    const [uploadProgress, setUploadProgress] = useState(0);
+    const [uploadState, setUploadState] = useState<{ progress: number; message: string }>({ progress: 0, message: '' });
     const [error, setError] = useState<string | null>(null);
     const [isConfigError, setIsConfigError] = useState(false);
     const [success, setSuccess] = useState(false);
@@ -159,21 +159,35 @@ const CustomerPage: React.FC = () => {
         setUploading(true);
         setError(null);
         setIsConfigError(false);
-        setUploadProgress(0);
+        setUploadState({ progress: 0, message: 'Initializing upload...' });
 
         try {
             const totalFiles = files.length;
             for (let i = 0; i < totalFiles; i++) {
                 const file = files[i];
+                
+                // Update message before starting upload of this file
+                setUploadState(prevState => ({
+                    ...prevState,
+                    message: `Uploading file ${i + 1} of ${totalFiles}: ${file.name}`
+                }));
+                
                 await createJob(printerId, customerName, file);
-                // Update progress after each file is successfully uploaded
-                setUploadProgress(((i + 1) / totalFiles) * 100);
+
+                // Update progress *after* successful upload of this file
+                const newProgress = ((i + 1) / totalFiles) * 100;
+                setUploadState(prevState => ({
+                    ...prevState,
+                    progress: newProgress,
+                }));
             }
             
+            setUploadState({ progress: 100, message: 'Finalizing...' });
             setSuccess(true);
             setCustomerName('');
             setFiles([]);
         } catch (err: any) {
+            setUploadState({ progress: 0, message: '' }); // Reset on error
             if (err.message && err.message.includes('server configuration (CORS) or storage access policy')) {
                 setIsConfigError(true);
                 setError(null);
@@ -291,14 +305,16 @@ const CustomerPage: React.FC = () => {
                                 
                                 {uploading && (
                                     <div className="my-4" aria-live="polite">
-                                        <div className="flex justify-between mb-1">
-                                            <span className="text-sm font-medium text-slate-700">Uploading...</span>
-                                            <span className="text-sm font-medium text-slate-700">{Math.round(uploadProgress)}%</span>
+                                        <div className="flex justify-between mb-1 gap-4">
+                                            <span className="text-sm font-medium text-slate-700 truncate" title={uploadState.message}>
+                                                {uploadState.message}
+                                            </span>
+                                            <span className="text-sm font-medium text-slate-700 flex-shrink-0">{Math.round(uploadState.progress)}%</span>
                                         </div>
                                         <div className="w-full bg-slate-200 rounded-full h-2.5">
                                             <div 
                                                 className="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-linear" 
-                                                style={{ width: `${uploadProgress}%` }}
+                                                style={{ width: `${uploadState.progress}%` }}
                                             ></div>
                                         </div>
                                     </div>

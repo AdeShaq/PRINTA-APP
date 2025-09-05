@@ -10,6 +10,50 @@ const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
+/*
+ * =====================================================================================
+ * IMPORTANT: Supabase Realtime Function Setup
+ * =====================================================================================
+ * For real-time job updates to work correctly, you MUST create a PostgreSQL function
+ * in your Supabase database. This is because Supabase only broadcasts Realtime messages
+ * for data changes made by a role that also has SELECT permissions. Since customers
+ * are unauthenticated (anon role) and should NOT have SELECT access, we use a secure
+ * function to handle the insert.
+ *
+ * Please run the following SQL in your Supabase Project's SQL Editor:
+ * (Database -> SQL Editor -> "+ New query")
+ *
+ * --- COPY AND PASTE THE SQL BELOW ---
+ *
+ * CREATE OR REPLACE FUNCTION create_print_job(
+ *   p_printer_id UUID,
+ *   p_customer_name TEXT,
+ *   p_file_name TEXT,
+ *   p_file_url TEXT,
+ *   p_storage_path TEXT
+ * )
+ * RETURNS VOID
+ * LANGUAGE plpgsql
+ * SECURITY DEFINER
+ * AS $$
+ * BEGIN
+ *   -- This function runs with the permissions of the user who defined it (the admin),
+ *   -- allowing it to bypass RLS for the insert action securely.
+ *   -- Column names here (e.g., "printerId") must match your actual table columns.
+ *   INSERT INTO public.jobs ("printerId", "customerName", "fileName", "fileUrl", "storagePath")
+ *   VALUES (p_printer_id, p_customer_name, p_file_name, p_file_url, p_storage_path);
+ * END;
+ * $$;
+ *
+ * -- After creating the function, you must grant permission for unauthenticated
+ * -- users to call it.
+ *
+ * GRANT EXECUTE ON FUNCTION public.create_print_job(UUID, TEXT, TEXT, TEXT, TEXT) TO anon;
+ *
+ * =====================================================================================
+*/
+
+
 // --- DATABASE & STORAGE FUNCTIONS ---
 
 export const getPrinter = async (uid: string): Promise<Printer | null> => {
@@ -35,14 +79,17 @@ export const updatePrinter = async (uid: string, data: Partial<Omit<Printer, 'ui
     if (error) throw new Error(error.message);
 };
 
-export const getJobsSubscription = (printerId: string, callback: (jobs: PrintJob[]) => void): (() => void) => {
+export const getJobsSubscription = (
+    printerId: string, 
+    callback: (jobs: PrintJob[]) => void, 
+    onError: (error: Error) => void
+): (() => void) => {
     const channel = supabase
         .channel(`public:jobs:printerId=eq.${printerId}`)
         .on(
             'postgres_changes',
             { event: '*', schema: 'public', table: 'jobs', filter: `printerId=eq.${printerId}` },
             async () => {
-                // When a change occurs, refetch all jobs for simplicity
                 const { data: jobs, error } = await supabase
                     .from('jobs')
                     .select('*')
@@ -51,12 +98,17 @@ export const getJobsSubscription = (printerId: string, callback: (jobs: PrintJob
 
                 if (error) {
                     console.error("Error fetching jobs after subscription update:", error);
-                } else {
+                } else if (jobs) {
                     callback(jobs as PrintJob[]);
                 }
             }
         )
-        .subscribe();
+        .subscribe((status, err) => {
+            if (status === 'CHANNEL_ERROR') {
+                console.error('Supabase subscription error:', err);
+                onError(new Error('A real-time connection to the database could not be established. Please refresh the page.'));
+            }
+        });
     
     // Initial fetch
     (async () => {
@@ -68,7 +120,8 @@ export const getJobsSubscription = (printerId: string, callback: (jobs: PrintJob
 
         if (error) {
             console.error("Error fetching initial jobs:", error);
-        } else {
+            onError(new Error(`Failed to load jobs. The database returned an error: ${error.message}`));
+        } else if (jobs) {
             callback(jobs as PrintJob[]);
         }
     })();
@@ -142,22 +195,19 @@ export const createJob = async (printerId: string, customerName: string, file: F
 
     if (!urlData) throw new Error("Could not get public URL for the file.");
 
-    // 3. Create job document in the database
-    const newJob = {
-        printerId: printerId,
-        customerName,
-        fileName: file.name,
-        fileUrl: urlData.publicUrl,
-        storagePath: storagePath,
-    };
+    // 3. Create job by calling the secure PostgreSQL function
+    // This method ensures Realtime events are broadcast correctly without compromising security.
+    const { error: rpcError } = await supabase.rpc('create_print_job', {
+        p_printer_id: printerId,
+        p_customer_name: customerName,
+        p_file_name: file.name,
+        p_file_url: urlData.publicUrl,
+        p_storage_path: storagePath,
+    });
     
-    const { error: insertError } = await supabase.from('jobs').insert(newJob);
-
-    if (insertError) {
-       // Check for RLS violation and provide a more specific error
-        if (insertError.message.includes('violates row-level security policy')) {
-            throw new Error('Storage Error: new row violates row-level security policy');
-        }
-        throw new Error(`Database Error: ${insertError.message}`);
+    if (rpcError) {
+        // If the RPC call fails, it could be because the function doesn't exist or permissions are wrong.
+        console.error("RPC Error:", rpcError);
+        throw new Error(`Database Error: Could not create the print job. Please ensure the 'create_print_job' function is set up correctly in your Supabase project.`);
     }
 };

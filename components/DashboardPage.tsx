@@ -12,6 +12,7 @@ const DashboardPage: React.FC = () => {
     const [jobs, setJobs] = useState<PrintJob[]>([]);
     const [printer, setPrinter] = useState<Printer | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [isQrModalOpen, setIsQrModalOpen] = useState(false);
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
@@ -25,17 +26,30 @@ const DashboardPage: React.FC = () => {
         
         const fetchData = async () => {
             setLoading(true);
-            const printerData = await getPrinter(user.uid);
-            setPrinter(printerData);
+            setError(null);
+            try {
+                const printerData = await getPrinter(user.uid);
+                setPrinter(printerData);
 
-            if (printerData) {
-                // The subscription function returns an unsubscribe cleanup function.
-                unsubscribe = getJobsSubscription(user.uid, (newJobs) => {
-                    setJobs(newJobs);
-                    setLoading(false); // Set loading to false on first data payload
-                });
-            } else {
-                 setLoading(false);
+                if (printerData) {
+                    unsubscribe = getJobsSubscription(
+                        user.uid, 
+                        (newJobs) => {
+                            setJobs(newJobs);
+                            setLoading(false);
+                        },
+                        (fetchError) => {
+                            console.error(fetchError);
+                            setError(fetchError.message);
+                            setLoading(false);
+                        }
+                    );
+                } else {
+                    setLoading(false);
+                }
+            } catch (err: any) {
+                setError(err.message || 'An unknown error occurred.');
+                setLoading(false);
             }
         };
 
@@ -172,6 +186,100 @@ const DashboardPage: React.FC = () => {
             </div>
         )
     }
+    
+    const renderContent = () => {
+        if (loading) {
+            return <p className="text-center text-gray-500">Loading jobs...</p>;
+        }
+
+        if (error) {
+            return (
+                <div className="text-center py-16 bg-white rounded-lg shadow">
+                    <h3 className="text-lg font-medium text-red-700">Failed to Load Jobs</h3>
+                    <div className="mt-4 text-sm text-left bg-slate-50 p-4 rounded-md max-w-xl mx-auto border border-slate-200">
+                        <h4 className="font-semibold text-slate-800">Troubleshooting Steps:</h4>
+                        <p className="mt-2 text-slate-600">
+                            This error often occurs if your database is missing a "Row Level Security" (RLS) policy.
+                            Please ensure you have a policy on the <strong>jobs</strong> table that allows logged-in printers to <strong>SELECT</strong> their own jobs.
+                        </p>
+                        <p className="mt-2 text-slate-600">
+                            In your Supabase dashboard, go to <strong>Table Editor</strong> &gt; <strong>jobs</strong> &gt; <strong>Policies</strong> and create a new policy for the `SELECT` operation with the expression: <code className="text-xs bg-slate-200 p-1 rounded">auth.uid() = "printerId"</code>
+                        </p>
+                    </div>
+                </div>
+            );
+        }
+        
+        if (jobs.length === 0) {
+            return (
+                 <div className="text-center py-16 bg-white rounded-lg shadow">
+                    <h3 className="text-lg font-medium text-gray-900">No new jobs yet</h3>
+                    <p className="mt-1 text-sm text-gray-500">New file requests will appear here in real-time.</p>
+                    <div className="mt-6 text-sm text-left bg-slate-50 p-4 rounded-md max-w-xl mx-auto border border-slate-200">
+                        <h4 className="font-semibold text-slate-800">Not seeing new jobs?</h4>
+                        <p className="mt-2 text-slate-600">
+                            If a customer confirms they've sent a file but it doesn't appear, please check two things in your Supabase Dashboard:
+                        </p>
+                        <ol className="list-decimal list-inside mt-2 space-y-2 text-slate-600">
+                            <li><strong>Realtime is Enabled:</strong> Go to <strong>Database &gt; Replication</strong> and ensure the `jobs` table is enabled for real-time updates.</li>
+                            <li><strong>RLS Policies are Correct:</strong> Go to <strong>Authentication &gt; Policies</strong> and ensure you have a `SELECT` policy on the `jobs` table for authenticated users. The troubleshooting guide above provides the correct policy.</li>
+                        </ol>
+                    </div>
+                </div>
+            )
+        }
+        
+        return (
+            <>
+                <div className="flex items-center justify-between mb-4 px-1">
+                    <div className="relative flex items-start">
+                        <div className="flex items-center h-5">
+                            <input
+                                id="select-all"
+                                type="checkbox"
+                                className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded cursor-pointer disabled:cursor-not-allowed"
+                                checked={filteredAndSortedJobs.length > 0 && selectedJobs.length === filteredAndSortedJobs.length}
+                                onChange={handleSelectAll}
+                                disabled={filteredAndSortedJobs.length === 0}
+                                aria-label="Select all visible jobs"
+                            />
+                        </div>
+                        <div className="ml-3 text-sm">
+                            <label htmlFor="select-all" className="font-medium text-gray-700 cursor-pointer">
+                                Select All
+                            </label>
+                        </div>
+                    </div>
+                    {selectedJobs.length > 0 && (
+                        <button
+                            onClick={handleBulkDelete}
+                            className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                        >
+                            <TrashIcon className="w-4 h-4 mr-2" />
+                            Delete ({selectedJobs.length})
+                        </button>
+                    )}
+                </div>
+                {filteredAndSortedJobs.length > 0 ? (
+                    <div className="space-y-4">
+                        {filteredAndSortedJobs.map(job => 
+                            <JobCard 
+                                key={job.id} 
+                                job={job} 
+                                isSelected={selectedJobs.includes(job.id)} 
+                                onSelect={handleSelectJob} 
+                            />
+                        )}
+                    </div>
+                ) : (
+                     <div className="text-center py-16 bg-white rounded-lg shadow">
+                        <h3 className="text-lg font-medium text-gray-900">No Matching Jobs</h3>
+                        <p className="mt-1 text-sm text-gray-500">Your search for "{searchTerm}" did not match any jobs.</p>
+                    </div>
+                )}
+            </>
+        )
+    }
 
     return (
         <div className="min-h-screen bg-slate-100">
@@ -229,63 +337,8 @@ const DashboardPage: React.FC = () => {
                     </div>
                 </div>
 
-                {loading ? (
-                    <p className="text-center text-gray-500">Loading jobs...</p>
-                ) : jobs.length > 0 ? (
-                    <>
-                        <div className="flex items-center justify-between mb-4 px-1">
-                            <div className="relative flex items-start">
-                                <div className="flex items-center h-5">
-                                    <input
-                                        id="select-all"
-                                        type="checkbox"
-                                        className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded cursor-pointer disabled:cursor-not-allowed"
-                                        checked={filteredAndSortedJobs.length > 0 && selectedJobs.length === filteredAndSortedJobs.length}
-                                        onChange={handleSelectAll}
-                                        disabled={filteredAndSortedJobs.length === 0}
-                                        aria-label="Select all visible jobs"
-                                    />
-                                </div>
-                                <div className="ml-3 text-sm">
-                                    <label htmlFor="select-all" className="font-medium text-gray-700 cursor-pointer">
-                                        Select All
-                                    </label>
-                                </div>
-                            </div>
-                            {selectedJobs.length > 0 && (
-                                <button
-                                    onClick={handleBulkDelete}
-                                    className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                                >
-                                    <TrashIcon className="w-4 h-4 mr-2" />
-                                    Delete ({selectedJobs.length})
-                                </button>
-                            )}
-                        </div>
-                        {filteredAndSortedJobs.length > 0 ? (
-                            <div className="space-y-4">
-                                {filteredAndSortedJobs.map(job => 
-                                    <JobCard 
-                                        key={job.id} 
-                                        job={job} 
-                                        isSelected={selectedJobs.includes(job.id)} 
-                                        onSelect={handleSelectJob} 
-                                    />
-                                )}
-                            </div>
-                        ) : (
-                             <div className="text-center py-16 bg-white rounded-lg shadow">
-                                <h3 className="text-lg font-medium text-gray-900">No Matching Jobs</h3>
-                                <p className="mt-1 text-sm text-gray-500">Your search for "{searchTerm}" did not match any jobs.</p>
-                            </div>
-                        )}
-                    </>
-                ) : (
-                    <div className="text-center py-16 bg-white rounded-lg shadow">
-                        <h3 className="text-lg font-medium text-gray-900">No new jobs yet</h3>
-                        <p className="mt-1 text-sm text-gray-500">New file requests will appear here in real-time.</p>
-                    </div>
-                )}
+                {renderContent()}
+
             </main>
             {isQrModalOpen && printer && <QRCodeModal printer={printer} onClose={() => setIsQrModalOpen(false)} />}
             {isProfileModalOpen && printer && <ProfileModal printer={printer} onClose={() => setIsProfileModalOpen(false)} onProfileUpdate={setPrinter} />}
