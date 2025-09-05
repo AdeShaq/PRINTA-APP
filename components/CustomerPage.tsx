@@ -1,27 +1,39 @@
-import React, { useState, useEffect, ChangeEvent } from 'react';
+import React, { useState, useEffect, ChangeEvent, useMemo } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
 import { getPrinter, createJob } from '../services/supabase';
 import type { Printer } from '../types';
-import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon } from './icons';
+import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon } from './icons';
 import { findBank } from '../services/bankInfo';
 
+interface UploadableFile {
+  id: string;
+  file: File;
+  status: 'pending' | 'uploading' | 'success' | 'error';
+  errorMessage?: string;
+}
 
 const CustomerPage: React.FC = () => {
     const { printerId } = useParams<{ printerId: string }>();
     const location = useLocation();
     const [printer, setPrinter] = useState<Printer | null>(null);
     const [customerName, setCustomerName] = useState('');
-    const [files, setFiles] = useState<File[]>([]);
+    
+    const [uploadableFiles, setUploadableFiles] = useState<UploadableFile[]>([]);
+    const [isUploading, setIsUploading] = useState(false);
+    const [overallProgress, setOverallProgress] = useState({ progress: 0, message: '' });
+    
     const [loading, setLoading] = useState(true);
-    const [uploading, setUploading] = useState(false);
-    const [uploadState, setUploadState] = useState<{ progress: number; message: string }>({ progress: 0, message: '' });
     const [error, setError] = useState<string | null>(null);
     const [isConfigError, setIsConfigError] = useState(false);
-    const [success, setSuccess] = useState(false);
     const [copySuccess, setCopySuccess] = useState(false);
     const [bankRedirectInfo, setBankRedirectInfo] = useState<string | null>(null);
+    
+    // Derived state to control UI
+    const uploadCompleted = useMemo(() => uploadableFiles.length > 0 && uploadableFiles.every(f => f.status === 'success'), [uploadableFiles]);
+    const hasFailedFiles = useMemo(() => uploadableFiles.some(f => f.status === 'error'), [uploadableFiles]);
 
     useEffect(() => {
+        // ... (data fetching logic is unchanged)
         const fetchPrinterData = async (id: string) => {
             setLoading(true);
             try {
@@ -43,22 +55,14 @@ const CustomerPage: React.FC = () => {
         const bankName = searchParams.get('bankName');
         const accountNumber = searchParams.get('accountNumber');
         
-        // If all data is in the URL, we can render immediately without a DB fetch.
-        // This makes the QR code flow faster.
         if (printerId && fullName && bankName && accountNumber) {
             const printerData: Printer = {
-                uid: printerId,
-                fullName,
-                bankName,
-                accountNumber,
-                email: '', // Not needed on customer page
-                phoneNumber: '',
-                businessAddress: '',
+                uid: printerId, fullName, bankName, accountNumber,
+                email: '', phoneNumber: '', businessAddress: '',
             };
             setPrinter(printerData);
             setLoading(false);
         } else if (printerId) {
-            // Fallback for direct links: fetch from database.
             fetchPrinterData(printerId);
         } else {
             setError("No printer profile specified.");
@@ -75,25 +79,19 @@ const CustomerPage: React.FC = () => {
     
     const handleBankRedirect = () => {
         if (!printer) return;
-
-        // Immediately copy the account number as the primary action.
-        navigator.clipboard.writeText(printer.accountNumber).catch(err => {
-            console.error('Failed to copy account number:', err);
-        });
+        navigator.clipboard.writeText(printer.accountNumber).catch(err => console.error('Failed to copy:', err));
         setCopySuccess(true); 
-
         const bankDetails = findBank(printer.bankName);
-
         if (!bankDetails) {
-            setBankRedirectInfo(`Auto-open is not supported for ${printer.bankName}, but the account number has been copied.`);
+            setBankRedirectInfo(`Auto-open not supported for ${printer.bankName}, but account number is copied.`);
             setTimeout(() => setCopySuccess(false), 3000);
             return;
         }
-
+        // ... (unchanged bank redirect logic)
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
         if (isIOS) {
             if (bankDetails.iosLink) {
-                setBankRedirectInfo(`Account number copied. Continue to the App Store to open ${bankDetails.name}.`);
+                setBankRedirectInfo(`Account number copied. Continue to App Store to open ${bankDetails.name}.`);
                 window.location.href = bankDetails.iosLink;
             } else {
                 setBankRedirectInfo(`Account number copied. Please open your banking app manually.`);
@@ -101,40 +99,27 @@ const CustomerPage: React.FC = () => {
             }
             return;
         }
-        
         if (bankDetails.deepLink) {
             setBankRedirectInfo(`Copied! Trying to open your ${bankDetails.name} app...`);
-            
-            const deepLink = bankDetails.deepLink;
             let fallbackTimeout: number;
-
             const cleanup = () => {
                 clearTimeout(fallbackTimeout);
                 document.removeEventListener('visibilitychange', handleVisibilityChange);
             };
-
             const handleVisibilityChange = () => {
                 if (document.visibilityState === 'hidden') {
                     cleanup();
-                    setTimeout(() => {
-                        setBankRedirectInfo(null);
-                        setCopySuccess(false);
-                    }, 1500);
+                    setTimeout(() => { setBankRedirectInfo(null); setCopySuccess(false); }, 1500);
                 }
             };
-            
             const executeFallback = () => {
                 cleanup();
-                setBankRedirectInfo(`Couldn't open the app. Use the copied account number to complete the payment.`);
-                setTimeout(() => {
-                    setBankRedirectInfo(null);
-                    setCopySuccess(false);
-                }, 5000);
+                setBankRedirectInfo(`Couldn't open the app. Use copied account number.`);
+                setTimeout(() => { setBankRedirectInfo(null); setCopySuccess(false); }, 5000);
             };
-
             document.addEventListener('visibilitychange', handleVisibilityChange);
             fallbackTimeout = window.setTimeout(executeFallback, 2500);
-            window.location.href = deepLink;
+            window.location.href = bankDetails.deepLink;
         } else {
             setBankRedirectInfo(`Account number copied. Please open your banking app manually.`);
             setTimeout(() => setCopySuccess(false), 3000);
@@ -144,85 +129,139 @@ const CustomerPage: React.FC = () => {
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
-            setFiles(Array.from(e.target.files));
+            const newFiles = Array.from(e.target.files).map(file => ({
+                id: `${file.name}-${file.lastModified}-${file.size}`,
+                file,
+                status: 'pending' as const,
+            }));
+            setUploadableFiles(newFiles);
         }
-        setSuccess(false);
+        // Reset states
         setError(null);
         setIsConfigError(false);
+        setOverallProgress({ progress: 0, message: '' });
     };
-    
-    const handleUpload = async () => {
-        if (!printerId || !customerName || files.length === 0) {
+
+    const uploadFile = async (fileToUpload: UploadableFile) => {
+        if (!printerId) return;
+
+        // 1. Update UI to show this file is uploading
+        setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'uploading', errorMessage: undefined } : f));
+
+        try {
+            // 2. Perform the actual upload
+            await createJob(printerId, customerName, fileToUpload.file);
+            
+            // 3. Update UI to show success
+            setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'success' } : f));
+        
+        } catch (err: any) {
+            // 4. Update UI to show error
+            const message = err.message || 'An unexpected error occurred.';
+            setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'error', errorMessage: message } : f));
+
+            if (message.includes('server configuration (CORS) or storage access policy')) {
+                setIsConfigError(true);
+            }
+        }
+    };
+
+    const handleBatchUpload = async () => {
+        if (!customerName || uploadableFiles.length === 0) {
             setError('Please provide your name and select at least one file.');
             return;
         }
-        setUploading(true);
         setError(null);
         setIsConfigError(false);
-        setUploadState({ progress: 0, message: 'Initializing upload...' });
+        setIsUploading(true);
 
-        try {
-            const totalFiles = files.length;
-            for (let i = 0; i < totalFiles; i++) {
-                const file = files[i];
-                
-                // Update message before starting upload of this file
-                setUploadState(prevState => ({
-                    ...prevState,
-                    message: `Uploading file ${i + 1} of ${totalFiles}: ${file.name}`
-                }));
-                
-                await createJob(printerId, customerName, file);
-
-                // Update progress *after* successful upload of this file
-                const newProgress = ((i + 1) / totalFiles) * 100;
-                setUploadState(prevState => ({
-                    ...prevState,
-                    progress: newProgress,
-                }));
-            }
+        const filesToProcess = uploadableFiles.filter(f => f.status === 'pending' || f.status === 'error');
+        
+        for (let i = 0; i < filesToProcess.length; i++) {
+            const file = filesToProcess[i];
+            const successfulBefore = uploadableFiles.filter(f => f.status === 'success').length;
             
-            setUploadState({ progress: 100, message: 'Finalizing...' });
-            setSuccess(true);
-            setCustomerName('');
-            setFiles([]);
-        } catch (err: any) {
-            setUploadState({ progress: 0, message: '' }); // Reset on error
-            if (err.message && err.message.includes('server configuration (CORS) or storage access policy')) {
-                setIsConfigError(true);
-                setError(null);
-            } else {
-                setError(err.message || 'An unexpected error occurred during upload.');
-                setIsConfigError(false);
-            }
-        } finally {
-            setUploading(false);
+            setOverallProgress({
+                progress: (successfulBefore / uploadableFiles.length) * 100,
+                message: `Uploading file ${i + 1} of ${filesToProcess.length}: ${file.file.name}`
+            });
+            
+            await uploadFile(file);
         }
+
+        const successfulAfter = uploadableFiles.filter(f => f.status === 'success').length;
+        const failedCount = uploadableFiles.length - successfulAfter;
+
+        setOverallProgress({
+            progress: (successfulAfter / uploadableFiles.length) * 100,
+            message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
+        });
+
+        setIsUploading(false);
     };
 
+    const handleRetryUpload = async (fileId: string) => {
+        const fileToRetry = uploadableFiles.find(f => f.id === fileId);
+        if (!fileToRetry || isUploading) return;
+        
+        setIsUploading(true);
+        setOverallProgress(prev => ({...prev, message: `Retrying ${fileToRetry.file.name}...`}));
+        
+        await uploadFile(fileToRetry);
+
+        const successfulCount = uploadableFiles.filter(f => f.status === 'success').length;
+        const failedCount = uploadableFiles.length - successfulCount;
+        setOverallProgress({
+             progress: (successfulCount / uploadableFiles.length) * 100,
+             message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
+        });
+        
+        setIsUploading(false);
+    };
+    
+    const FileStatusItem: React.FC<{ item: UploadableFile }> = ({ item }) => {
+        return (
+            <div className="p-3 bg-slate-50 rounded-md flex items-center gap-3">
+                <div className="flex-shrink-0">
+                    {item.status === 'uploading' && <SpinnerIcon className="w-5 h-5 text-blue-500" />}
+                    {item.status === 'success' && <CheckCircleIcon className="w-5 h-5 text-green-500" />}
+                    {item.status === 'error' && <AlertTriangleIcon className="w-5 h-5 text-red-500" />}
+                    {item.status === 'pending' && <div className="w-5 h-5"><UploadCloudIcon className="w-5 h-5 text-slate-400" /></div>}
+                </div>
+                <div className="flex-grow min-w-0">
+                    <p className="text-sm font-medium text-slate-800 truncate" title={item.file.name}>{item.file.name}</p>
+                    {item.status === 'error' && <p className="text-xs text-red-600 truncate" title={item.errorMessage}>{item.errorMessage}</p>}
+                </div>
+                {item.status === 'error' && (
+                    <button 
+                        onClick={() => handleRetryUpload(item.id)} 
+                        disabled={isUploading}
+                        className="p-1.5 text-slate-500 hover:bg-slate-200 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label={`Retry uploading ${item.file.name}`}
+                    >
+                        <RefreshCwIcon className="w-4 h-4" />
+                    </button>
+                )}
+            </div>
+        );
+    };
+    
     const ConfigurationError = () => (
-        <div role="alert" className="text-sm text-amber-800 bg-amber-50 p-4 rounded-md border border-amber-200">
+        <div role="alert" className="text-sm text-amber-800 bg-amber-50 p-4 rounded-md border border-amber-200 mt-4">
             <h4 className="font-bold">Configuration Needed</h4>
             <p className="mt-1">
-                The file upload failed due to a Supabase configuration issue, not an app bug. This usually means the app's URL hasn't been added to the allowed origins (CORS) in your Supabase Storage settings.
+                An upload failed due to a Supabase configuration issue. This usually means the app's URL hasn't been added to the allowed origins (CORS) in your Supabase Storage settings.
             </p>
             <p className="mt-2">
-                <strong>Action:</strong> Please check your <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" className="font-medium underline hover:text-amber-900">Supabase Dashboard</a> under <strong>Storage &gt; Buckets &gt; uploads &gt; Bucket settings</strong> to configure CORS and Storage Policies.
+                <strong>Action:</strong> Please check your <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" className="font-medium underline hover:text-amber-900">Supabase Dashboard</a> under <strong>Storage &gt; Buckets &gt; uploads &gt; Bucket settings</strong>.
             </p>
         </div>
     );
-
-    if (loading) {
-        return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-slate-500 animate-pulse">Loading Printer Profile...</p></div>;
-    }
-
-    if (error && !printer) {
-        return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600 bg-red-100 p-4 rounded-md">{error}</p></div>;
-    }
-
-    if (!printer) {
-        return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
-    }
+    
+    // --- Render Logic ---
+    if (loading) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-slate-500 animate-pulse">Loading Printer Profile...</p></div>;
+    if (error && !printer) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600 bg-red-100 p-4 rounded-md">{error}</p></div>;
+    if (!printer) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
 
     return (
         <div className="min-h-screen bg-slate-100 flex flex-col justify-center items-center p-4">
@@ -242,36 +281,27 @@ const CustomerPage: React.FC = () => {
                                 </button>
                             </div>
                         </div>
-                         <button 
-                            onClick={handleBankRedirect}
-                            className="mt-4 w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                        >
+                         <button onClick={handleBankRedirect} className="mt-4 w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                             Pay with {printer.bankName} App <ExternalLinkIcon className="w-4 h-4" />
                         </button>
                         {bankRedirectInfo && <p className="text-xs text-center text-slate-500 mt-2">{bankRedirectInfo}</p>}
                     </div>
 
                     <div className="mt-8">
-                        {success ? (
+                        {uploadCompleted ? (
                             <div className="text-center p-4 bg-green-50 text-green-800 rounded-lg border border-green-200">
                                 <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
                                 <h3 className="mt-2 text-lg font-semibold">Upload Successful!</h3>
                                 <p className="mt-1 text-sm">Your file(s) have been sent to the printer.</p>
+                                <button onClick={() => setUploadableFiles([])} className="mt-4 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 rounded-md hover:bg-blue-200">
+                                    Send More Files
+                                </button>
                             </div>
                         ) : (
                             <div className="space-y-4">
                                 <div>
                                     <label htmlFor="customer-name" className="block text-sm font-medium text-gray-700">Your Name</label>
-                                    <input
-                                        type="text"
-                                        id="customer-name"
-                                        value={customerName}
-                                        onChange={(e) => setCustomerName(e.target.value)}
-                                        className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                                        placeholder="e.g., Ada Okoro"
-                                        disabled={uploading}
-                                        aria-required="true"
-                                    />
+                                    <input type="text" id="customer-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., Ada Okoro" disabled={isUploading} aria-required="true" />
                                 </div>
 
                                 <div>
@@ -281,8 +311,8 @@ const CustomerPage: React.FC = () => {
                                             <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400"/>
                                             <div className="flex text-sm text-gray-600">
                                                 <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
-                                                    <span>Upload file(s)</span>
-                                                    <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} disabled={uploading} />
+                                                    <span>Select file(s)</span>
+                                                    <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} disabled={isUploading} />
                                                 </label>
                                                 <p className="pl-1">or drag and drop</p>
                                             </div>
@@ -291,41 +321,35 @@ const CustomerPage: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {files.length > 0 && (
-                                    <div className="text-sm text-slate-600">
-                                        <p className="font-medium">Selected files:</p>
-                                        <ul className="list-disc list-inside mt-1 space-y-1" aria-label="Selected files">
-                                            {files.map((file, index) => <li key={index} className="truncate">{file.name}</li>)}
-                                        </ul>
+                                {uploadableFiles.length > 0 && (
+                                    <div className="space-y-2">
+                                        {uploadableFiles.map(item => <FileStatusItem key={item.id} item={item} />)}
                                     </div>
                                 )}
-
+                                
                                 {isConfigError && <ConfigurationError />}
                                 {error && !isConfigError && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
                                 
-                                {uploading && (
+                                { (isUploading || overallProgress.progress > 0) && (
                                     <div className="my-4" aria-live="polite">
                                         <div className="flex justify-between mb-1 gap-4">
-                                            <span className="text-sm font-medium text-slate-700 truncate" title={uploadState.message}>
-                                                {uploadState.message}
+                                            <span className="text-sm font-medium text-slate-700 truncate" title={overallProgress.message}>
+                                                {overallProgress.message}
                                             </span>
-                                            <span className="text-sm font-medium text-slate-700 flex-shrink-0">{Math.round(uploadState.progress)}%</span>
+                                            <span className="text-sm font-medium text-slate-700 flex-shrink-0">{Math.round(overallProgress.progress)}%</span>
                                         </div>
                                         <div className="w-full bg-slate-200 rounded-full h-2.5">
-                                            <div 
-                                                className="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-linear" 
-                                                style={{ width: `${uploadState.progress}%` }}
-                                            ></div>
+                                            <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-linear" style={{ width: `${overallProgress.progress}%` }}></div>
                                         </div>
                                     </div>
                                 )}
 
                                 <button
-                                    onClick={handleUpload}
-                                    disabled={uploading || !customerName || files.length === 0}
+                                    onClick={handleBatchUpload}
+                                    disabled={isUploading || !customerName || uploadableFiles.length === 0}
                                     className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400 disabled:cursor-not-allowed"
                                 >
-                                    {uploading ? 'Uploading...' : 'Send to Printer'}
+                                    {isUploading ? 'Uploading...' : (hasFailedFiles ? 'Retry Failed Uploads' : 'Send to Printer')}
                                 </button>
                             </div>
                         )}
