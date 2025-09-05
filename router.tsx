@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AuthPage from './components/AuthPage';
@@ -5,12 +6,16 @@ import DashboardPage from './components/DashboardPage';
 import CustomerPage from './components/CustomerPage';
 import { useAuth } from './hooks/useAuth';
 import { LogoFull } from './components/Logo';
+import { SpinnerIcon } from './components/icons';
 
 // A component to show while auth state is loading
 const LoadingSplash: React.FC = () => (
     <div className="min-h-screen bg-slate-100 flex flex-col justify-center items-center">
       <LogoFull className="w-full max-w-sm" />
-      <div className="mt-8 text-slate-500 animate-pulse">Initializing...</div>
+      <div className="mt-8 flex items-center gap-3 text-slate-500">
+          <SpinnerIcon className="w-5 h-5" />
+          <span>Connecting securely...</span>
+      </div>
     </div>
 );
 

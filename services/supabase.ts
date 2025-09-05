@@ -81,25 +81,27 @@ export const updatePrinter = async (uid: string, data: Partial<Omit<Printer, 'ui
 
 export const getJobsSubscription = (
     printerId: string, 
-    callback: (jobs: PrintJob[]) => void, 
+    onInitialLoad: (jobs: PrintJob[]) => void,
+    onNewJob: (job: PrintJob) => void,
+    onDeleteJob: (jobId: number) => void,
     onError: (error: Error) => void
 ): (() => void) => {
     const channel = supabase
-        .channel(`public:jobs:printerId=eq.${printerId}`)
+        .channel(`jobs-for-printer-${printerId}`)
+        .on<PrintJob>(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'jobs', filter: `printerId=eq.${printerId}` },
+            (payload) => {
+                onNewJob(payload.new as PrintJob);
+            }
+        )
         .on(
             'postgres_changes',
-            { event: '*', schema: 'public', table: 'jobs', filter: `printerId=eq.${printerId}` },
-            async () => {
-                const { data: jobs, error } = await supabase
-                    .from('jobs')
-                    .select('*')
-                    .eq('printerId', printerId)
-                    .order('created_at', { ascending: false });
-
-                if (error) {
-                    console.error("Error fetching jobs after subscription update:", error);
-                } else if (jobs) {
-                    callback(jobs as PrintJob[]);
+            { event: 'DELETE', schema: 'public', table: 'jobs', filter: `printerId=eq.${printerId}` },
+            (payload) => {
+                const oldJob = payload.old as PrintJob;
+                if (oldJob?.id) {
+                    onDeleteJob(oldJob.id);
                 }
             }
         )
@@ -122,7 +124,7 @@ export const getJobsSubscription = (
             console.error("Error fetching initial jobs:", error);
             onError(new Error(`Failed to load jobs. The database returned an error: ${error.message}`));
         } else if (jobs) {
-            callback(jobs as PrintJob[]);
+            onInitialLoad(jobs as PrintJob[]);
         }
     })();
 

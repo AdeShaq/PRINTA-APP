@@ -24,7 +24,7 @@ const DashboardPage: React.FC = () => {
         
         let unsubscribe: (() => void) | null = null;
         
-        const fetchData = async () => {
+        const setupSubscription = async () => {
             setLoading(true);
             setError(null);
             try {
@@ -33,11 +33,23 @@ const DashboardPage: React.FC = () => {
 
                 if (printerData) {
                     unsubscribe = getJobsSubscription(
-                        user.uid, 
-                        (newJobs) => {
-                            setJobs(newJobs);
+                        user.uid,
+                        // 1. Handle initial load of jobs
+                        (initialJobs) => {
+                            setJobs(initialJobs);
                             setLoading(false);
                         },
+                        // 2. Handle a new job arriving in real-time
+                        (newJob) => {
+                            // Add new job to the list, maintaining the sort order if desired
+                            // Prepending is correct for the default 'date-desc' sort
+                            setJobs(currentJobs => [newJob, ...currentJobs]);
+                        },
+                        // 3. Handle a job being deleted in real-time
+                        (deletedJobId) => {
+                            setJobs(currentJobs => currentJobs.filter(job => job.id !== deletedJobId));
+                        },
+                        // 4. Handle any errors from the subscription
                         (fetchError) => {
                             console.error(fetchError);
                             setError(fetchError.message);
@@ -45,6 +57,7 @@ const DashboardPage: React.FC = () => {
                         }
                     );
                 } else {
+                    setError("Could not find your printer profile.");
                     setLoading(false);
                 }
             } catch (err: any) {
@@ -53,7 +66,7 @@ const DashboardPage: React.FC = () => {
             }
         };
 
-        fetchData();
+        setupSubscription();
         
         return () => {
             if (unsubscribe) {
@@ -113,6 +126,7 @@ const DashboardPage: React.FC = () => {
             const originalJobs = [...jobs];
             const jobsToDelete = jobs.filter(job => selectedJobs.includes(job.id));
             
+            // Optimistically update UI
             setJobs(prevJobs => prevJobs.filter(job => !selectedJobs.includes(job.id)));
             setSelectedJobs([]);
 
@@ -120,6 +134,7 @@ const DashboardPage: React.FC = () => {
               await deleteMultipleJobs(jobsToDelete);
             } catch (error) {
               console.error("Failed to delete jobs:", error);
+              // Revert UI on failure
               setJobs(originalJobs);
               alert('Could not delete jobs. Please try again.');
             }
@@ -129,13 +144,16 @@ const DashboardPage: React.FC = () => {
     const handleDelete = async (job: PrintJob) => {
         if (!user) return;
         if (window.confirm('Are you sure you want to delete this print job? This action cannot be undone.')) {
+            const originalJobs = [...jobs];
+            // Optimistically update UI
             setJobs(prevJobs => prevJobs.filter(j => j.id !== job.id));
             setSelectedJobs(prev => prev.filter(id => id !== job.id));
             try {
               await deleteJob(job);
             } catch (error) {
               console.error("Failed to delete job:", error);
-              setJobs(prev => [...prev, job].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+              // Revert UI on failure
+              setJobs(originalJobs);
               alert('Could not delete job. Please try again.');
             }
         }
@@ -221,7 +239,7 @@ const DashboardPage: React.FC = () => {
                             If a customer confirms they've sent a file but it doesn't appear, please check two things in your Supabase Dashboard:
                         </p>
                         <ol className="list-decimal list-inside mt-2 space-y-2 text-slate-600">
-                            <li><strong>Realtime is Enabled:</strong> Go to <strong>Database &gt; Replication</strong> and ensure the `jobs` table is enabled for real-time updates.</li>
+                            <li><strong>Realtime is Enabled:</strong> Go to <strong>Database &gt; Publications</strong> and ensure the `jobs` table is added to the `supabase_realtime` publication.</li>
                             <li><strong>RLS Policies are Correct:</strong> Go to <strong>Authentication &gt; Policies</strong> and ensure you have a `SELECT` policy on the `jobs` table for authenticated users. The troubleshooting guide above provides the correct policy.</li>
                         </ol>
                     </div>
