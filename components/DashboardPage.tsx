@@ -3,7 +3,7 @@ import Header from './Header';
 import { useAuth } from '../hooks/useAuth';
 import { getPrinter, getJobsSubscription, deleteJob, deleteMultipleJobs } from '../services/supabase';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 
@@ -18,6 +18,11 @@ const DashboardPage: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [sortBy, setSortBy] = useState('date-desc'); // Default sort: newest first
     const [selectedJobs, setSelectedJobs] = useState<number[]>([]);
+    const [retryCount, setRetryCount] = useState(0);
+
+    const handleRetry = () => {
+        setRetryCount(c => c + 1);
+    };
 
     useEffect(() => {
         if (!user) return;
@@ -73,7 +78,7 @@ const DashboardPage: React.FC = () => {
                 unsubscribe();
             }
         };
-    }, [user]);
+    }, [user, retryCount]);
     
     const filteredAndSortedJobs = useMemo(() => {
         return jobs
@@ -212,17 +217,41 @@ const DashboardPage: React.FC = () => {
 
         if (error) {
             return (
-                <div className="text-center py-16 bg-white rounded-lg shadow">
-                    <h3 className="text-lg font-medium text-red-700">Failed to Load Jobs</h3>
-                    <div className="mt-4 text-sm text-left bg-slate-50 p-4 rounded-md max-w-xl mx-auto border border-slate-200">
+                <div className="text-center py-10 px-4 bg-amber-50 rounded-lg shadow-sm border border-amber-200">
+                    <div className="flex justify-center items-center">
+                        <AlertTriangleIcon className="h-8 w-8 text-amber-500" />
+                    </div>
+                    <h3 className="mt-4 text-xl font-semibold text-amber-800">Action Required</h3>
+                    <p className="mt-2 text-sm text-amber-700 max-w-lg mx-auto">
+                        Could not load your print jobs from the database. This is a common setup issue and is easy to fix.
+                    </p>
+                    <div className="mt-6 text-sm text-left bg-white p-4 rounded-md max-w-xl mx-auto border border-slate-200 shadow-inner">
                         <h4 className="font-semibold text-slate-800">Troubleshooting Steps:</h4>
                         <p className="mt-2 text-slate-600">
-                            This error often occurs if your database is missing a "Row Level Security" (RLS) policy.
-                            Please ensure you have a policy on the <strong>jobs</strong> table that allows logged-in printers to <strong>SELECT</strong> their own jobs.
+                            This problem occurs when your database is missing a "Row Level Security" (RLS) policy. This policy ensures that printers can only see their own jobs.
+                        </p>
+                        <p className="mt-3 text-slate-600">
+                            <strong>1. Go to your Supabase Dashboard:</strong>
+                            <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline ml-2">
+                                <span>Table Editor &gt; jobs &gt; Policies</span>
+                                <ExternalLinkIcon className="w-4 h-4" />
+                            </a>
                         </p>
                         <p className="mt-2 text-slate-600">
-                            In your Supabase dashboard, go to <strong>Table Editor</strong> &gt; <strong>jobs</strong> &gt; <strong>Policies</strong> and create a new policy for the `SELECT` operation with the expression: <code className="text-xs bg-slate-200 p-1 rounded">auth.uid() = "printerId"</code>
+                            <strong>2. Create a new `SELECT` policy with this expression:</strong>
                         </p>
+                        <code className="block text-xs bg-slate-100 p-2 rounded mt-1 text-slate-800 border border-slate-200">auth.uid() = "printerId"</code>
+                        <p className="mt-2 text-xs text-slate-500">
+                            Note: `"printerId"` must exactly match the column name in your `jobs` table that stores the printer's user ID.
+                        </p>
+                    </div>
+                    <div className="mt-6">
+                        <button
+                            onClick={handleRetry}
+                            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                        >
+                            Retry Connection
+                        </button>
                     </div>
                 </div>
             );

@@ -87,21 +87,28 @@ export const getJobsSubscription = (
     onError: (error: Error) => void
 ): (() => void) => {
     const channel = supabase
-        .channel(`jobs-for-printer-${printerId}`)
+        .channel('public:jobs') // Use conventional channel naming
         .on<PrintJob>(
             'postgres_changes',
-            { event: 'INSERT', schema: 'public', table: 'jobs', filter: `printerId=eq.${printerId}` },
+            // Listen to all events on the 'jobs' table, but only for the specific printer.
+            // The filter is crucial for security and performance.
+            { event: '*', schema: 'public', table: 'jobs', filter: `printerId=eq.${printerId}` },
             (payload) => {
-                onNewJob(payload.new as PrintJob);
-            }
-        )
-        .on(
-            'postgres_changes',
-            { event: 'DELETE', schema: 'public', table: 'jobs', filter: `printerId=eq.${printerId}` },
-            (payload) => {
-                const oldJob = payload.old as PrintJob;
-                if (oldJob?.id) {
-                    onDeleteJob(oldJob.id);
+                // Handle different event types from the single listener
+                switch (payload.eventType) {
+                    case 'INSERT':
+                        onNewJob(payload.new as PrintJob);
+                        break;
+                    case 'DELETE':
+                        const oldJob = payload.old as Partial<PrintJob>; // old data might be partial
+                        if (oldJob?.id) {
+                            onDeleteJob(oldJob.id);
+                        }
+                        break;
+                    // Note: We are not handling UPDATE for this app, but this structure supports it.
+                    default:
+                        // Do nothing for other event types
+                        break;
                 }
             }
         )
