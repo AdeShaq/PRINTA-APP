@@ -16,6 +16,7 @@ export interface PrintJob {
   createdAt: string; // Supabase returns ISO string timestamps
   printerId: string;
   storagePath: string;
+  status: 'pending' | 'completed';
 }
 
 export interface User {

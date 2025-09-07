@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Header from './Header';
 import { useAuth } from '../hooks/useAuth';
-import { getPrinter, getJobsSubscription, deleteJob, deleteMultipleJobs } from '../services/supabase';
+// FIX: Import `getPrinter` from `../services/supabase` to resolve usage error.
+import { getPrinter, getJobsSubscription, deleteJob, deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses } from '../services/supabase';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 
@@ -16,9 +17,10 @@ const DashboardPage: React.FC = () => {
     const [isQrModalOpen, setIsQrModalOpen] = useState(false);
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [sortBy, setSortBy] = useState('date-desc'); // Default sort: newest first
+    const [sortBy, setSortBy] = useState('date-desc');
     const [selectedJobs, setSelectedJobs] = useState<number[]>([]);
     const [retryCount, setRetryCount] = useState(0);
+    const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('pending');
 
     const handleRetry = () => {
         setRetryCount(c => c + 1);
@@ -39,22 +41,23 @@ const DashboardPage: React.FC = () => {
                 if (printerData) {
                     unsubscribe = getJobsSubscription(
                         user.uid,
-                        // 1. Handle initial load of jobs
                         (initialJobs) => {
                             setJobs(initialJobs);
                             setLoading(false);
                         },
-                        // 2. Handle a new job arriving in real-time
                         (newJob) => {
-                            // Add new job to the list, maintaining the sort order if desired
-                            // Prepending is correct for the default 'date-desc' sort
                             setJobs(currentJobs => [newJob, ...currentJobs]);
                         },
-                        // 3. Handle a job being deleted in real-time
+                        (updatedJob) => {
+                             setJobs(currentJobs => 
+                                currentJobs.map(job => 
+                                    job.id === updatedJob.id ? updatedJob : job
+                                )
+                            );
+                        },
                         (deletedJobId) => {
                             setJobs(currentJobs => currentJobs.filter(job => job.id !== deletedJobId));
                         },
-                        // 4. Handle any errors from the subscription
                         (fetchError) => {
                             console.error(fetchError);
                             setError(fetchError.message);
@@ -80,12 +83,24 @@ const DashboardPage: React.FC = () => {
         };
     }, [user, retryCount]);
     
+    const jobCounts = useMemo(() => {
+        return {
+            all: jobs.length,
+            pending: jobs.filter(j => j.status === 'pending').length,
+            completed: jobs.filter(j => j.status === 'completed').length,
+        };
+    }, [jobs]);
+
     const filteredAndSortedJobs = useMemo(() => {
         return jobs
-            .filter(job =>
-                job.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                job.fileName.toLowerCase().includes(searchTerm.toLowerCase())
-            )
+            .filter(job => {
+                const matchesSearch = job.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    job.fileName.toLowerCase().includes(searchTerm.toLowerCase());
+                
+                const matchesStatus = statusFilter === 'all' || job.status === statusFilter;
+
+                return matchesSearch && matchesStatus;
+            })
             .sort((a, b) => {
                 const dateA = new Date(a.createdAt).getTime();
                 const dateB = new Date(b.createdAt).getTime();
@@ -101,12 +116,12 @@ const DashboardPage: React.FC = () => {
                         return dateB - dateA;
                 }
             });
-    }, [jobs, searchTerm, sortBy]);
+    }, [jobs, searchTerm, sortBy, statusFilter]);
 
     useEffect(() => {
         // Clear selection if filtered jobs change
         setSelectedJobs([]);
-    }, [searchTerm, sortBy]);
+    }, [searchTerm, sortBy, statusFilter]);
 
     const handleSelectJob = (jobId: number) => {
         setSelectedJobs(prev => 
@@ -123,6 +138,47 @@ const DashboardPage: React.FC = () => {
             setSelectedJobs(filteredAndSortedJobs.map(job => job.id));
         }
     };
+    
+    const handleMarkAsComplete = async (jobId: number) => {
+        if (!user) return;
+        
+        const originalJobs = [...jobs];
+        // Optimistic update
+        setJobs(prevJobs => prevJobs.map(j => j.id === jobId ? {...j, status: 'completed'} : j));
+        
+        try {
+            await updateJobStatus(jobId, 'completed');
+        } catch (error) {
+            console.error("Failed to mark job as complete:", error);
+            setJobs(originalJobs);
+            alert('Could not update job status. Please try again.');
+        }
+    };
+
+    const handleBulkMarkAsComplete = async () => {
+        if (!user || selectedJobs.length === 0) return;
+        
+        const originalJobs = [...jobs];
+        const jobsToUpdate = jobs.filter(job => selectedJobs.includes(job.id) && job.status === 'pending');
+        if (jobsToUpdate.length === 0) return;
+        
+        const idsToUpdate = jobsToUpdate.map(j => j.id);
+
+        // Optimistic update
+        setJobs(prevJobs => prevJobs.map(job => 
+            idsToUpdate.includes(job.id) ? { ...job, status: 'completed' } : job
+        ));
+        setSelectedJobs([]);
+
+        try {
+          await updateMultipleJobsStatuses(idsToUpdate, 'completed');
+        } catch (error) {
+          console.error("Failed to bulk mark as complete:", error);
+          setJobs(originalJobs);
+          alert('Could not update job statuses. Please try again.');
+        }
+    };
+
 
     const handleBulkDelete = async () => {
         if (!user || selectedJobs.length === 0) return;
@@ -139,7 +195,6 @@ const DashboardPage: React.FC = () => {
               await deleteMultipleJobs(jobsToDelete);
             } catch (error) {
               console.error("Failed to delete jobs:", error);
-              // Revert UI on failure
               setJobs(originalJobs);
               alert('Could not delete jobs. Please try again.');
             }
@@ -150,14 +205,12 @@ const DashboardPage: React.FC = () => {
         if (!user) return;
         if (window.confirm('Are you sure you want to delete this print job? This action cannot be undone.')) {
             const originalJobs = [...jobs];
-            // Optimistically update UI
             setJobs(prevJobs => prevJobs.filter(j => j.id !== job.id));
             setSelectedJobs(prev => prev.filter(id => id !== job.id));
             try {
               await deleteJob(job);
             } catch (error) {
               console.error("Failed to delete job:", error);
-              // Revert UI on failure
               setJobs(originalJobs);
               alert('Could not delete job. Please try again.');
             }
@@ -167,7 +220,7 @@ const DashboardPage: React.FC = () => {
     const handleDownload = (fileUrl: string, fileName: string) => {
         const link = document.createElement('a');
         link.href = fileUrl;
-        link.target = "_blank"; // To handle various file types gracefully
+        link.target = "_blank";
         link.download = fileName;
         document.body.appendChild(link);
         link.click();
@@ -184,8 +237,8 @@ const DashboardPage: React.FC = () => {
     const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: number) => void }> = ({ job, isSelected, onSelect }) => {
         const date = new Date(job.createdAt);
         return (
-            <div className={`p-4 rounded-lg shadow-md flex items-center gap-4 transition-colors ${isSelected ? 'bg-blue-50 border-blue-300 border' : 'bg-white'}`}>
-                <div className="flex-shrink-0">
+            <div className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-all ${isSelected ? 'bg-blue-50 border-blue-300 border' : 'bg-white'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
+                <div className="flex-shrink-0 pt-1 sm:pt-0">
                     <input 
                         type="checkbox"
                         checked={isSelected}
@@ -196,11 +249,27 @@ const DashboardPage: React.FC = () => {
                 </div>
                 <div className="flex-grow flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
                     <div className="flex-grow">
-                        <p className="font-semibold text-blue-800">{job.fileName}</p>
+                        <div className="flex items-center gap-3 mb-1 flex-wrap">
+                            <p className="font-semibold text-blue-800 break-all">{job.fileName}</p>
+                            {job.status === 'completed' ? (
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    Completed
+                                </span>
+                            ) : (
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                    Pending
+                                </span>
+                            )}
+                        </div>
                         <p className="text-sm text-gray-600">From: <span className="font-medium">{job.customerName}</span></p>
                         <p className="text-xs text-gray-400">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
                     </div>
-                    <div className="flex items-center space-x-2 justify-end">
+                    <div className="flex items-center space-x-1 sm:space-x-2 justify-end">
+                        {job.status === 'pending' && (
+                             <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 hover:bg-green-100 hover:text-green-700 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
+                                <CheckIcon className="w-5 h-5" />
+                            </button>
+                        )}
                         <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
                         <button onClick={() => handlePrintFile(job.fileUrl)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
                         <button onClick={() => handleDelete(job)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
@@ -209,6 +278,46 @@ const DashboardPage: React.FC = () => {
             </div>
         )
     }
+
+    const StatusFilter: React.FC<{
+        currentFilter: 'all' | 'pending' | 'completed';
+        setFilter: (filter: 'all' | 'pending' | 'completed') => void;
+        counts: { pending: number; completed: number; all: number };
+    }> = ({ currentFilter, setFilter, counts }) => {
+        const filters: Array<{ id: 'all' | 'pending' | 'completed'; label: string }> = [
+            { id: 'pending', label: 'Pending' },
+            { id: 'completed', label: 'Completed' },
+            { id: 'all', label: 'All Jobs' },
+        ];
+        return (
+            <div className="border-b border-gray-200">
+                <nav className="-mb-px flex space-x-6" aria-label="Tabs">
+                    {filters.map(filter => (
+                        <button
+                            key={filter.id}
+                            onClick={() => setFilter(filter.id)}
+                            className={`
+                                ${currentFilter === filter.id
+                                    ? 'border-blue-500 text-blue-600'
+                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                }
+                                whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors focus:outline-none flex items-center gap-2
+                            `}
+                            aria-current={currentFilter === filter.id ? 'page' : undefined}
+                        >
+                            {filter.label}
+                            <span className={`
+                                ${currentFilter === filter.id ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-900'}
+                                hidden py-0.5 px-2 rounded-full text-xs font-medium sm:inline-block
+                            `}>
+                                {counts[filter.id]}
+                            </span>
+                        </button>
+                    ))}
+                </nav>
+            </div>
+        );
+    };
     
     const renderContent = () => {
         if (loading) {
@@ -278,7 +387,7 @@ const DashboardPage: React.FC = () => {
         
         return (
             <>
-                <div className="flex items-center justify-between mb-4 px-1">
+                <div className="flex flex-col sm:flex-row items-center justify-between mb-4 px-1 gap-4">
                     <div className="relative flex items-start">
                         <div className="flex items-center h-5">
                             <input
@@ -298,13 +407,23 @@ const DashboardPage: React.FC = () => {
                         </div>
                     </div>
                     {selectedJobs.length > 0 && (
-                        <button
-                            onClick={handleBulkDelete}
-                            className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                        >
-                            <TrashIcon className="w-4 h-4 mr-2" />
-                            Delete ({selectedJobs.length})
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={handleBulkMarkAsComplete}
+                                disabled={!selectedJobs.some(id => { const job = jobs.find(j => j.id === id); return job && job.status === 'pending'; })}
+                                className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                            >
+                                <CheckIcon className="w-4 h-4 mr-2" />
+                                Complete ({selectedJobs.filter(id => { const job = jobs.find(j => j.id === id); return job && job.status === 'pending'; }).length})
+                            </button>
+                            <button
+                                onClick={handleBulkDelete}
+                                className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                            >
+                                <TrashIcon className="w-4 h-4 mr-2" />
+                                Delete ({selectedJobs.length})
+                            </button>
+                        </div>
                     )}
                 </div>
                 {filteredAndSortedJobs.length > 0 ? (
@@ -321,7 +440,9 @@ const DashboardPage: React.FC = () => {
                 ) : (
                      <div className="text-center py-16 bg-white rounded-lg shadow">
                         <h3 className="text-lg font-medium text-gray-900">No Matching Jobs</h3>
-                        <p className="mt-1 text-sm text-gray-500">Your search for "{searchTerm}" did not match any jobs.</p>
+                        <p className="mt-1 text-sm text-gray-500">
+                           {searchTerm ? `Your search for "${searchTerm}" did not match any jobs.` : `There are no ${statusFilter} jobs.`}
+                        </p>
                     </div>
                 )}
             </>
@@ -353,6 +474,10 @@ const DashboardPage: React.FC = () => {
                             My QR Code
                         </button>
                     </div>
+                </div>
+
+                <div className="mb-6">
+                    <StatusFilter currentFilter={statusFilter} setFilter={setStatusFilter} counts={jobCounts} />
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-4 mb-6">

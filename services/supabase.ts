@@ -79,10 +79,30 @@ export const updatePrinter = async (uid: string, data: Partial<Omit<Printer, 'ui
     if (error) throw new Error(error.message);
 };
 
+export const updateJobStatus = async (jobId: number, status: 'pending' | 'completed'): Promise<void> => {
+    const { error } = await supabase
+        .from('jobs')
+        .update({ status })
+        .eq('id', jobId);
+
+    if (error) throw new Error(error.message);
+};
+
+export const updateMultipleJobsStatuses = async (jobIds: number[], status: 'pending' | 'completed'): Promise<void> => {
+    if (jobIds.length === 0) return;
+    const { error } = await supabase
+        .from('jobs')
+        .update({ status })
+        .in('id', jobIds);
+
+    if (error) throw new Error(error.message);
+};
+
 export const getJobsSubscription = (
     printerId: string, 
     onInitialLoad: (jobs: PrintJob[]) => void,
     onNewJob: (job: PrintJob) => void,
+    onUpdateJob: (job: PrintJob) => void,
     onDeleteJob: (jobId: number) => void,
     onError: (error: Error) => void
 ): (() => void) => {
@@ -98,6 +118,9 @@ export const getJobsSubscription = (
                 switch (payload.eventType) {
                     case 'INSERT':
                         onNewJob(payload.new as PrintJob);
+                        break;
+                    case 'UPDATE':
+                        onUpdateJob(payload.new as PrintJob);
                         break;
                     case 'DELETE':
                         const oldJob = payload.old as Partial<PrintJob>; // old data might be partial
