@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Printer } from '../types';
-import { updatePrinter } from '../services/supabase';
+import { updatePrinter } from '../services/appwrite';
 
 interface ProfileModalProps {
   printer: Printer;

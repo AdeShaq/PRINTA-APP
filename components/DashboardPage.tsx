@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Header from './Header';
 import { useAuth } from '../hooks/useAuth';
-// FIX: Import `getPrinter` from `../services/supabase` to resolve usage error.
-import { getPrinter, getJobsSubscription, deleteJob, deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses } from '../services/supabase';
+import { 
+    client, getPrinter, listJobs, deleteJob, 
+    deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses, 
+    getJobsCollectionId 
+} from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
@@ -18,63 +21,71 @@ const DashboardPage: React.FC = () => {
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [sortBy, setSortBy] = useState('date-desc');
-    const [selectedJobs, setSelectedJobs] = useState<number[]>([]);
+    const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
     const [retryCount, setRetryCount] = useState(0);
     const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('pending');
 
     const handleRetry = () => {
         setRetryCount(c => c + 1);
+        setError(null);
+        setLoading(true);
     };
 
     useEffect(() => {
         if (!user) return;
         
-        let unsubscribe: (() => void) | null = null;
-        
-        const setupSubscription = async () => {
+        let unsubscribe: (() => void) | undefined;
+
+        const setup = async () => {
             setLoading(true);
-            setError(null);
             try {
                 const printerData = await getPrinter(user.uid);
                 setPrinter(printerData);
 
                 if (printerData) {
-                    unsubscribe = getJobsSubscription(
-                        user.uid,
-                        (initialJobs) => {
-                            setJobs(initialJobs);
-                            setLoading(false);
-                        },
-                        (newJob) => {
-                            setJobs(currentJobs => [newJob, ...currentJobs]);
-                        },
-                        (updatedJob) => {
-                             setJobs(currentJobs => 
+                    const initialJobs = await listJobs(user.uid);
+                    setJobs(initialJobs);
+
+                    // Subscribe to real-time events
+                    unsubscribe = client.subscribe(getJobsCollectionId(), response => {
+                        const payload = response.payload as any;
+                        const eventDoc = {
+                            id: payload.$id,
+                            createdAt: payload.$createdAt,
+                            ...payload
+                        } as PrintJob;
+                        
+                        // Check if the job belongs to the current printer
+                        if (eventDoc.printerId !== user.uid) {
+                            return;
+                        }
+
+                        if (response.events.some(e => e.includes('.create'))) {
+                            setJobs(currentJobs => [eventDoc, ...currentJobs]);
+                        }
+                        if (response.events.some(e => e.includes('.update'))) {
+                            setJobs(currentJobs => 
                                 currentJobs.map(job => 
-                                    job.id === updatedJob.id ? updatedJob : job
+                                    job.id === eventDoc.id ? eventDoc : job
                                 )
                             );
-                        },
-                        (deletedJobId) => {
-                            setJobs(currentJobs => currentJobs.filter(job => job.id !== deletedJobId));
-                        },
-                        (fetchError) => {
-                            console.error(fetchError);
-                            setError(fetchError.message);
-                            setLoading(false);
                         }
-                    );
+                        if (response.events.some(e => e.includes('.delete'))) {
+                           setJobs(currentJobs => currentJobs.filter(job => job.id !== eventDoc.id));
+                        }
+                    });
+
                 } else {
                     setError("Could not find your printer profile.");
-                    setLoading(false);
                 }
             } catch (err: any) {
                 setError(err.message || 'An unknown error occurred.');
+            } finally {
                 setLoading(false);
             }
         };
 
-        setupSubscription();
+        setup();
         
         return () => {
             if (unsubscribe) {
@@ -119,11 +130,10 @@ const DashboardPage: React.FC = () => {
     }, [jobs, searchTerm, sortBy, statusFilter]);
 
     useEffect(() => {
-        // Clear selection if filtered jobs change
         setSelectedJobs([]);
     }, [searchTerm, sortBy, statusFilter]);
 
-    const handleSelectJob = (jobId: number) => {
+    const handleSelectJob = (jobId: string) => {
         setSelectedJobs(prev => 
             prev.includes(jobId) 
                 ? prev.filter(id => id !== jobId) 
@@ -139,11 +149,8 @@ const DashboardPage: React.FC = () => {
         }
     };
     
-    const handleMarkAsComplete = async (jobId: number) => {
-        if (!user) return;
-        
+    const handleMarkAsComplete = async (jobId: string) => {
         const originalJobs = [...jobs];
-        // Optimistic update
         setJobs(prevJobs => prevJobs.map(j => j.id === jobId ? {...j, status: 'completed'} : j));
         
         try {
@@ -156,7 +163,7 @@ const DashboardPage: React.FC = () => {
     };
 
     const handleBulkMarkAsComplete = async () => {
-        if (!user || selectedJobs.length === 0) return;
+        if (selectedJobs.length === 0) return;
         
         const originalJobs = [...jobs];
         const jobsToUpdate = jobs.filter(job => selectedJobs.includes(job.id) && job.status === 'pending');
@@ -164,7 +171,6 @@ const DashboardPage: React.FC = () => {
         
         const idsToUpdate = jobsToUpdate.map(j => j.id);
 
-        // Optimistic update
         setJobs(prevJobs => prevJobs.map(job => 
             idsToUpdate.includes(job.id) ? { ...job, status: 'completed' } : job
         ));
@@ -181,13 +187,12 @@ const DashboardPage: React.FC = () => {
 
 
     const handleBulkDelete = async () => {
-        if (!user || selectedJobs.length === 0) return;
+        if (selectedJobs.length === 0) return;
         const count = selectedJobs.length;
         if (window.confirm(`Are you sure you want to delete ${count} selected job(s)? This action cannot be undone.`)) {
             const originalJobs = [...jobs];
             const jobsToDelete = jobs.filter(job => selectedJobs.includes(job.id));
             
-            // Optimistically update UI
             setJobs(prevJobs => prevJobs.filter(job => !selectedJobs.includes(job.id)));
             setSelectedJobs([]);
 
@@ -202,7 +207,6 @@ const DashboardPage: React.FC = () => {
     };
 
     const handleDelete = async (job: PrintJob) => {
-        if (!user) return;
         if (window.confirm('Are you sure you want to delete this print job? This action cannot be undone.')) {
             const originalJobs = [...jobs];
             setJobs(prevJobs => prevJobs.filter(j => j.id !== job.id));
@@ -234,7 +238,7 @@ const DashboardPage: React.FC = () => {
       });
     }
 
-    const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: number) => void }> = ({ job, isSelected, onSelect }) => {
+    const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void }> = ({ job, isSelected, onSelect }) => {
         const date = new Date(job.createdAt);
         return (
             <div className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-all ${isSelected ? 'bg-blue-50 border-blue-300 border' : 'bg-white'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
@@ -330,29 +334,17 @@ const DashboardPage: React.FC = () => {
                     <div className="flex justify-center items-center">
                         <AlertTriangleIcon className="h-8 w-8 text-amber-500" />
                     </div>
-                    <h3 className="mt-4 text-xl font-semibold text-amber-800">Action Required</h3>
+                    <h3 className="mt-4 text-xl font-semibold text-amber-800">Connection Error</h3>
                     <p className="mt-2 text-sm text-amber-700 max-w-lg mx-auto">
-                        Could not load your print jobs from the database. This is a common setup issue and is easy to fix.
+                        Could not load your print jobs. This may be due to a connection issue or a problem with the Appwrite project configuration.
                     </p>
                     <div className="mt-6 text-sm text-left bg-white p-4 rounded-md max-w-xl mx-auto border border-slate-200 shadow-inner">
                         <h4 className="font-semibold text-slate-800">Troubleshooting Steps:</h4>
-                        <p className="mt-2 text-slate-600">
-                            This problem occurs when your database is missing a "Row Level Security" (RLS) policy. This policy ensures that printers can only see their own jobs.
-                        </p>
-                        <p className="mt-3 text-slate-600">
-                            <strong>1. Go to your Supabase Dashboard:</strong>
-                            <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline ml-2">
-                                <span>Table Editor &gt; jobs &gt; Policies</span>
-                                <ExternalLinkIcon className="w-4 h-4" />
-                            </a>
-                        </p>
-                        <p className="mt-2 text-slate-600">
-                            <strong>2. Create a new `SELECT` policy with this expression:</strong>
-                        </p>
-                        <code className="block text-xs bg-slate-100 p-2 rounded mt-1 text-slate-800 border border-slate-200">auth.uid() = "printerId"</code>
-                        <p className="mt-2 text-xs text-slate-500">
-                            Note: `"printerId"` must exactly match the column name in your `jobs` table that stores the printer's user ID.
-                        </p>
+                        <ol className="list-decimal list-inside mt-2 space-y-2 text-slate-600">
+                            <li>Ensure you have replaced the placeholder values in `services/appwrite.ts` with your actual Appwrite project credentials.</li>
+                            <li>Verify that you have created a Web Platform for `localhost` (or your domain) in your Appwrite project settings.</li>
+                            <li>Check that the Database, Collection, and Bucket IDs are correct and that their permissions have been set up as per the instructions.</li>
+                        </ol>
                     </div>
                     <div className="mt-6">
                         <button
@@ -371,16 +363,6 @@ const DashboardPage: React.FC = () => {
                  <div className="text-center py-16 bg-white rounded-lg shadow">
                     <h3 className="text-lg font-medium text-gray-900">No new jobs yet</h3>
                     <p className="mt-1 text-sm text-gray-500">New file requests will appear here in real-time.</p>
-                    <div className="mt-6 text-sm text-left bg-slate-50 p-4 rounded-md max-w-xl mx-auto border border-slate-200">
-                        <h4 className="font-semibold text-slate-800">Not seeing new jobs?</h4>
-                        <p className="mt-2 text-slate-600">
-                            If a customer confirms they've sent a file but it doesn't appear, please check two things in your Supabase Dashboard:
-                        </p>
-                        <ol className="list-decimal list-inside mt-2 space-y-2 text-slate-600">
-                            <li><strong>Realtime is Enabled:</strong> Go to <strong>Database &gt; Publications</strong> and ensure the `jobs` table is added to the `supabase_realtime` publication.</li>
-                            <li><strong>RLS Policies are Correct:</strong> Go to <strong>Authentication &gt; Policies</strong> and ensure you have a `SELECT` policy on the `jobs` table for authenticated users. The troubleshooting guide above provides the correct policy.</li>
-                        </ol>
-                    </div>
                 </div>
             )
         }
@@ -461,14 +443,16 @@ const DashboardPage: React.FC = () => {
                     <div className="flex-shrink-0 flex items-center gap-2">
                         <button
                             onClick={() => setIsProfileModalOpen(true)}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                            disabled={!printer}
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                         >
                             <EditIcon className="w-5 h-5" />
                             Edit Profile
                         </button>
                         <button
                             onClick={() => setIsQrModalOpen(true)}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                            disabled={!printer}
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                         >
                             <QrCodeIcon className="w-5 h-5" />
                             My QR Code

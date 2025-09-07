@@ -1,6 +1,6 @@
 import React, { useState, useEffect, ChangeEvent, useMemo } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
-import { getPrinter, createJob } from '../services/supabase';
+import { getPrinter, createJob } from '../services/appwrite';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon } from './icons';
 import { findBank } from '../services/bankInfo';
@@ -28,12 +28,10 @@ const CustomerPage: React.FC = () => {
     const [copySuccess, setCopySuccess] = useState(false);
     const [bankRedirectInfo, setBankRedirectInfo] = useState<string | null>(null);
     
-    // Derived state to control UI
     const uploadCompleted = useMemo(() => uploadableFiles.length > 0 && uploadableFiles.every(f => f.status === 'success'), [uploadableFiles]);
     const hasFailedFiles = useMemo(() => uploadableFiles.some(f => f.status === 'error'), [uploadableFiles]);
 
     useEffect(() => {
-        // ... (data fetching logic is unchanged)
         const fetchPrinterData = async (id: string) => {
             setLoading(true);
             try {
@@ -87,7 +85,6 @@ const CustomerPage: React.FC = () => {
             setTimeout(() => setCopySuccess(false), 3000);
             return;
         }
-        // ... (unchanged bank redirect logic)
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
         if (isIOS) {
             if (bankDetails.iosLink) {
@@ -136,7 +133,6 @@ const CustomerPage: React.FC = () => {
             }));
             setUploadableFiles(newFiles);
         }
-        // Reset states
         setError(null);
         setIsConfigError(false);
         setOverallProgress({ progress: 0, message: '' });
@@ -145,22 +141,17 @@ const CustomerPage: React.FC = () => {
     const uploadFile = async (fileToUpload: UploadableFile) => {
         if (!printerId) return;
 
-        // 1. Update UI to show this file is uploading
         setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'uploading', errorMessage: undefined } : f));
 
         try {
-            // 2. Perform the actual upload
             await createJob(printerId, customerName, fileToUpload.file);
-            
-            // 3. Update UI to show success
             setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'success' } : f));
         
         } catch (err: any) {
-            // 4. Update UI to show error
             const message = err.message || 'An unexpected error occurred.';
             setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'error', errorMessage: message } : f));
 
-            if (message.includes('server configuration (CORS) or storage access policy')) {
+            if (message.toLowerCase().includes('permission') || message.toLowerCase().includes('hostname')) {
                 setIsConfigError(true);
             }
         }
@@ -250,15 +241,14 @@ const CustomerPage: React.FC = () => {
         <div role="alert" className="text-sm text-amber-800 bg-amber-50 p-4 rounded-md border border-amber-200 mt-4">
             <h4 className="font-bold">Configuration Needed</h4>
             <p className="mt-1">
-                An upload failed due to a Supabase configuration issue. This usually means the app's URL hasn't been added to the allowed origins (CORS) in your Supabase Storage settings.
+                An upload failed due to a configuration issue. This usually means the app's hostname hasn't been added as a Web Platform in your Appwrite project, or bucket permissions are incorrect.
             </p>
             <p className="mt-2">
-                <strong>Action:</strong> Please check your <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" className="font-medium underline hover:text-amber-900">Supabase Dashboard</a> under <strong>Storage &gt; Buckets &gt; uploads &gt; Bucket settings</strong>.
+                <strong>Action:</strong> Please check your <a href="https://cloud.appwrite.io" target="_blank" rel="noopener noreferrer" className="font-medium underline hover:text-amber-900">Appwrite Dashboard</a>. Ensure your hostname is added under **Platforms**, and that the **`uploads`** bucket has **Create** and **Read** permissions for the **Any** role.
             </p>
         </div>
     );
     
-    // --- Render Logic ---
     if (loading) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-slate-500 animate-pulse">Loading Printer Profile...</p></div>;
     if (error && !printer) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600 bg-red-100 p-4 rounded-md">{error}</p></div>;
     if (!printer) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;

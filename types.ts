@@ -9,13 +9,13 @@ export interface Printer {
 }
 
 export interface PrintJob {
-  id: number; // Changed to number for Supabase primary key
+  id: string; // Changed to string for Appwrite document ID ($id)
   customerName: string;
   fileName: string;
   fileUrl: string;
-  createdAt: string; // Supabase returns ISO string timestamps
+  fileId: string;
+  createdAt: string; // Appwrite returns ISO string timestamps in $createdAt
   printerId: string;
-  storagePath: string;
   status: 'pending' | 'completed';
 }
 

@@ -1,7 +1,7 @@
 import React, { createContext, useState, useEffect, useContext, ReactNode } from 'react';
 import type { User, Printer } from '../types';
-import { supabase } from '../services/supabase';
-import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
+import { account, createPrinterProfile } from '../services/appwrite';
+import { ID } from 'appwrite';
 
 interface AuthContextType {
   user: User | null;
@@ -24,67 +24,46 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const getSession = async () => {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) {
-            setUser({ uid: session.user.id, email: session.user.email || null });
-        }
-        setLoading(false);
-    };
-
-    getSession();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        setUser({ uid: session.user.id, email: session.user.email || null });
-      } else {
+    const checkSession = async () => {
+      try {
+        const currentUser = await account.get();
+        setUser({ uid: currentUser.$id, email: currentUser.email });
+      } catch (error) {
+        // No session found, which is a normal state for a logged-out user
         setUser(null);
+      } finally {
+        setLoading(false);
       }
-    });
-
-    return () => subscription.unsubscribe();
+    };
+    checkSession();
   }, []);
 
   const signIn = async (email: string, pass: string): Promise<User> => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
-    if (error) throw error;
-    if (!data.user) throw new Error("Sign in failed, no user returned.");
-    return { uid: data.user.id, email: data.user.email || null };
+    await account.createEmailPasswordSession(email, pass);
+    const currentUser = await account.get();
+    const appUser = { uid: currentUser.$id, email: currentUser.email };
+    setUser(appUser);
+    return appUser;
   };
 
   const signUp = async (printerData: Omit<Printer, 'uid' | 'email'>, email: string, pass: string): Promise<User> => {
-    const { data, error } = await supabase.auth.signUp({ 
-        email, 
-        password: pass,
-        options: {
-            data: {
-                fullName: printerData.fullName,
-                // Supabase requires profile data to be nested under `options.data`
-                // However, we will create the profile manually for better control.
-            }
-        }
-    });
+    // 1. Create the Appwrite Auth user
+    const newUser = await account.create(ID.unique(), email, pass, printerData.fullName);
+    
+    // 2. Sign the new user in to create a session
+    await account.createEmailPasswordSession(email, pass);
 
-    if (error) throw error;
-    if (!data.user) throw new Error("Sign up failed, no user returned.");
-
-    // Create a document in the 'printers' table for the new user
-    const newPrinter: Omit<Printer, 'uid'> & { uid: string } = { ...printerData, email, uid: data.user.id };
-    const { error: insertError } = await supabase.from('printers').insert(newPrinter);
-
-    if (insertError) {
-        // Optional: Attempt to delete the auth user if profile creation fails
-        // This is complex, for an MVP we can let it be and log the error.
-        console.error("Failed to create printer profile:", insertError);
-        throw new Error("Could not create your profile. Please contact support.");
-    }
-
-    return { uid: data.user.id, email: data.user.email || null };
+    // 3. Create the printer profile document in the database
+    await createPrinterProfile(newUser.$id, email, printerData);
+    
+    const appUser = { uid: newUser.$id, email: newUser.email };
+    setUser(appUser);
+    return appUser;
   };
 
   const signOut = async (): Promise<void> => {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    await account.deleteSession('current');
+    setUser(null);
   };
 
   const value = { user, loading, signIn, signUp, signOut };
