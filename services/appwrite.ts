@@ -111,12 +111,15 @@ export const createJob = async (printerId: string, customerName: string, file: F
     }
 
     // 1. Upload file to Appwrite Storage
-    // A guest user (unauthenticated customer) cannot assign permissions to a specific user.
-    // By removing the permissions array, the file will inherit the bucket's default permissions.
+    // A guest user (unauthenticated customer) can only assign permissions to 'any' or 'guests'.
+    // We explicitly grant read access to 'any' to satisfy this rule.
     const fileResponse = await storage.createFile(
         UPLOADS_BUCKET_ID,
         ID.unique(),
-        file
+        file,
+        [
+            Permission.read(Role.any()) 
+        ]
     );
 
     const fileId = fileResponse.$id;
@@ -137,7 +140,8 @@ export const createJob = async (printerId: string, customerName: string, file: F
             customerName,
             fileName: file.name,
             fileId: fileId,
-            fileUrl: fileUrl.toString(), // Ensure it's a string
+            // FIX: The type signature for `getFileView` indicates it returns a string, so accessing `.href` is incorrect.
+            fileUrl: fileUrl,
             status: 'pending',
             expiresAt: expiresAt, // Add the expiry date to the document
         },
