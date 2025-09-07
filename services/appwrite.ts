@@ -95,6 +95,7 @@ export const listJobs = async (printerId: string): Promise<PrintJob[]> => {
     return response.documents.map(doc => ({
         id: doc.$id,
         createdAt: doc.$createdAt,
+        expiresAt: doc.expiresAt,
         customerName: doc.customerName,
         fileName: doc.fileName,
         fileUrl: doc.fileUrl,
@@ -123,7 +124,10 @@ export const createJob = async (printerId: string, customerName: string, file: F
     // 2. Get public URL for the uploaded file
     const fileUrl = storage.getFileView(UPLOADS_BUCKET_ID, fileId);
 
-    // 3. Create job document in the database, securing it for the printer.
+    // 3. Set an expiry date for 24 hours from now
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    // 4. Create job document in the database, securing it for the printer.
     await databases.createDocument(
         APPWRITE_DATABASE_ID,
         JOBS_COLLECTION_ID,
@@ -134,7 +138,8 @@ export const createJob = async (printerId: string, customerName: string, file: F
             fileName: file.name,
             fileId: fileId,
             fileUrl: fileUrl.toString(), // Ensure it's a string
-            status: 'pending'
+            status: 'pending',
+            expiresAt: expiresAt, // Add the expiry date to the document
         },
         [
             Permission.read(Role.user(printerId)),

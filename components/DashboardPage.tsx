@@ -237,6 +237,22 @@ const DashboardPage: React.FC = () => {
           printWindow.print();
       });
     }
+    
+    const getTimeRemaining = (expiryDate: string): string => {
+        const expiry = new Date(expiryDate).getTime();
+        const now = new Date().getTime();
+        const diff = expiry - now;
+
+        if (diff <= 0) return "Expired";
+        
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        if (hours > 0) return `Expires in ~${hours}h`;
+
+        const minutes = Math.floor(diff / (1000 * 60));
+        if (minutes > 0) return `Expires in ${minutes}m`;
+
+        return "Expires soon";
+    };
 
     const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void }> = ({ job, isSelected, onSelect }) => {
         const date = new Date(job.createdAt);
@@ -266,7 +282,14 @@ const DashboardPage: React.FC = () => {
                             )}
                         </div>
                         <p className="text-sm text-gray-600">From: <span className="font-medium">{job.customerName}</span></p>
-                        <p className="text-xs text-gray-400">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
+                        <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
+                          <p className="text-xs text-gray-400">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
+                          {job.status === 'pending' && job.expiresAt && (
+                              <p className="text-xs text-amber-600 font-medium">
+                                  {getTimeRemaining(job.expiresAt)}
+                              </p>
+                          )}
+                        </div>
                     </div>
                     <div className="flex items-center space-x-1 sm:space-x-2 justify-end">
                         {job.status === 'pending' && (
