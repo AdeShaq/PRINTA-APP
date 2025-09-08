@@ -110,28 +110,36 @@ export const createJob = async (printerId: string, customerName: string, file: F
         throw new Error("Missing required data to create a job.");
     }
 
-    // 1. Upload file to Appwrite Storage
+    // Step 1: Upload the file to Appwrite Storage.
+    // We make the file readable by anyone so the printer can access it.
     const fileResponse = await storage.createFile(
         UPLOADS_BUCKET_ID,
         ID.unique(),
         file,
         [
-            Permission.read(Role.any()) 
+            Permission.read(Role.any())
         ]
     );
 
     const fileId = fileResponse.$id;
 
-    // 2. Get public URL string for the uploaded file
+    // Step 2: Get a public URL for the file.
     const fileUrl = storage.getFileView(UPLOADS_BUCKET_ID, fileId).toString();
 
-    // 3. Set an expiry date for 24 hours from now
+    // Step 3: Set an expiry date for the job (e.g., 24 hours).
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    // 4. Create job document in the database.
-    // By removing the explicit permissions array that was here, the document will inherit the
-    // collection-level permissions. A guest user cannot assign specific permissions to a
-    // logged-in user, so this was causing the document creation to fail.
+    // Step 4: Create the job document in the database.
+    //
+    // CRITICAL FIX: We are NOT passing a permissions array to this call.
+    // The original code tried to grant permissions to the printer (`Role.user(printerId)`),
+    // but an anonymous user (the customer) cannot assign permissions to another user.
+    // By omitting the permissions array, the new document will inherit the permissions
+    // from the 'jobs' collection itself.
+    //
+    // For this to work, the 'jobs' collection must be configured in Appwrite to:
+    // - Allow 'any' user to CREATE documents.
+    // - Allow logged-in users (the printer) to READ, UPDATE, and DELETE documents.
     await databases.createDocument(
         APPWRITE_DATABASE_ID,
         JOBS_COLLECTION_ID,
@@ -145,6 +153,7 @@ export const createJob = async (printerId: string, customerName: string, file: F
             status: 'pending',
             expiresAt: expiresAt,
         }
+        // The permissions parameter has been intentionally removed from here.
     );
 };
 
