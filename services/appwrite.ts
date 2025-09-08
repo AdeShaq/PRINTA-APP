@@ -111,8 +111,6 @@ export const createJob = async (printerId: string, customerName: string, file: F
     }
 
     // 1. Upload file to Appwrite Storage
-    // A guest user (unauthenticated customer) can only assign permissions to 'any' or 'guests'.
-    // We explicitly grant read access to 'any' to satisfy this rule.
     const fileResponse = await storage.createFile(
         UPLOADS_BUCKET_ID,
         ID.unique(),
@@ -124,13 +122,16 @@ export const createJob = async (printerId: string, customerName: string, file: F
 
     const fileId = fileResponse.$id;
 
-    // 2. Get public URL for the uploaded file
-    const fileUrl = storage.getFileView(UPLOADS_BUCKET_ID, fileId);
+    // 2. Get public URL string for the uploaded file
+    const fileUrl = storage.getFileView(UPLOADS_BUCKET_ID, fileId).toString();
 
     // 3. Set an expiry date for 24 hours from now
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    // 4. Create job document in the database, securing it for the printer.
+    // 4. Create job document in the database.
+    // By removing the explicit permissions array that was here, the document will inherit the
+    // collection-level permissions. A guest user cannot assign specific permissions to a
+    // logged-in user, so this was causing the document creation to fail.
     await databases.createDocument(
         APPWRITE_DATABASE_ID,
         JOBS_COLLECTION_ID,
@@ -140,16 +141,10 @@ export const createJob = async (printerId: string, customerName: string, file: F
             customerName,
             fileName: file.name,
             fileId: fileId,
-            // FIX: The type signature for `getFileView` indicates it returns a string, so accessing `.href` is incorrect.
             fileUrl: fileUrl,
             status: 'pending',
-            expiresAt: expiresAt, // Add the expiry date to the document
-        },
-        [
-            Permission.read(Role.user(printerId)),
-            Permission.update(Role.user(printerId)),
-            Permission.delete(Role.user(printerId)),
-        ]
+            expiresAt: expiresAt,
+        }
     );
 };
 
@@ -173,8 +168,6 @@ export const updateMultipleJobsStatuses = async (jobIds: string[], status: 'pend
 export const deleteJob = async (job: PrintJob): Promise<void> => {
     // 1. Delete the file from Storage
     try {
-        // Note: This may fail if the bucket permissions don't allow the user to delete.
-        // The file will be orphaned, but the job entry is removed from the UI.
         await storage.deleteFile(UPLOADS_BUCKET_ID, job.fileId);
     } catch (error) {
         console.error("Error deleting from storage (it might have already been deleted or permissions are missing):", error);
@@ -185,7 +178,6 @@ export const deleteJob = async (job: PrintJob): Promise<void> => {
 
 export const deleteMultipleJobs = async (jobs: PrintJob[]): Promise<void> => {
     if (jobs.length === 0) return;
-    // Note: File deletions may fail, see single deleteJob function notes.
     const deleteFilePromises = jobs.map(j => storage.deleteFile(UPLOADS_BUCKET_ID, j.fileId).catch(err => console.error(`Failed to delete file ${j.fileId}`, err)));
     const deleteDocPromises = jobs.map(j => databases.deleteDocument(APPWRITE_DATABASE_ID, JOBS_COLLECTION_ID, j.id));
 
