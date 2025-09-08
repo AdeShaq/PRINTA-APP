@@ -138,13 +138,27 @@ const CustomerPage: React.FC = () => {
         setOverallProgress({ progress: 0, message: '' });
     };
 
-    const uploadFile = async (fileToUpload: UploadableFile) => {
+    const uploadFile = async (fileToUpload: UploadableFile, completedCount: number, totalCount: number) => {
         if (!printerId) return;
 
         setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'uploading', errorMessage: undefined } : f));
 
         try {
-            await createJob(printerId, customerName, fileToUpload.file);
+            await createJob(
+                printerId,
+                customerName,
+                fileToUpload.file,
+                (progress) => {
+                    const baseProgress = (completedCount / totalCount) * 100;
+                    const currentFileProgress = progress.progress / totalCount;
+                    const totalProgress = baseProgress + currentFileProgress;
+
+                    setOverallProgress({
+                        progress: totalProgress,
+                        message: `Uploading ${fileToUpload.file.name}: ${Math.round(progress.progress)}%`
+                    });
+                }
+            );
             setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'success' } : f));
         
         } catch (err: any) {
@@ -168,23 +182,16 @@ const CustomerPage: React.FC = () => {
 
         const filesToProcess = uploadableFiles.filter(f => f.status === 'pending' || f.status === 'error');
         
-        for (let i = 0; i < filesToProcess.length; i++) {
-            const file = filesToProcess[i];
-            const successfulBefore = uploadableFiles.filter(f => f.status === 'success').length;
-
-            setOverallProgress({
-                progress: (successfulBefore / uploadableFiles.length) * 100,
-                message: `Uploading file ${i + 1} of ${filesToProcess.length}: ${file.file.name}`
-            });
-
-            await uploadFile(file);
+        for (const file of filesToProcess) {
+            const completedCount = uploadableFiles.filter(f => f.status === 'success').length;
+            await uploadFile(file, completedCount, uploadableFiles.length);
         }
 
-        const successfulAfter = uploadableFiles.filter(f => f.status === 'success').length;
-        const failedCount = uploadableFiles.length - successfulAfter;
+        const successfulCount = uploadableFiles.filter(f => f.status === 'success').length;
+        const failedCount = uploadableFiles.length - successfulCount;
 
         setOverallProgress({
-            progress: (successfulAfter / uploadableFiles.length) * 100,
+            progress: (successfulCount / uploadableFiles.length) * 100,
             message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
         });
 
@@ -196,14 +203,14 @@ const CustomerPage: React.FC = () => {
         if (!fileToRetry || isUploading) return;
         
         setIsUploading(true);
-        setOverallProgress(prev => ({...prev, message: `Retrying ${fileToRetry.file.name}...`}));
         
-        await uploadFile(fileToRetry);
+        const completedCount = uploadableFiles.filter(f => f.status === 'success').length;
+        await uploadFile(fileToRetry, completedCount, uploadableFiles.length);
 
-        const successfulCount = uploadableFiles.filter(f => f.status === 'success').length;
-        const failedCount = uploadableFiles.length - successfulCount;
+        const successfulAfter = uploadableFiles.filter(f => f.status === 'success').length;
+        const failedCount = uploadableFiles.length - successfulAfter;
         setOverallProgress({
-             progress: (successfulCount / uploadableFiles.length) * 100,
+             progress: (successfulAfter / uploadableFiles.length) * 100,
              message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
         });
         
