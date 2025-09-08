@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth';
 import type { Printer } from '../types';
 import { LogoFull } from './Logo';
 import PitchCarousel from './PitchCarousel';
+import { ThemeToggle } from './ThemeToggle';
 
 const AuthPage: React.FC = () => {
   const [view, setView] = useState<'initial' | 'signIn' | 'signUp'>('initial');
@@ -159,7 +160,10 @@ const AuthPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center p-4">
+    <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center p-4 relative">
+        <div className="absolute top-4 right-4">
+            <ThemeToggle />
+        </div>
         {view === 'initial' && renderInitial()}
         {view === 'signIn' && renderSignIn()}
         {view === 'signUp' && renderSignUp()}
