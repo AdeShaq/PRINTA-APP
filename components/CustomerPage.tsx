@@ -4,7 +4,6 @@ import { getPrinter, createJob } from '../services/appwrite';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon } from './icons';
 import { findBank } from '../services/bankInfo';
-import { ThemeToggle } from './ThemeToggle';
 
 interface UploadableFile {
   id: string;
@@ -139,27 +138,13 @@ const CustomerPage: React.FC = () => {
         setOverallProgress({ progress: 0, message: '' });
     };
 
-    const uploadFile = async (fileToUpload: UploadableFile, completedCount: number, totalCount: number) => {
+    const uploadFile = async (fileToUpload: UploadableFile) => {
         if (!printerId) return;
 
         setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'uploading', errorMessage: undefined } : f));
 
         try {
-            await createJob(
-                printerId,
-                customerName,
-                fileToUpload.file,
-                (progress) => {
-                    const baseProgress = (completedCount / totalCount) * 100;
-                    const currentFileProgress = progress.progress / totalCount;
-                    const totalProgress = baseProgress + currentFileProgress;
-
-                    setOverallProgress({
-                        progress: totalProgress,
-                        message: `Uploading ${fileToUpload.file.name}: ${Math.round(progress.progress)}%`
-                    });
-                }
-            );
+            await createJob(printerId, customerName, fileToUpload.file);
             setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'success' } : f));
         
         } catch (err: any) {
@@ -183,16 +168,23 @@ const CustomerPage: React.FC = () => {
 
         const filesToProcess = uploadableFiles.filter(f => f.status === 'pending' || f.status === 'error');
         
-        for (const file of filesToProcess) {
-            const completedCount = uploadableFiles.filter(f => f.status === 'success').length;
-            await uploadFile(file, completedCount, uploadableFiles.length);
+        for (let i = 0; i < filesToProcess.length; i++) {
+            const file = filesToProcess[i];
+            const successfulBefore = uploadableFiles.filter(f => f.status === 'success').length;
+
+            setOverallProgress({
+                progress: (successfulBefore / uploadableFiles.length) * 100,
+                message: `Uploading file ${i + 1} of ${filesToProcess.length}: ${file.file.name}`
+            });
+
+            await uploadFile(file);
         }
 
-        const successfulCount = uploadableFiles.filter(f => f.status === 'success').length;
-        const failedCount = uploadableFiles.length - successfulCount;
+        const successfulAfter = uploadableFiles.filter(f => f.status === 'success').length;
+        const failedCount = uploadableFiles.length - successfulAfter;
 
         setOverallProgress({
-            progress: (successfulCount / uploadableFiles.length) * 100,
+            progress: (successfulAfter / uploadableFiles.length) * 100,
             message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
         });
 
@@ -204,14 +196,14 @@ const CustomerPage: React.FC = () => {
         if (!fileToRetry || isUploading) return;
         
         setIsUploading(true);
+        setOverallProgress(prev => ({...prev, message: `Retrying ${fileToRetry.file.name}...`}));
         
-        const completedCount = uploadableFiles.filter(f => f.status === 'success').length;
-        await uploadFile(fileToRetry, completedCount, uploadableFiles.length);
+        await uploadFile(fileToRetry);
 
-        const successfulAfter = uploadableFiles.filter(f => f.status === 'success').length;
-        const failedCount = uploadableFiles.length - successfulAfter;
+        const successfulCount = uploadableFiles.filter(f => f.status === 'success').length;
+        const failedCount = uploadableFiles.length - successfulCount;
         setOverallProgress({
-             progress: (successfulAfter / uploadableFiles.length) * 100,
+             progress: (successfulCount / uploadableFiles.length) * 100,
              message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
         });
         
@@ -220,22 +212,22 @@ const CustomerPage: React.FC = () => {
     
     const FileStatusItem: React.FC<{ item: UploadableFile }> = ({ item }) => {
         return (
-            <div className="p-3 bg-slate-50 dark:bg-slate-700/50 rounded-md flex items-center gap-3">
+            <div className="p-3 bg-slate-50 rounded-md flex items-center gap-3">
                 <div className="flex-shrink-0">
-                    {item.status === 'uploading' && <SpinnerIcon className="w-5 h-5 text-blue-500 dark:text-blue-400" />}
-                    {item.status === 'success' && <CheckCircleIcon className="w-5 h-5 text-green-500 dark:text-green-400" />}
-                    {item.status === 'error' && <AlertTriangleIcon className="w-5 h-5 text-red-500 dark:text-red-400" />}
-                    {item.status === 'pending' && <div className="w-5 h-5"><UploadCloudIcon className="w-5 h-5 text-slate-400 dark:text-slate-500" /></div>}
+                    {item.status === 'uploading' && <SpinnerIcon className="w-5 h-5 text-blue-500" />}
+                    {item.status === 'success' && <CheckCircleIcon className="w-5 h-5 text-green-500" />}
+                    {item.status === 'error' && <AlertTriangleIcon className="w-5 h-5 text-red-500" />}
+                    {item.status === 'pending' && <div className="w-5 h-5"><UploadCloudIcon className="w-5 h-5 text-slate-400" /></div>}
                 </div>
                 <div className="flex-grow min-w-0">
-                    <p className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate" title={item.file.name}>{item.file.name}</p>
-                    {item.status === 'error' && <p className="text-xs text-red-600 dark:text-red-300 truncate" title={item.errorMessage}>{item.errorMessage}</p>}
+                    <p className="text-sm font-medium text-slate-800 truncate" title={item.file.name}>{item.file.name}</p>
+                    {item.status === 'error' && <p className="text-xs text-red-600 truncate" title={item.errorMessage}>{item.errorMessage}</p>}
                 </div>
                 {item.status === 'error' && (
                     <button 
                         onClick={() => handleRetryUpload(item.id)} 
                         disabled={isUploading}
-                        className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="p-1.5 text-slate-500 hover:bg-slate-200 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         aria-label={`Retry uploading ${item.file.name}`}
                     >
                         <RefreshCwIcon className="w-4 h-4" />
@@ -246,78 +238,75 @@ const CustomerPage: React.FC = () => {
     };
     
     const ConfigurationError = () => (
-        <div role="alert" className="text-sm text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/20 p-4 rounded-md border border-amber-200 dark:border-amber-900/30 mt-4">
+        <div role="alert" className="text-sm text-amber-800 bg-amber-50 p-4 rounded-md border border-amber-200 mt-4">
             <h4 className="font-bold">Configuration Needed</h4>
             <p className="mt-1">
                 An upload failed due to a configuration issue. This usually means the app's hostname hasn't been added as a Web Platform in your Appwrite project, or bucket permissions are incorrect.
             </p>
             <p className="mt-2">
-                <strong>Action:</strong> Please check your <a href="https://cloud.appwrite.io" target="_blank" rel="noopener noreferrer" className="font-medium underline hover:text-amber-900 dark:hover:text-amber-100">Appwrite Dashboard</a>. Ensure your hostname is added under **Platforms**, and that the **`uploads`** bucket has **Create** and **Read** permissions for the **Any** role.
+                <strong>Action:</strong> Please check your <a href="https://cloud.appwrite.io" target="_blank" rel="noopener noreferrer" className="font-medium underline hover:text-amber-900">Appwrite Dashboard</a>. Ensure your hostname is added under **Platforms**, and that the **`uploads`** bucket has **Create** and **Read** permissions for the **Any** role.
             </p>
         </div>
     );
     
-    if (loading) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-slate-500 dark:text-slate-400 animate-pulse">Loading Printer Profile...</p></div>;
-    if (error && !printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600 bg-red-100 dark:bg-red-900/20 dark:text-red-300 p-4 rounded-md">{error}</p></div>;
-    if (!printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600 dark:text-red-300">Could not load printer profile.</p></div>;
+    if (loading) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-slate-500 animate-pulse">Loading Printer Profile...</p></div>;
+    if (error && !printer) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600 bg-red-100 p-4 rounded-md">{error}</p></div>;
+    if (!printer) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
 
     return (
-        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center p-4 relative">
-            <div className="absolute top-4 right-4">
-                <ThemeToggle />
-            </div>
-            <div className="w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg overflow-hidden">
+        <div className="min-h-screen bg-slate-100 flex flex-col justify-center items-center p-4">
+            <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
                 <div className="p-6 sm:p-8">
-                    <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800 dark:text-slate-100">{printer.fullName}</h1>
-                    <p className="text-center text-slate-500 dark:text-slate-400 mt-1">Send your files for printing.</p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800">{printer.fullName}</h1>
+                    <p className="text-center text-slate-500 mt-1">Send your files for printing.</p>
                     
-                    <div className="mt-6 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-700 rounded-lg p-4">
-                        <p className="text-sm font-medium text-slate-600 dark:text-slate-300 text-center">Payment Details</p>
+                    <div className="mt-6 bg-slate-50 border border-slate-200 rounded-lg p-4">
+                        <p className="text-sm font-medium text-slate-600 text-center">Payment Details</p>
                         <div className="mt-3 text-center">
-                            <p className="font-semibold text-blue-900 dark:text-blue-300">{printer.bankName}</p>
+                            <p className="font-semibold text-blue-900">{printer.bankName}</p>
                             <div className="flex justify-center items-center gap-2 mt-1">
-                                <p className="text-xl sm:text-2xl text-slate-700 dark:text-slate-200 tracking-wider font-mono">{printer.accountNumber}</p>
-                                <button onClick={handleFileCopy} className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md transition-colors" aria-label="Copy account number">
-                                    {copySuccess ? <CheckCircleIcon className="w-5 h-5 text-green-600 dark:text-green-400" /> : <CopyIcon className="w-5 h-5" />}
+                                <p className="text-xl sm:text-2xl text-slate-700 tracking-wider font-mono">{printer.accountNumber}</p>
+                                <button onClick={handleFileCopy} className="p-1.5 text-slate-500 hover:bg-slate-200 rounded-md transition-colors" aria-label="Copy account number">
+                                    {copySuccess ? <CheckCircleIcon className="w-5 h-5 text-green-600" /> : <CopyIcon className="w-5 h-5" />}
                                 </button>
                             </div>
                         </div>
                          <button onClick={handleBankRedirect} className="mt-4 w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                             Pay with {printer.bankName} App <ExternalLinkIcon className="w-4 h-4" />
                         </button>
-                        {bankRedirectInfo && <p className="text-xs text-center text-slate-500 dark:text-slate-400 mt-2">{bankRedirectInfo}</p>}
+                        {bankRedirectInfo && <p className="text-xs text-center text-slate-500 mt-2">{bankRedirectInfo}</p>}
                     </div>
 
                     <div className="mt-8">
                         {uploadCompleted ? (
-                            <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-300 rounded-lg border border-green-200 dark:border-green-900/30">
-                                <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500 dark:text-green-400" />
+                            <div className="text-center p-4 bg-green-50 text-green-800 rounded-lg border border-green-200">
+                                <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
                                 <h3 className="mt-2 text-lg font-semibold">Upload Successful!</h3>
                                 <p className="mt-1 text-sm">Your file(s) have been sent to the printer.</p>
-                                <button onClick={() => setUploadableFiles([])} className="mt-4 px-4 py-2 text-sm font-medium text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/30 rounded-md hover:bg-blue-200 dark:hover:bg-blue-900/50">
+                                <button onClick={() => setUploadableFiles([])} className="mt-4 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 rounded-md hover:bg-blue-200">
                                     Send More Files
                                 </button>
                             </div>
                         ) : (
                             <div className="space-y-4">
                                 <div>
-                                    <label htmlFor="customer-name" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Your Name</label>
-                                    <input type="text" id="customer-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm text-gray-900 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., Ada Okoro" disabled={isUploading} aria-required="true" />
+                                    <label htmlFor="customer-name" className="block text-sm font-medium text-gray-700">Your Name</label>
+                                    <input type="text" id="customer-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., Ada Okoro" disabled={isUploading} aria-required="true" />
                                 </div>
 
                                 <div>
-                                    <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700 dark:text-slate-300">File(s) to Print</label>
-                                    <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-slate-600 border-dashed rounded-md">
+                                    <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700">File(s) to Print</label>
+                                    <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
                                         <div className="space-y-1 text-center">
-                                            <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400 dark:text-slate-500"/>
-                                            <div className="flex text-sm text-gray-600 dark:text-slate-400">
-                                                <label htmlFor="file-upload" className="relative cursor-pointer bg-white dark:bg-slate-700 rounded-md font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
+                                            <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400"/>
+                                            <div className="flex text-sm text-gray-600">
+                                                <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
                                                     <span>Select file(s)</span>
                                                     <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} disabled={isUploading} />
                                                 </label>
                                                 <p className="pl-1">or drag and drop</p>
                                             </div>
-                                            <p className="text-xs text-gray-500 dark:text-slate-500">PDF, DOCX, PNG, JPG etc.</p>
+                                            <p className="text-xs text-gray-500">PDF, DOCX, PNG, JPG etc.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -329,17 +318,17 @@ const CustomerPage: React.FC = () => {
                                 )}
                                 
                                 {isConfigError && <ConfigurationError />}
-                                {error && !isConfigError && <p role="alert" className="text-sm text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-900/20 p-3 rounded-md">{error}</p>}
+                                {error && !isConfigError && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
                                 
                                 { (isUploading || overallProgress.progress > 0) && (
                                     <div className="my-4" aria-live="polite">
                                         <div className="flex justify-between mb-1 gap-4">
-                                            <span className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate" title={overallProgress.message}>
+                                            <span className="text-sm font-medium text-slate-700 truncate" title={overallProgress.message}>
                                                 {overallProgress.message}
                                             </span>
-                                            <span className="text-sm font-medium text-slate-700 dark:text-slate-300 flex-shrink-0">{Math.round(overallProgress.progress)}%</span>
+                                            <span className="text-sm font-medium text-slate-700 flex-shrink-0">{Math.round(overallProgress.progress)}%</span>
                                         </div>
-                                        <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5">
+                                        <div className="w-full bg-slate-200 rounded-full h-2.5">
                                             <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-linear" style={{ width: `${overallProgress.progress}%` }}></div>
                                         </div>
                                     </div>
