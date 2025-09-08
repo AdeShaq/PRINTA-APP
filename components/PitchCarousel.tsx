@@ -29,7 +29,7 @@ const PitchCarousel: React.FC = () => {
                 setCurrentIndex((prevIndex) => (prevIndex + 1) % pitches.length);
                 setIsVisible(true); // Start fade in
             }, 500); // Half a second for fade out transition
-        }, 2000); // Change text every 2 seconds (1s word + 0.5s fade-out + 0.5s fade-in)
+        }, 3000); // Change text every 3 seconds
 
         return () => clearInterval(intervalId);
     }, []);
