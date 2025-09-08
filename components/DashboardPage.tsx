@@ -9,7 +9,7 @@ import {
     UPLOADS_BUCKET_ID
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 
@@ -208,6 +208,39 @@ const DashboardPage: React.FC = () => {
         }
     };
 
+    const handleShare = async (job: PrintJob) => {
+        if (!navigator.share) {
+            alert("Web Share API is not supported in your browser.");
+            return;
+        }
+
+        try {
+            const downloadUrl = storage.getFileDownload(UPLOADS_BUCKET_ID, job.fileId).href;
+
+            const response = await fetch(downloadUrl);
+            if (!response.ok) throw new Error('Failed to fetch file for sharing.');
+
+            const blob = await response.blob();
+            const file = new File([blob], job.fileName, { type: blob.type });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    title: `Print Job: ${job.fileName}`,
+                    text: `File from customer ${job.customerName}`,
+                    files: [file],
+                });
+            } else {
+                alert("Your browser doesn't support sharing this type of file.");
+            }
+        } catch (error: any) {
+            console.error("Sharing failed:", error);
+            // Don't show an alert if the user cancelled the share action
+            if (error.name !== 'AbortError') {
+                alert(`Could not share file. Please try downloading it instead.`);
+            }
+        }
+    };
+
     const handleDelete = async (job: PrintJob) => {
         if (window.confirm('Are you sure you want to delete this print job? This action cannot be undone.')) {
             const originalJobs = [...jobs];
@@ -332,6 +365,9 @@ const DashboardPage: React.FC = () => {
                              <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 hover:bg-green-100 hover:text-green-700 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
                                 <CheckIcon className="w-5 h-5" />
                             </button>
+                        )}
+                        {navigator.share && (
+                            <button onClick={() => handleShare(job)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Share ${job.fileName}`}><ShareIcon className="w-5 h-5" /></button>
                         )}
                         <button onClick={() => handleDownload(job.fileId, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
                         <button onClick={() => handlePrintFile(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
