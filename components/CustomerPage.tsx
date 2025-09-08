@@ -4,6 +4,7 @@ import { getPrinter, createJob } from '../services/appwrite';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon } from './icons';
 import { findBank } from '../services/bankInfo';
+import { ThemeToggle } from './ThemeToggle';
 
 interface UploadableFile {
   id: string;
@@ -261,7 +262,10 @@ const CustomerPage: React.FC = () => {
     if (!printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600 dark:text-red-300">Could not load printer profile.</p></div>;
 
     return (
-        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center p-4">
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center p-4 relative">
+            <div className="absolute top-4 right-4">
+                <ThemeToggle />
+            </div>
             <div className="w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg overflow-hidden">
                 <div className="p-6 sm:p-8">
                     <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800 dark:text-slate-100">{printer.fullName}</h1>
