@@ -10,6 +10,7 @@ import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
+import { ThemeToggle } from './ThemeToggle';
 
 const DashboardPage: React.FC = () => {
     const { user } = useAuth();
@@ -257,35 +258,35 @@ const DashboardPage: React.FC = () => {
     const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void }> = ({ job, isSelected, onSelect }) => {
         const date = new Date(job.createdAt);
         return (
-            <div className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-all ${isSelected ? 'bg-blue-50 border-blue-300 border' : 'bg-white'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
+            <div className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-all ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-800 border' : 'bg-white dark:bg-slate-800'} ${job.status === 'completed' ? 'opacity-60' : ''}`}>
                 <div className="flex-shrink-0 pt-1 sm:pt-0">
                     <input 
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => onSelect(job.id)}
-                        className="h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        className="h-5 w-5 rounded border-gray-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 cursor-pointer bg-transparent"
                         aria-label={`Select job ${job.fileName}`}
                     />
                 </div>
                 <div className="flex-grow flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
                     <div className="flex-grow">
                         <div className="flex items-center gap-3 mb-1 flex-wrap">
-                            <p className="font-semibold text-blue-800 break-all">{job.fileName}</p>
+                            <p className="font-semibold text-blue-800 dark:text-blue-300 break-all">{job.fileName}</p>
                             {job.status === 'completed' ? (
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300">
                                     Completed
                                 </span>
                             ) : (
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-300">
                                     Pending
                                 </span>
                             )}
                         </div>
-                        <p className="text-sm text-gray-600">From: <span className="font-medium">{job.customerName}</span></p>
+                        <p className="text-sm text-gray-600 dark:text-slate-400">From: <span className="font-medium">{job.customerName}</span></p>
                         <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
-                          <p className="text-xs text-gray-400">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
+                          <p className="text-xs text-gray-400 dark:text-slate-500">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
                           {job.status === 'pending' && job.expiresAt && (
-                              <p className="text-xs text-amber-600 font-medium">
+                              <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
                                   {getTimeRemaining(job.expiresAt)}
                               </p>
                           )}
@@ -293,13 +294,16 @@ const DashboardPage: React.FC = () => {
                     </div>
                     <div className="flex items-center space-x-1 sm:space-x-2 justify-end">
                         {job.status === 'pending' && (
-                             <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 hover:bg-green-100 hover:text-green-700 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
+                             <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 hover:text-green-700 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
                                 <CheckIcon className="w-5 h-5" />
                             </button>
                         )}
-                        <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handlePrintFile(job.fileUrl)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handleDelete(job)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
+                        {navigator.share && (
+                            <button onClick={() => handleShare(job)} className="p-2 text-gray-600 dark:text-slate-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 rounded-full transition-colors" aria-label={`Share ${job.fileName}`}><ShareIcon className="w-5 h-5" /></button>
+                        )}
+                        <button onClick={() => handleDownload(job.fileId, job.fileName)} className="p-2 text-gray-600 dark:text-slate-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handlePrintFile(job.fileUrl, job.fileName)} className="p-2 text-gray-600 dark:text-slate-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handleDelete(job)} className="p-2 text-red-500 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
                     </div>
                 </div>
             </div>
@@ -317,7 +321,7 @@ const DashboardPage: React.FC = () => {
             { id: 'all', label: 'All Jobs' },
         ];
         return (
-            <div className="border-b border-gray-200">
+            <div className="border-b border-gray-200 dark:border-slate-700">
                 <nav className="-mb-px flex space-x-6" aria-label="Tabs">
                     {filters.map(filter => (
                         <button
@@ -325,8 +329,8 @@ const DashboardPage: React.FC = () => {
                             onClick={() => setFilter(filter.id)}
                             className={`
                                 ${currentFilter === filter.id
-                                    ? 'border-blue-500 text-blue-600'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                    ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                                    : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 hover:border-gray-300 dark:hover:border-slate-600'
                                 }
                                 whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors focus:outline-none flex items-center gap-2
                             `}
@@ -334,7 +338,7 @@ const DashboardPage: React.FC = () => {
                         >
                             {filter.label}
                             <span className={`
-                                ${currentFilter === filter.id ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-900'}
+                                ${currentFilter === filter.id ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300' : 'bg-gray-100 dark:bg-slate-800 text-gray-900 dark:text-slate-200'}
                                 hidden py-0.5 px-2 rounded-full text-xs font-medium sm:inline-block
                             `}>
                                 {counts[filter.id]}
@@ -348,22 +352,22 @@ const DashboardPage: React.FC = () => {
     
     const renderContent = () => {
         if (loading) {
-            return <p className="text-center text-gray-500">Loading jobs...</p>;
+            return <p className="text-center text-gray-500 dark:text-slate-400">Loading jobs...</p>;
         }
 
         if (error) {
             return (
-                <div className="text-center py-10 px-4 bg-amber-50 rounded-lg shadow-sm border border-amber-200">
+                <div className="text-center py-10 px-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg shadow-sm border border-amber-200 dark:border-amber-900/30">
                     <div className="flex justify-center items-center">
-                        <AlertTriangleIcon className="h-8 w-8 text-amber-500" />
+                        <AlertTriangleIcon className="h-8 w-8 text-amber-500 dark:text-amber-400" />
                     </div>
-                    <h3 className="mt-4 text-xl font-semibold text-amber-800">Connection Error</h3>
-                    <p className="mt-2 text-sm text-amber-700 max-w-lg mx-auto">
+                    <h3 className="mt-4 text-xl font-semibold text-amber-800 dark:text-amber-200">Connection Error</h3>
+                    <p className="mt-2 text-sm text-amber-700 dark:text-amber-300 max-w-lg mx-auto">
                         Could not load your print jobs. This may be due to a connection issue or a problem with the Appwrite project configuration.
                     </p>
-                    <div className="mt-6 text-sm text-left bg-white p-4 rounded-md max-w-xl mx-auto border border-slate-200 shadow-inner">
-                        <h4 className="font-semibold text-slate-800">Troubleshooting Steps:</h4>
-                        <ol className="list-decimal list-inside mt-2 space-y-2 text-slate-600">
+                    <div className="mt-6 text-sm text-left bg-white dark:bg-slate-800 p-4 rounded-md max-w-xl mx-auto border border-slate-200 dark:border-slate-700 shadow-inner">
+                        <h4 className="font-semibold text-slate-800 dark:text-slate-200">Troubleshooting Steps:</h4>
+                        <ol className="list-decimal list-inside mt-2 space-y-2 text-slate-600 dark:text-slate-400">
                             <li>Ensure you have replaced the placeholder values in `services/appwrite.ts` with your actual Appwrite project credentials.</li>
                             <li>Verify that you have created a Web Platform for `localhost` (or your domain) in your Appwrite project settings.</li>
                             <li>Check that the Database, Collection, and Bucket IDs are correct and that their permissions have been set up as per the instructions.</li>
@@ -383,9 +387,9 @@ const DashboardPage: React.FC = () => {
         
         if (jobs.length === 0) {
             return (
-                 <div className="text-center py-16 bg-white rounded-lg shadow">
-                    <h3 className="text-lg font-medium text-gray-900">No new jobs yet</h3>
-                    <p className="mt-1 text-sm text-gray-500">New file requests will appear here in real-time.</p>
+                 <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-lg shadow">
+                    <h3 className="text-lg font-medium text-gray-900 dark:text-slate-200">No new jobs yet</h3>
+                    <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">New file requests will appear here in real-time.</p>
                 </div>
             )
         }
@@ -398,7 +402,7 @@ const DashboardPage: React.FC = () => {
                             <input
                                 id="select-all"
                                 type="checkbox"
-                                className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded cursor-pointer disabled:cursor-not-allowed"
+                                className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 dark:border-slate-600 rounded cursor-pointer disabled:cursor-not-allowed bg-transparent"
                                 checked={filteredAndSortedJobs.length > 0 && selectedJobs.length === filteredAndSortedJobs.length}
                                 onChange={handleSelectAll}
                                 disabled={filteredAndSortedJobs.length === 0}
@@ -406,7 +410,7 @@ const DashboardPage: React.FC = () => {
                             />
                         </div>
                         <div className="ml-3 text-sm">
-                            <label htmlFor="select-all" className="font-medium text-gray-700 cursor-pointer">
+                            <label htmlFor="select-all" className="font-medium text-gray-700 dark:text-slate-300 cursor-pointer">
                                 Select All
                             </label>
                         </div>
@@ -443,9 +447,9 @@ const DashboardPage: React.FC = () => {
                         )}
                     </div>
                 ) : (
-                     <div className="text-center py-16 bg-white rounded-lg shadow">
-                        <h3 className="text-lg font-medium text-gray-900">No Matching Jobs</h3>
-                        <p className="mt-1 text-sm text-gray-500">
+                     <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-lg shadow">
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-slate-200">No Matching Jobs</h3>
+                        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                            {searchTerm ? `Your search for "${searchTerm}" did not match any jobs.` : `There are no ${statusFilter} jobs.`}
                         </p>
                     </div>
@@ -455,19 +459,19 @@ const DashboardPage: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-slate-100">
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-900">
             <Header />
             <main className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-                        <p className="text-gray-600 mt-1">Manage all your customer tasks here.</p>
+                        <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100">Dashboard</h1>
+                        <p className="text-gray-600 dark:text-slate-400 mt-1">Manage all your customer tasks here.</p>
                     </div>
                     <div className="flex-shrink-0 flex items-center gap-2">
                         <button
                             onClick={() => setIsProfileModalOpen(true)}
                             disabled={!printer}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                         >
                             <EditIcon className="w-5 h-5" />
                             Edit Profile
@@ -497,7 +501,7 @@ const DashboardPage: React.FC = () => {
                             placeholder="Search by customer or file name..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                            className="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-slate-600 rounded-md leading-5 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-200 placeholder-gray-500 dark:placeholder-slate-400 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                             aria-label="Search print jobs"
                         />
                     </div>
@@ -505,7 +509,7 @@ const DashboardPage: React.FC = () => {
                          <select
                             value={sortBy}
                             onChange={(e) => setSortBy(e.target.value)}
-                            className="block w-full sm:w-auto pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+                            className="block w-full sm:w-auto pl-3 pr-10 py-2 text-base border-gray-300 dark:border-slate-600 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-200"
                             aria-label="Sort print jobs by"
                         >
                             <option value="date-desc">Newest First</option>

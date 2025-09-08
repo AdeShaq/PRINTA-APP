@@ -35,7 +35,7 @@ const PitchCarousel: React.FC = () => {
     }, []);
 
     return (
-        <p className="text-center text-slate-600 transition-opacity duration-500" style={{ opacity: isVisible ? 1 : 0 }}>
+        <p className="text-center text-slate-600 dark:text-slate-400 transition-opacity duration-500" style={{ opacity: isVisible ? 1 : 0 }}>
             {pitches[currentIndex]}
         </p>
     );

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { AppRouter } from './router';
 import { AuthProvider } from './hooks/useAuth';
+import { ThemeProvider } from './hooks/useTheme';
 import Footer from './components/Footer';
 import SplashScreen from './components/SplashScreen';
 
@@ -21,14 +22,16 @@ function App() {
   }
 
   return (
-    <AuthProvider>
-      <div className="min-h-screen bg-gray-50 font-sans antialiased flex flex-col">
-        <div className="flex-grow">
-            <AppRouter />
-        </div>
-        <Footer />
-      </div>
-    </AuthProvider>
+    <ThemeProvider>
+        <AuthProvider>
+            <div className="min-h-screen bg-gray-50 dark:bg-slate-900 font-sans antialiased flex flex-col">
+                <div className="flex-grow">
+                    <AppRouter />
+                </div>
+                <Footer />
+            </div>
+        </AuthProvider>
+    </ThemeProvider>
   );
 }
 
