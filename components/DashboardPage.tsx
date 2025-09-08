@@ -233,17 +233,46 @@ const DashboardPage: React.FC = () => {
         document.body.removeChild(link);
     }
     
-    const handlePrintFile = (fileUrl: string) => {
-      const printWindow = window.open(fileUrl, '_blank');
-      if (printWindow) {
-          printWindow.onload = function() {
-              printWindow.focus();
-              printWindow.print();
-          };
-      } else {
-          alert('Popup blocked! Please allow popups for this site to print.');
-      }
-    }
+    const handlePrintFile = (fileUrl: string, fileName: string) => {
+        const isImage = /\.(jpe?g|png|gif|bmp|webp)$/i.test(fileName);
+
+        if (isImage) {
+            const printWindow = window.open('', '_blank');
+            if (printWindow) {
+                printWindow.document.write(`
+                    <html>
+                        <head>
+                            <title>Print - ${fileName}</title>
+                            <style>
+                                @media print {
+                                    body { margin: 0; padding: 0; }
+                                    img { page-break-inside: avoid; }
+                                    img { max-width: 100%; max-height: 95vh; display: block; margin: auto; object-fit: contain; }
+                                }
+                            </style>
+                        </head>
+                        <body>
+                            <img src="${fileUrl}" onload="window.focus(); window.print(); window.close();" />
+                        </body>
+                    </html>
+                `);
+                printWindow.document.close();
+            } else {
+                alert('Popup blocked! Please allow popups for this site to print.');
+            }
+        } else {
+            // Fallback to the original method for non-images (like PDFs, DOCX)
+            const printWindow = window.open(fileUrl, '_blank');
+            if (printWindow) {
+                printWindow.onload = function() {
+                    printWindow.focus();
+                    printWindow.print();
+                };
+            } else {
+                alert('Popup blocked! Please allow popups for this site to print.');
+            }
+        }
+    };
     
     const getTimeRemaining = (expiryDate: string): string => {
         const expiry = new Date(expiryDate).getTime();
@@ -305,7 +334,7 @@ const DashboardPage: React.FC = () => {
                             </button>
                         )}
                         <button onClick={() => handleDownload(job.fileId, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handlePrintFile(job.fileUrl)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handlePrintFile(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
                         <button onClick={() => handleDelete(job)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
                     </div>
                 </div>
