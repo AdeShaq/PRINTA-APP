@@ -336,7 +336,7 @@ const CustomerPage: React.FC = () => {
                                             <span className="text-sm font-medium text-slate-700 flex-shrink-0">{Math.round(overallProgress.progress)}%</span>
                                         </div>
                                         <div className="w-full bg-slate-200 rounded-full h-2.5">
-                                            <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-linear" style={{ width: `${overallProgress.progress}%` }}></div>
+                                            <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${overallProgress.progress}%` }}></div>
                                         </div>
                                     </div>
                                 )}
