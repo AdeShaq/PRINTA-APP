@@ -4,14 +4,13 @@ import { useAuth } from '../hooks/useAuth';
 import { 
     client, getPrinter, listJobs, deleteJob, 
     deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses, 
-    getJobsCollectionId,
-    storage,
-    UPLOADS_BUCKET_ID
+    getJobsCollectionId
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
+import { ThemeToggle } from './ThemeToggle';
 
 const DashboardPage: React.FC = () => {
     const { user } = useAuth();
@@ -208,39 +207,6 @@ const DashboardPage: React.FC = () => {
         }
     };
 
-    const handleShare = async (job: PrintJob) => {
-        if (!navigator.share) {
-            alert("Web Share API is not supported in your browser.");
-            return;
-        }
-
-        try {
-            const downloadUrl = storage.getFileDownload(UPLOADS_BUCKET_ID, job.fileId).href;
-
-            const response = await fetch(downloadUrl);
-            if (!response.ok) throw new Error('Failed to fetch file for sharing.');
-
-            const blob = await response.blob();
-            const file = new File([blob], job.fileName, { type: blob.type });
-
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                await navigator.share({
-                    title: `Print Job: ${job.fileName}`,
-                    text: `File from customer ${job.customerName}`,
-                    files: [file],
-                });
-            } else {
-                alert("Your browser doesn't support sharing this type of file.");
-            }
-        } catch (error: any) {
-            console.error("Sharing failed:", error);
-            // Don't show an alert if the user cancelled the share action
-            if (error.name !== 'AbortError') {
-                alert(`Could not share file. Please try downloading it instead.`);
-            }
-        }
-    };
-
     const handleDelete = async (job: PrintJob) => {
         if (window.confirm('Are you sure you want to delete this print job? This action cannot be undone.')) {
             const originalJobs = [...jobs];
@@ -256,56 +222,22 @@ const DashboardPage: React.FC = () => {
         }
     };
     
-    const handleDownload = (fileId: string, fileName: string) => {
-        const result = storage.getFileDownload(UPLOADS_BUCKET_ID, fileId);
+    const handleDownload = (fileUrl: string, fileName: string) => {
         const link = document.createElement('a');
-        link.href = result.href;
+        link.href = fileUrl;
+        link.target = "_blank";
         link.download = fileName;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
     }
     
-    const handlePrintFile = (fileUrl: string, fileName: string) => {
-        const isImage = /\.(jpe?g|png|gif|bmp|webp)$/i.test(fileName);
-
-        if (isImage) {
-            const printWindow = window.open('', '_blank');
-            if (printWindow) {
-                printWindow.document.write(`
-                    <html>
-                        <head>
-                            <title>Print - ${fileName}</title>
-                            <style>
-                                @media print {
-                                    body { margin: 0; padding: 0; }
-                                    img { page-break-inside: avoid; }
-                                    img { max-width: 100%; max-height: 95vh; display: block; margin: auto; object-fit: contain; }
-                                }
-                            </style>
-                        </head>
-                        <body>
-                            <img src="${fileUrl}" onload="window.focus(); window.print(); window.close();" />
-                        </body>
-                    </html>
-                `);
-                printWindow.document.close();
-            } else {
-                alert('Popup blocked! Please allow popups for this site to print.');
-            }
-        } else {
-            // Fallback to the original method for non-images (like PDFs, DOCX)
-            const printWindow = window.open(fileUrl, '_blank');
-            if (printWindow) {
-                printWindow.onload = function() {
-                    printWindow.focus();
-                    printWindow.print();
-                };
-            } else {
-                alert('Popup blocked! Please allow popups for this site to print.');
-            }
-        }
-    };
+    const handlePrintFile = (fileUrl: string) => {
+      const printWindow = window.open(fileUrl, '_blank');
+      printWindow?.addEventListener('load', () => {
+          printWindow.print();
+      });
+    }
     
     const getTimeRemaining = (expiryDate: string): string => {
         const expiry = new Date(expiryDate).getTime();

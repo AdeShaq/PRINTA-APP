@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 
 type Theme = 'light' | 'dark';
 
@@ -13,10 +13,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const [theme, setTheme] = useState<Theme>('light');
 
     useEffect(() => {
+        // On initial load, check localStorage and default to 'light'
         const storedTheme = localStorage.getItem('theme') as Theme | null;
-        // Set theme from localStorage or default to 'light'
-        const initialTheme = storedTheme || 'light';
-        setTheme(initialTheme);
+        if (storedTheme) {
+            setTheme(storedTheme);
+        } else {
+            setTheme('light');
+        }
     }, []);
 
     useEffect(() => {
@@ -24,14 +27,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const oldTheme = theme === 'light' ? 'dark' : 'light';
         root.classList.remove(oldTheme);
         root.classList.add(theme);
+        // Persist the user's choice
         localStorage.setItem('theme', theme);
     }, [theme]);
 
-    const toggleTheme = () => {
+    const toggleTheme = useCallback(() => {
         setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
-    };
+    }, []);
 
-    const value = useMemo(() => ({ theme, toggleTheme }), [theme]);
+    const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
 
     return (
         <ThemeContext.Provider value={value}>

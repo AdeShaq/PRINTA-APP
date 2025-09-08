@@ -56,13 +56,15 @@ const AuthPage: React.FC = () => {
     }
   };
 
-  const commonInputClass = "mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm text-gray-900 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm";
+  const commonInputClass = "mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm text-gray-900 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm";
 
   const renderInitial = () => (
     <div className="w-full max-w-sm space-y-8 text-center">
       <LogoFull className="w-full" />
-      <PitchCarousel />
-      <div className="space-y-4 pt-4">
+      <div className="h-10 flex items-center justify-center">
+        <PitchCarousel />
+      </div>
+      <div className="space-y-4">
         <button
           onClick={() => setView('signUp')}
           className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
@@ -96,7 +98,7 @@ const AuthPage: React.FC = () => {
           <label htmlFor="password-signin" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Password</label>
           <input id="password-signin" type="password" value={password} onChange={e => setPassword(e.target.value)} required className={commonInputClass} />
         </div>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-red-600 dark:text-red-300">{error}</p>}
         <div>
           <button type="submit" disabled={loading} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400">
             {loading ? 'Signing In...' : 'Sign In'}
@@ -148,7 +150,7 @@ const AuthPage: React.FC = () => {
                 </div>
             </div>
             
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p className="text-sm text-red-600 dark:text-red-300">{error}</p>}
             
             <div>
                 <button type="submit" disabled={loading} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400">
@@ -160,7 +162,7 @@ const AuthPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center p-4 relative">
+    <div className="min-h-screen bg-slate-100 flex flex-col justify-center items-center p-4 relative">
         <div className="absolute top-4 right-4">
             <ThemeToggle />
         </div>

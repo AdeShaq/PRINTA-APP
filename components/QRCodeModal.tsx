@@ -13,8 +13,6 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
     
-    // CONSTRUCT a clearer URL with individual search parameters.
-    // This is more robust and easier to debug than a single base64 blob.
     const queryParams = new URLSearchParams({
         fullName: printer.fullName,
         bankName: printer.bankName,

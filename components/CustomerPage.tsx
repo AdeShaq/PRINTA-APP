@@ -139,27 +139,13 @@ const CustomerPage: React.FC = () => {
         setOverallProgress({ progress: 0, message: '' });
     };
 
-    const uploadFile = async (fileToUpload: UploadableFile, completedCount: number, totalCount: number) => {
+    const uploadFile = async (fileToUpload: UploadableFile) => {
         if (!printerId) return;
 
         setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'uploading', errorMessage: undefined } : f));
 
         try {
-            await createJob(
-                printerId,
-                customerName,
-                fileToUpload.file,
-                (progress) => {
-                    const baseProgress = (completedCount / totalCount) * 100;
-                    const currentFileProgress = progress.progress / totalCount;
-                    const totalProgress = baseProgress + currentFileProgress;
-
-                    setOverallProgress({
-                        progress: totalProgress,
-                        message: `Uploading ${fileToUpload.file.name}: ${Math.round(progress.progress)}%`
-                    });
-                }
-            );
+            await createJob(printerId, customerName, fileToUpload.file);
             setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'success' } : f));
         
         } catch (err: any) {
@@ -183,16 +169,23 @@ const CustomerPage: React.FC = () => {
 
         const filesToProcess = uploadableFiles.filter(f => f.status === 'pending' || f.status === 'error');
         
-        for (const file of filesToProcess) {
-            const completedCount = uploadableFiles.filter(f => f.status === 'success').length;
-            await uploadFile(file, completedCount, uploadableFiles.length);
+        for (let i = 0; i < filesToProcess.length; i++) {
+            const file = filesToProcess[i];
+            const successfulBefore = uploadableFiles.filter(f => f.status === 'success').length;
+
+            setOverallProgress({
+                progress: (successfulBefore / uploadableFiles.length) * 100,
+                message: `Uploading file ${i + 1} of ${filesToProcess.length}: ${file.file.name}`
+            });
+
+            await uploadFile(file);
         }
 
-        const successfulCount = uploadableFiles.filter(f => f.status === 'success').length;
-        const failedCount = uploadableFiles.length - successfulCount;
+        const successfulAfter = uploadableFiles.filter(f => f.status === 'success').length;
+        const failedCount = uploadableFiles.length - successfulAfter;
 
         setOverallProgress({
-            progress: (successfulCount / uploadableFiles.length) * 100,
+            progress: (successfulAfter / uploadableFiles.length) * 100,
             message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
         });
 
@@ -204,14 +197,14 @@ const CustomerPage: React.FC = () => {
         if (!fileToRetry || isUploading) return;
         
         setIsUploading(true);
+        setOverallProgress(prev => ({...prev, message: `Retrying ${fileToRetry.file.name}...`}));
         
-        const completedCount = uploadableFiles.filter(f => f.status === 'success').length;
-        await uploadFile(fileToRetry, completedCount, uploadableFiles.length);
+        await uploadFile(fileToRetry);
 
-        const successfulAfter = uploadableFiles.filter(f => f.status === 'success').length;
-        const failedCount = uploadableFiles.length - successfulAfter;
+        const successfulCount = uploadableFiles.filter(f => f.status === 'success').length;
+        const failedCount = uploadableFiles.length - successfulCount;
         setOverallProgress({
-             progress: (successfulAfter / uploadableFiles.length) * 100,
+             progress: (successfulCount / uploadableFiles.length) * 100,
              message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
         });
         
@@ -263,7 +256,7 @@ const CustomerPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center p-4 relative">
-            <div className="absolute top-4 right-4">
+            <div className="absolute top-4 right-4 z-10">
                 <ThemeToggle />
             </div>
             <div className="w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg overflow-hidden">
