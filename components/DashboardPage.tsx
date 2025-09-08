@@ -4,7 +4,9 @@ import { useAuth } from '../hooks/useAuth';
 import { 
     client, getPrinter, listJobs, deleteJob, 
     deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses, 
-    getJobsCollectionId 
+    getJobsCollectionId,
+    storage,
+    UPLOADS_BUCKET_ID
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon } from './icons';
@@ -221,10 +223,10 @@ const DashboardPage: React.FC = () => {
         }
     };
     
-    const handleDownload = (fileUrl: string, fileName: string) => {
+    const handleDownload = (fileId: string, fileName: string) => {
+        const result = storage.getFileDownload(UPLOADS_BUCKET_ID, fileId);
         const link = document.createElement('a');
-        link.href = fileUrl;
-        link.target = "_blank";
+        link.href = result.href;
         link.download = fileName;
         document.body.appendChild(link);
         link.click();
@@ -233,9 +235,14 @@ const DashboardPage: React.FC = () => {
     
     const handlePrintFile = (fileUrl: string) => {
       const printWindow = window.open(fileUrl, '_blank');
-      printWindow?.addEventListener('load', () => {
-          printWindow.print();
-      });
+      if (printWindow) {
+          printWindow.onload = function() {
+              printWindow.focus();
+              printWindow.print();
+          };
+      } else {
+          alert('Popup blocked! Please allow popups for this site to print.');
+      }
     }
     
     const getTimeRemaining = (expiryDate: string): string => {
@@ -297,7 +304,7 @@ const DashboardPage: React.FC = () => {
                                 <CheckIcon className="w-5 h-5" />
                             </button>
                         )}
-                        <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handleDownload(job.fileId, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
                         <button onClick={() => handlePrintFile(job.fileUrl)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
                         <button onClick={() => handleDelete(job)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
                     </div>
