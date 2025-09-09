@@ -105,40 +105,32 @@ export const listJobs = async (printerId: string): Promise<PrintJob[]> => {
     }));
 };
 
-export const createJob = async (
-    printerId: string,
-    customerName: string,
+// Step 1: Upload the file and get its details
+export const uploadFileToStorage = (
     file: File,
     onUploadProgress?: (progress: any) => void
-): Promise<void> => {
-    if (!printerId || !customerName || !file) {
-        throw new Error("Missing required data to create a job.");
-    }
-
-    // 1. Upload file to Appwrite Storage
-    const fileResponse = await storage.createFile(
+) => {
+    return storage.createFile(
         UPLOADS_BUCKET_ID,
         ID.unique(),
         file,
-        [
-            Permission.read(Role.any())
-        ],
+        [Permission.read(Role.any())],
         onUploadProgress
     );
+};
 
+// Step 2: Create the job document in the database after the file is uploaded
+export const createJobDocument = (
+    printerId: string,
+    customerName: string,
+    file: File,
+    fileResponse: { $id: string }
+) => {
     const fileId = fileResponse.$id;
-
-    // 2. Get public URL string for the uploaded file
     const fileUrl = storage.getFileView(UPLOADS_BUCKET_ID, fileId).toString();
-
-    // 3. Set an expiry date for 24 hours from now
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    // 4. Create job document in the database.
-    // By removing the explicit permissions array that was here, the document will inherit the
-    // collection-level permissions. A guest user cannot assign specific permissions to a
-    // logged-in user, so this was causing the document creation to fail.
-    await databases.createDocument(
+    return databases.createDocument(
         APPWRITE_DATABASE_ID,
         JOBS_COLLECTION_ID,
         ID.unique(),

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import type { Printer } from '../types';
 import { LogoFull } from './Logo';
-import PitchCarousel from './PitchCarousel';
 
 const AuthPage: React.FC = () => {
   const [view, setView] = useState<'initial' | 'signIn' | 'signUp'>('initial');
@@ -58,11 +57,8 @@ const AuthPage: React.FC = () => {
   const commonInputClass = "mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm";
 
   const renderInitial = () => (
-    <div className="w-full max-w-sm space-y-8 text-center">
+    <div className="w-full max-w-sm space-y-8">
       <LogoFull className="w-full" />
-      <div className="h-10 flex items-center justify-center">
-        <PitchCarousel />
-      </div>
       <div className="space-y-4">
         <button
           onClick={() => setView('signUp')}

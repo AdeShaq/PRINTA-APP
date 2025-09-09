@@ -1,6 +1,6 @@
 import React, { useState, useEffect, ChangeEvent, useMemo } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
-import { getPrinter, createJob } from '../services/appwrite';
+import { getPrinter, uploadFileToStorage, createJobDocument } from '../services/appwrite';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon } from './icons';
 import { findBank } from '../services/bankInfo';
@@ -10,6 +10,7 @@ interface UploadableFile {
   file: File;
   status: 'pending' | 'uploading' | 'success' | 'error';
   errorMessage?: string;
+  progress: number; // New field to track individual file progress
 }
 
 const CustomerPage: React.FC = () => {
@@ -20,7 +21,6 @@ const CustomerPage: React.FC = () => {
     
     const [uploadableFiles, setUploadableFiles] = useState<UploadableFile[]>([]);
     const [isUploading, setIsUploading] = useState(false);
-    const [overallProgress, setOverallProgress] = useState({ progress: 0, message: '' });
     
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -124,49 +124,61 @@ const CustomerPage: React.FC = () => {
     };
 
 
+    const overallProgress = useMemo(() => {
+        if (!uploadableFiles.length) return 0;
+        const total = uploadableFiles.reduce((acc, file) => acc + file.progress, 0);
+        return total / uploadableFiles.length;
+    }, [uploadableFiles]);
+
+    const currentUploadingFile = useMemo(() => {
+        return uploadableFiles.find(f => f.status === 'uploading');
+    }, [uploadableFiles]);
+
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
             const newFiles = Array.from(e.target.files).map(file => ({
                 id: `${file.name}-${file.lastModified}-${file.size}`,
                 file,
                 status: 'pending' as const,
+                progress: 0,
             }));
             setUploadableFiles(newFiles);
         }
         setError(null);
         setIsConfigError(false);
-        setOverallProgress({ progress: 0, message: '' });
     };
 
-    const uploadFile = async (fileToUpload: UploadableFile, completedCount: number, totalCount: number) => {
+    const uploadFile = async (fileToUpload: UploadableFile) => {
         if (!printerId) return;
 
-        setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'uploading', errorMessage: undefined } : f));
+        // Set current file to 'uploading'
+        setUploadableFiles(prev => prev.map(f =>
+            f.id === fileToUpload.id ? { ...f, status: 'uploading', errorMessage: undefined } : f
+        ));
 
         try {
-            await createJob(
-                printerId,
-                customerName,
+            const fileResponse = await uploadFileToStorage(
                 fileToUpload.file,
                 (progressData) => {
-                    // Defensive check for the progress data structure
                     const progressPercent = progressData ? Math.round(progressData.progress) : 0;
-
-                    const baseProgress = (completedCount / totalCount) * 100;
-                    const currentFileProgress = progressPercent / totalCount;
-                    const totalProgress = baseProgress + currentFileProgress;
-
-                    setOverallProgress({
-                        progress: totalProgress,
-                        message: `Uploading ${fileToUpload.file.name}: ${progressPercent}%`
-                    });
+                    setUploadableFiles(prev => prev.map(f =>
+                        f.id === fileToUpload.id ? { ...f, progress: progressPercent } : f
+                    ));
                 }
             );
-            setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'success' } : f));
+
+            await createJobDocument(printerId, customerName, fileToUpload.file, fileResponse);
+
+            // Mark as success
+            setUploadableFiles(prev => prev.map(f =>
+                f.id === fileToUpload.id ? { ...f, status: 'success', progress: 100 } : f
+            ));
         
         } catch (err: any) {
             const message = err.message || 'An unexpected error occurred.';
-            setUploadableFiles(prev => prev.map(f => f.id === fileToUpload.id ? { ...f, status: 'error', errorMessage: message } : f));
+            setUploadableFiles(prev => prev.map(f =>
+                f.id === fileToUpload.id ? { ...f, status: 'error', errorMessage: message, progress: 0 } : f
+            ));
 
             if (message.toLowerCase().includes('permission') || message.toLowerCase().includes('hostname')) {
                 setIsConfigError(true);
@@ -185,18 +197,10 @@ const CustomerPage: React.FC = () => {
 
         const filesToProcess = uploadableFiles.filter(f => f.status === 'pending' || f.status === 'error');
         
+        // Using a sequential loop to upload files one by one
         for (const file of filesToProcess) {
-            const completedCount = uploadableFiles.filter(f => f.status === 'success').length;
-            await uploadFile(file, completedCount, uploadableFiles.length);
+            await uploadFile(file);
         }
-
-        const successfulCount = uploadableFiles.filter(f => f.status === 'success').length;
-        const failedCount = uploadableFiles.length - successfulCount;
-
-        setOverallProgress({
-            progress: (successfulCount / uploadableFiles.length) * 100,
-            message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
-        });
 
         setIsUploading(false);
     };
@@ -206,17 +210,7 @@ const CustomerPage: React.FC = () => {
         if (!fileToRetry || isUploading) return;
         
         setIsUploading(true);
-        
-        const completedCount = uploadableFiles.filter(f => f.status === 'success').length;
-        await uploadFile(fileToRetry, completedCount, uploadableFiles.length);
-
-        const successfulAfter = uploadableFiles.filter(f => f.status === 'success').length;
-        const failedCount = uploadableFiles.length - successfulAfter;
-        setOverallProgress({
-             progress: (successfulAfter / uploadableFiles.length) * 100,
-             message: failedCount > 0 ? `Upload complete. ${failedCount} file(s) failed.` : 'All files uploaded successfully!'
-        });
-        
+        await uploadFile(fileToRetry);
         setIsUploading(false);
     };
     
@@ -264,9 +258,9 @@ const CustomerPage: React.FC = () => {
     if (!printer) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
 
     return (
-        <div className="min-h-screen bg-slate-100 flex flex-col justify-center items-center p-4">
-            <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
-                <div className="p-6 sm:p-8">
+        <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+            <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 2rem)'}}>
+                <div className="p-6 sm:p-8 shrink-0">
                     <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800">{printer.fullName}</h1>
                     <p className="text-center text-slate-500 mt-1">Send your files for printing.</p>
                     
@@ -287,7 +281,7 @@ const CustomerPage: React.FC = () => {
                         {bankRedirectInfo && <p className="text-xs text-center text-slate-500 mt-2">{bankRedirectInfo}</p>}
                     </div>
 
-                    <div className="mt-8">
+                    <div className="mt-8 overflow-y-auto px-6 sm:px-8 pb-8">
                         {uploadCompleted ? (
                             <div className="text-center p-4 bg-green-50 text-green-800 rounded-lg border border-green-200">
                                 <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
@@ -330,16 +324,16 @@ const CustomerPage: React.FC = () => {
                                 {isConfigError && <ConfigurationError />}
                                 {error && !isConfigError && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
                                 
-                                { (isUploading || overallProgress.progress > 0) && (
+                                { isUploading && (
                                     <div className="my-4" aria-live="polite">
                                         <div className="flex justify-between mb-1 gap-4">
-                                            <span className="text-sm font-medium text-slate-700 truncate" title={overallProgress.message}>
-                                                {overallProgress.message}
+                                            <span className="text-sm font-medium text-slate-700 truncate">
+                                                {currentUploadingFile ? `Uploading: ${currentUploadingFile.file.name}` : 'Preparing to upload...'}
                                             </span>
-                                            <span className="text-sm font-medium text-slate-700 flex-shrink-0">{Math.round(overallProgress.progress)}%</span>
+                                            <span className="text-sm font-medium text-slate-700 flex-shrink-0">{Math.round(overallProgress)}%</span>
                                         </div>
                                         <div className="w-full bg-slate-200 rounded-full h-2.5">
-                                            <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${overallProgress.progress}%` }}></div>
+                                            <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${overallProgress}%` }}></div>
                                         </div>
                                     </div>
                                 )}
