@@ -148,14 +148,17 @@ const CustomerPage: React.FC = () => {
                 printerId,
                 customerName,
                 fileToUpload.file,
-                (progress) => {
+                (progressData) => {
+                    // Defensive check for the progress data structure
+                    const progressPercent = progressData ? Math.round(progressData.progress) : 0;
+
                     const baseProgress = (completedCount / totalCount) * 100;
-                    const currentFileProgress = progress.progress / totalCount;
+                    const currentFileProgress = progressPercent / totalCount;
                     const totalProgress = baseProgress + currentFileProgress;
 
                     setOverallProgress({
                         progress: totalProgress,
-                        message: `Uploading ${fileToUpload.file.name}: ${Math.round(progress.progress)}%`
+                        message: `Uploading ${fileToUpload.file.name}: ${progressPercent}%`
                     });
                 }
             );
