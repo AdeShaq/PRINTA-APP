@@ -105,12 +105,7 @@ export const listJobs = async (printerId: string): Promise<PrintJob[]> => {
     }));
 };
 
-export const createJob = async (
-    printerId: string,
-    customerName: string,
-    file: File,
-    onUploadProgress?: (progress: any) => void
-): Promise<void> => {
+export const createJob = async (printerId: string, customerName: string, file: File): Promise<void> => {
     if (!printerId || !customerName || !file) {
         throw new Error("Missing required data to create a job.");
     }
@@ -122,8 +117,7 @@ export const createJob = async (
         file,
         [
             Permission.read(Role.any())
-        ],
-        onUploadProgress
+        ]
     );
 
     const fileId = fileResponse.$id;

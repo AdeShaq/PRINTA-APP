@@ -1,32 +1,13 @@
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { AppRouter } from './router';
 import { AuthProvider } from './hooks/useAuth';
-import Footer from './components/Footer';
-import SplashScreen from './components/SplashScreen';
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setShowSplash(false);
-    }, 2500); // 2.5 seconds
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (showSplash) {
-    return <SplashScreen />;
-  }
-
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-gray-50 font-sans antialiased flex flex-col">
-        <div className="flex-grow">
-            <AppRouter />
-        </div>
-        <Footer />
+      <div className="min-h-screen bg-gray-50 font-sans antialiased">
+        <AppRouter />
       </div>
     </AuthProvider>
   );
