@@ -218,7 +218,20 @@ const CustomerPage: React.FC = () => {
         if (!fileToRetry || isUploading) return;
         
         setIsUploading(true);
-        await uploadFile(fileToRetry);
+        setError(null);
+        setIsConfigError(false);
+
+        const batchTotalSize = fileToRetry.file.size;
+        let uploadedSoFar = 0;
+
+        const handleProgress = (chunkBytes: number) => {
+            uploadedSoFar += chunkBytes;
+            const percentage = Math.round((uploadedSoFar / batchTotalSize) * 100);
+            setTotalUploadProgress(Math.min(percentage, 100)); // Show progress for the single retry
+        };
+
+        await uploadFile(fileToRetry, batchTotalSize, handleProgress);
+
         setIsUploading(false);
     };
     
