@@ -350,13 +350,10 @@ const CustomerPage: React.FC = () => {
                                     <div className="my-4" aria-live="polite">
                                         <div className="flex justify-between mb-1 gap-4">
                                             <span className="text-sm font-medium text-slate-700 truncate">
-                                                {currentUploadingFile ? `Uploading batch...` : 'Preparing to upload...'}
+                                                {currentUploadingFile ? `Uploading...` : 'Preparing to upload...'}
                                             </span>
-                                            <span className="text-sm font-medium text-slate-700 flex-shrink-0">{totalUploadProgress}%</span>
                                         </div>
-                                        <div className="w-full bg-slate-200 rounded-full h-2.5">
-                                            <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${totalUploadProgress}%` }}></div>
-                                        </div>
+                                        {/* Progress bar temporarily disabled as per user request. */}
                                     </div>
                                 )}
 
