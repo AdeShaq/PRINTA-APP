@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Header from './Header';
+import Footer from './Footer';
 import { useAuth } from '../hooks/useAuth';
 import { 
     client, getPrinter, listJobs, deleteJob, 
     deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses, 
-    getJobsCollectionId
+    getJobsCollectionId,
+    updateJobSavedStatus
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, SaveIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 
@@ -186,6 +188,19 @@ const DashboardPage: React.FC = () => {
     };
 
 
+    const handleSaveJob = async (jobId: string, saved: boolean) => {
+        const originalJobs = [...jobs];
+        setJobs(prevJobs => prevJobs.map(j => j.id === jobId ? {...j, saved} : j));
+
+        try {
+            await updateJobSavedStatus(jobId, saved);
+        } catch (error) {
+            console.error("Failed to save job:", error);
+            setJobs(originalJobs);
+            alert('Could not update job save status. Please try again.');
+        }
+    };
+
     const handleBulkDelete = async () => {
         if (selectedJobs.length === 0) return;
         const count = selectedJobs.length;
@@ -224,20 +239,66 @@ const DashboardPage: React.FC = () => {
     const handleDownload = (fileUrl: string, fileName: string) => {
         const link = document.createElement('a');
         link.href = fileUrl;
-        link.target = "_blank";
         link.download = fileName;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
     }
     
-    const handlePrintFile = (fileUrl: string) => {
-      const printWindow = window.open(fileUrl, '_blank');
-      printWindow?.addEventListener('load', () => {
-          printWindow.print();
-      });
+    const handlePrintFile = (fileUrl: string, fileName: string) => {
+        const isImage = /\.(jpg|jpeg|png|gif)$/i.test(fileName);
+
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+            if (isImage) {
+                printWindow.document.write(`
+                    <html>
+                        <head>
+                            <title>Print ${fileName}</title>
+                            <style>
+                                @media print {
+                                    @page { size: auto; margin: 0; }
+                                    body { margin: 0; }
+                                    img { max-width: 100%; max-height: 100vh; display: block; margin: auto; }
+                                }
+                            </style>
+                        </head>
+                        <body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0;">
+                            <img src="${fileUrl}" onload="window.print();" />
+                        </body>
+                    </html>
+                `);
+                printWindow.document.close();
+            } else {
+                printWindow.location.href = fileUrl;
+                printWindow.addEventListener('load', () => {
+                    printWindow.print();
+                });
+            }
+        }
     }
     
+    const handleShare = async (job: PrintJob) => {
+        if (navigator.share) {
+            try {
+                const response = await fetch(job.fileUrl);
+                const blob = await response.blob();
+                const file = new File([blob], job.fileName, { type: blob.type });
+
+                await navigator.share({
+                    files: [file],
+                    title: `Print Job: ${job.fileName}`,
+                    text: `Here is the file "${job.fileName}" from ${job.customerName}.`,
+                });
+            } catch (error) {
+                console.error('Error sharing:', error);
+                alert('Could not share the file.');
+            }
+        } else {
+            alert('Web Share API is not supported in your browser.');
+        }
+    };
+
     const getTimeRemaining = (expiryDate: string): string => {
         const expiry = new Date(expiryDate).getTime();
         const now = new Date().getTime();
@@ -297,8 +358,12 @@ const DashboardPage: React.FC = () => {
                                 <CheckIcon className="w-5 h-5" />
                             </button>
                         )}
+                        <button onClick={() => handleSaveJob(job.id, !job.saved)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={job.saved ? 'Unsave job' : 'Save job'}>
+                            <SaveIcon className="w-5 h-5" isSaved={job.saved} />
+                        </button>
                         <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handlePrintFile(job.fileUrl)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handlePrintFile(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handleShare(job)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Share ${job.fileName}`}><ShareIcon className="w-5 h-5" /></button>
                         <button onClick={() => handleDelete(job)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
                     </div>
                 </div>
@@ -455,9 +520,9 @@ const DashboardPage: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-slate-100">
+        <div className="min-h-screen bg-slate-100 flex flex-col">
             <Header />
-            <main className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+            <main className="flex-grow max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
                     <div>
                         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
@@ -521,6 +586,7 @@ const DashboardPage: React.FC = () => {
             </main>
             {isQrModalOpen && printer && <QRCodeModal printer={printer} onClose={() => setIsQrModalOpen(false)} />}
             {isProfileModalOpen && printer && <ProfileModal printer={printer} onClose={() => setIsProfileModalOpen(false)} onProfileUpdate={setPrinter} />}
+            <Footer />
         </div>
     );
 };
