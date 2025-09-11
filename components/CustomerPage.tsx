@@ -124,11 +124,7 @@ const CustomerPage: React.FC = () => {
     };
 
 
-    const overallProgress = useMemo(() => {
-        if (!uploadableFiles.length) return 0;
-        const total = uploadableFiles.reduce((acc, file) => acc + file.progress, 0);
-        return total / uploadableFiles.length;
-    }, [uploadableFiles]);
+    const [totalUploadProgress, setTotalUploadProgress] = useState(0);
 
     const currentUploadingFile = useMemo(() => {
         return uploadableFiles.find(f => f.status === 'uploading');
@@ -143,15 +139,19 @@ const CustomerPage: React.FC = () => {
                 progress: 0,
             }));
             setUploadableFiles(newFiles);
+            setTotalUploadProgress(0); // Reset progress when files change
         }
         setError(null);
         setIsConfigError(false);
     };
 
-    const uploadFile = async (fileToUpload: UploadableFile) => {
+    const uploadFile = async (
+        fileToUpload: UploadableFile,
+        batchTotalSize: number,
+        onProgress: (bytesUploaded: number) => void
+    ) => {
         if (!printerId) return;
 
-        // Set current file to 'uploading'
         setUploadableFiles(prev => prev.map(f =>
             f.id === fileToUpload.id ? { ...f, status: 'uploading', errorMessage: undefined } : f
         ));
@@ -160,29 +160,30 @@ const CustomerPage: React.FC = () => {
             const fileResponse = await uploadFileToStorage(
                 fileToUpload.file,
                 (progressData) => {
-                    const progressPercent = progressData ? Math.round(progressData.progress) : 0;
-                    setUploadableFiles(prev => prev.map(f =>
-                        f.id === fileToUpload.id ? { ...f, progress: progressPercent } : f
-                    ));
+                    if (progressData) {
+                        const chunkBytes = progressData.chunksUploaded * progressData.chunkSize;
+                        onProgress(chunkBytes);
+                    }
                 }
             );
 
             await createJobDocument(printerId, customerName, fileToUpload.file, fileResponse);
 
-            // Mark as success
             setUploadableFiles(prev => prev.map(f =>
-                f.id === fileToUpload.id ? { ...f, status: 'success', progress: 100 } : f
+                f.id === fileToUpload.id ? { ...f, status: 'success' } : f
             ));
-        
+
         } catch (err: any) {
             const message = err.message || 'An unexpected error occurred.';
             setUploadableFiles(prev => prev.map(f =>
-                f.id === fileToUpload.id ? { ...f, status: 'error', errorMessage: message, progress: 0 } : f
+                f.id === fileToUpload.id ? { ...f, status: 'error', errorMessage: message } : f
             ));
-
             if (message.toLowerCase().includes('permission') || message.toLowerCase().includes('hostname')) {
                 setIsConfigError(true);
             }
+            // If a file fails, we consider its contribution to progress as "lost"
+            // and subtract it from the total to ensure accuracy for retries.
+            onProgress(-fileToUpload.file.size);
         }
     };
 
@@ -196,10 +197,17 @@ const CustomerPage: React.FC = () => {
         setIsUploading(true);
 
         const filesToProcess = uploadableFiles.filter(f => f.status === 'pending' || f.status === 'error');
-        
-        // Using a sequential loop to upload files one by one
+        const batchTotalSize = filesToProcess.reduce((acc, f) => acc + f.file.size, 0);
+        let uploadedSoFar = 0;
+
+        const handleProgress = (chunkBytes: number) => {
+            uploadedSoFar += chunkBytes;
+            const percentage = Math.round((uploadedSoFar / batchTotalSize) * 100);
+            setTotalUploadProgress(Math.min(percentage, 100)); // Cap at 100
+        };
+
         for (const file of filesToProcess) {
-            await uploadFile(file);
+            await uploadFile(file, batchTotalSize, handleProgress);
         }
 
         setIsUploading(false);
@@ -259,8 +267,8 @@ const CustomerPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-            <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 2rem)'}}>
-                <div className="p-6 sm:p-8 shrink-0">
+            <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg flex flex-col" style={{ height: 'calc(100vh - 2rem)' }}>
+                <div className="p-6 sm:p-8 shrink-0 border-b border-slate-200">
                     <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800">{printer.fullName}</h1>
                     <p className="text-center text-slate-500 mt-1">Send your files for printing.</p>
                     
@@ -280,11 +288,12 @@ const CustomerPage: React.FC = () => {
                         </button>
                         {bankRedirectInfo && <p className="text-xs text-center text-slate-500 mt-2">{bankRedirectInfo}</p>}
                     </div>
+                </div>
 
-                    <div className="mt-8 overflow-y-auto px-6 sm:px-8 pb-8">
-                        {uploadCompleted ? (
-                            <div className="text-center p-4 bg-green-50 text-green-800 rounded-lg border border-green-200">
-                                <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
+                <div className="flex-grow overflow-y-auto p-6 sm:p-8">
+                    {uploadCompleted ? (
+                        <div className="text-center p-4 bg-green-50 text-green-800 rounded-lg border border-green-200">
+                            <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
                                 <h3 className="mt-2 text-lg font-semibold">Upload Successful!</h3>
                                 <p className="mt-1 text-sm">Your file(s) have been sent to the printer.</p>
                                 <button onClick={() => setUploadableFiles([])} className="mt-4 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 rounded-md hover:bg-blue-200">
@@ -328,12 +337,12 @@ const CustomerPage: React.FC = () => {
                                     <div className="my-4" aria-live="polite">
                                         <div className="flex justify-between mb-1 gap-4">
                                             <span className="text-sm font-medium text-slate-700 truncate">
-                                                {currentUploadingFile ? `Uploading: ${currentUploadingFile.file.name}` : 'Preparing to upload...'}
+                                                {currentUploadingFile ? `Uploading batch...` : 'Preparing to upload...'}
                                             </span>
-                                            <span className="text-sm font-medium text-slate-700 flex-shrink-0">{Math.round(overallProgress)}%</span>
+                                            <span className="text-sm font-medium text-slate-700 flex-shrink-0">{totalUploadProgress}%</span>
                                         </div>
                                         <div className="w-full bg-slate-200 rounded-full h-2.5">
-                                            <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${overallProgress}%` }}></div>
+                                            <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${totalUploadProgress}%` }}></div>
                                         </div>
                                     </div>
                                 )}

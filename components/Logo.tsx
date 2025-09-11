@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const LogoFull: React.FC<{ className?: string }> = ({ className }) => (
+export const LogoFull: React.FC<{ className?: string, light?: boolean }> = ({ className, light = false }) => (
     <svg 
         viewBox="0 0 336 54" 
         xmlns="http://www.w3.org/2000/svg" 
@@ -13,6 +13,10 @@ export const LogoFull: React.FC<{ className?: string }> = ({ className }) => (
                 <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#3B82F6" floodOpacity="0.7"/>
                 <feDropShadow dx="0" dy="1" stdDeviation="1" floodColor="#3B82F6" floodOpacity="1"/>
             </filter>
+             <filter id="white-glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="rgba(255,255,255,0.4)"/>
+                <feDropShadow dx="0" dy="1" stdDeviation="1" floodColor="rgba(255,255,255,0.6)"/>
+            </filter>
         </defs>
         <text 
             x="50%" 
@@ -22,8 +26,8 @@ export const LogoFull: React.FC<{ className?: string }> = ({ className }) => (
             fontFamily="Space Grotesk, sans-serif" 
             fontSize="58" 
             fontWeight="bold" 
-            fill="#1E293B" 
-            filter="url(#blue-glow)"
+            fill={light ? "#FFFFFF" : "#1E293B"}
+            filter={light ? "url(#white-glow)" : "url(#blue-glow)"}
             letterSpacing="-0.02em"
         >
             PRINTA

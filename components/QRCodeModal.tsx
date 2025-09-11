@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import html2canvas from 'html2canvas';
 import { PrintIcon, DownloadIcon } from './icons';
 import type { Printer } from '../types';
+import { LogoNavbar } from './Logo';
 
 interface QRCodeModalProps {
     printer: Printer;
@@ -61,8 +62,10 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 p-4" onClick={onClose}>
             <div className="bg-white rounded-xl shadow-2xl p-6 md:p-8 relative max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
-                 <div ref={cardRef} className="bg-white p-4">
-                    <h2 className="text-2xl font-bold text-center text-slate-800 mb-4">{printer.fullName}</h2>
+                 <div ref={cardRef} className="bg-white p-6">
+                    <LogoNavbar className="h-10 w-auto mx-auto mb-4" />
+                    <h2 className="text-2xl font-bold text-center text-slate-800 mb-2">{printer.fullName}</h2>
+                    <p className="text-center text-sm text-slate-500 mb-4">{printer.businessAddress}</p>
                     <div className="flex justify-center">
                         <canvas ref={canvasRef} />
                     </div>

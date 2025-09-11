@@ -156,11 +156,52 @@ const AuthPage: React.FC = () => {
     </div>
   );
 
+  const pitchPhrases = [
+    "The most seamless printing experience.",
+    "Your documents, printed and ready.",
+    "Upload, pay, and print. It's that simple.",
+    "Quality printing at your fingertips.",
+    "Connecting you to printers, effortlessly.",
+  ];
+
+  const [currentPhraseIndex, setCurrentPhraseIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentPhraseIndex((prevIndex) => (prevIndex + 1) % pitchPhrases.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const PitchCarousel = () => (
+    <div className="hidden lg:flex flex-col justify-center items-center text-center p-12 bg-blue-600 text-white relative">
+        <div className="absolute top-8 left-8">
+            <LogoFull className="w-32" light />
+        </div>
+        <div className="relative w-full h-24 flex items-center justify-center">
+            {pitchPhrases.map((phrase, index) => (
+                <p
+                    key={index}
+                    className={`absolute text-3xl font-bold transition-opacity duration-500 ${index === currentPhraseIndex ? 'opacity-100' : 'opacity-0'}`}
+                >
+                    {phrase}
+                </p>
+            ))}
+        </div>
+        <div className="absolute bottom-4 text-sm opacity-50">
+            © 2025 XGC - PRINTA. All Rights Reserved.
+        </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col justify-center items-center p-4">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
+      <div className="bg-slate-100 flex flex-col justify-center items-center p-4 lg:p-8">
         {view === 'initial' && renderInitial()}
         {view === 'signIn' && renderSignIn()}
         {view === 'signUp' && renderSignUp()}
+      </div>
+      <PitchCarousel />
     </div>
   );
 };
