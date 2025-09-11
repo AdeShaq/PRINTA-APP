@@ -70,13 +70,13 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     <div className="flex justify-center">
                         <canvas ref={canvasRef} />
                     </div>
-                    {printer.address && (
-                        <p className="text-center text-sm text-gray-600 mt-4">{printer.address}</p>
-                    )}
                     <div className="text-center mt-4 bg-blue-50 p-3 rounded-lg">
                         <p className="font-semibold text-blue-900">{printer.bankName}</p>
                         <p className="text-lg text-slate-700 tracking-wider">{printer.accountNumber}</p>
                     </div>
+                    {printer.address && (
+                        <p className="text-center text-sm text-gray-600 mt-4">{printer.address}</p>
+                    )}
                 </div>
 
                 <div className="mt-6 flex flex-col sm:flex-row gap-3 no-print">
