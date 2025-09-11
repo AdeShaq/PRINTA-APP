@@ -1,8 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import type { Printer } from '../types';
 import { LogoFull } from './Logo';
 import Footer from './Footer';
+
+const pitchPhrases = [
+    "The most seamless printing experience.",
+    "Your documents, printed and ready.",
+    "Upload, pay, and print. It's that simple.",
+    "Quality printing at your fingertips.",
+    "Connecting you to printers, effortlessly."
+];
+
+const PitchCarousel: React.FC = () => {
+    const [currentIndex, setCurrentIndex] = useState(0);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setCurrentIndex(prevIndex => (prevIndex + 1) % pitchPhrases.length);
+        }, 3000);
+        return () => clearInterval(interval);
+    }, []);
+
+    return (
+        <div className="relative h-12 flex items-center justify-center">
+            {pitchPhrases.map((phrase, index) => (
+                <span
+                    key={index}
+                    className={`absolute transition-opacity duration-1000 ease-in-out ${index === currentIndex ? 'opacity-100' : 'opacity-0'}`}
+                >
+                    {phrase}
+                </span>
+            ))}
+        </div>
+    );
+};
 
 const AuthPage: React.FC = () => {
     const [view, setView] = useState<'initial' | 'signIn' | 'signUp'>('initial');
@@ -16,6 +48,7 @@ const AuthPage: React.FC = () => {
     const [fullName, setFullName] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [businessAddress, setBusinessAddress] = useState('');
+    const [address, setAddress] = useState('');
     const [bankName, setBankName] = useState('');
     const [accountNumber, setAccountNumber] = useState('');
 
@@ -43,7 +76,7 @@ const AuthPage: React.FC = () => {
         setLoading(true);
         try {
             const printerData: Omit<Printer, 'uid' | 'email'> = {
-                fullName, phoneNumber, businessAddress, bankName, accountNumber
+                fullName, phoneNumber, businessAddress, address, bankName, accountNumber
             };
             await signUp(printerData, email, password);
             // Router will handle navigation
@@ -58,9 +91,11 @@ const AuthPage: React.FC = () => {
     const commonInputClass = "mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm";
 
     const renderInitial = () => (
-        <div className="w-full max-w-sm space-y-8 text-center">
+        <div className="w-full max-w-md space-y-8 text-center">
             <LogoFull className="w-full" />
-            <p className="text-lg text-slate-600">Go from file to physical copy in seconds.</p>
+            <div className="text-lg text-slate-600">
+                <PitchCarousel />
+            </div>
             <div className="space-y-4">
                 <button
                     onClick={() => setView('signUp')}
@@ -135,6 +170,10 @@ const AuthPage: React.FC = () => {
                 <div>
                     <label className="block text-sm font-medium text-gray-700">Business Address</label>
                     <input type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} required className={commonInputClass} />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-gray-700">Address</label>
+                    <input type="text" value={address} onChange={e => setAddress(e.target.value)} required className={commonInputClass} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
