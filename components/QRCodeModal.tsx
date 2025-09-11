@@ -33,14 +33,19 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
 
     const handleDownload = () => {
         if (cardRef.current) {
-            html2canvas(cardRef.current, { 
+            html2canvas(cardRef.current, {
                 backgroundColor: '#ffffff',
-                scale: 2 
+                scale: 2
             }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = `printa-qr-${printer.fullName.toLowerCase().replace(/\s/g, '-')}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
+                canvas.toBlob(function(blob) {
+                    if (blob) {
+                        const link = document.createElement('a');
+                        link.download = `printa-qr-${printer.fullName.toLowerCase().replace(/\s/g, '-')}.png`;
+                        link.href = URL.createObjectURL(blob);
+                        link.click();
+                        URL.revokeObjectURL(link.href);
+                    }
+                }, 'image/png');
             });
         }
     };
@@ -73,8 +78,8 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     <div className="text-center mt-4 bg-blue-50 p-3 rounded-lg">
                         <p className="font-semibold text-blue-900">{printer.bankName}</p>
                         <p className="text-lg text-slate-700 tracking-wider">{printer.accountNumber}</p>
-                        {printer.address && (
-                            <p className="text-sm text-gray-600 mt-2">{printer.address}</p>
+                        {printer.businessAddress && (
+                            <p className="text-sm text-gray-600 mt-2">{printer.businessAddress}</p>
                         )}
                     </div>
                 </div>
