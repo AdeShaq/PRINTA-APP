@@ -1,43 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import type { Printer } from '../types';
 import { LogoFull } from './Logo';
 import Footer from './Footer';
-
-const pitchPhrases = [
-    "The most seamless printing experience.",
-    "Your documents, printed and ready.",
-    "Upload, pay, and print. It's that simple.",
-    "Quality printing at your fingertips.",
-    "Connecting you to printers, effortlessly."
-];
-
-const PitchCarousel: React.FC = () => {
-    const [currentIndex, setCurrentIndex] = useState(0);
-
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setCurrentIndex(prevIndex => (prevIndex + 1) % pitchPhrases.length);
-        }, 3000);
-        return () => clearInterval(interval);
-    }, []);
-
-    return (
-        <div className="relative w-full h-full flex items-center justify-center">
-            <div className="text-4xl font-bold text-white text-center w-3/4">
-                {pitchPhrases.map((phrase, index) => (
-                    <span
-                        key={index}
-                        className={`absolute transition-opacity duration-500 ${index === currentIndex ? 'opacity-100' : 'opacity-0'}`}
-                    >
-                        {phrase}
-                    </span>
-                ))}
-            </div>
-        </div>
-    );
-};
-
 
 const AuthPage: React.FC = () => {
     const [view, setView] = useState<'initial' | 'signIn' | 'signUp'>('initial');
@@ -93,8 +58,9 @@ const AuthPage: React.FC = () => {
     const commonInputClass = "mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm";
 
     const renderInitial = () => (
-        <div className="w-full max-w-sm space-y-8">
+        <div className="w-full max-w-sm space-y-8 text-center">
             <LogoFull className="w-full" />
+            <p className="text-lg text-slate-600">Go from file to physical copy in seconds.</p>
             <div className="space-y-4">
                 <button
                     onClick={() => setView('signUp')}
@@ -193,19 +159,13 @@ const AuthPage: React.FC = () => {
     );
 
     return (
-        <div className="min-h-screen bg-slate-100 flex flex-col lg:flex-row">
-            <div className="lg:w-1/2 flex flex-col justify-center items-center p-8 order-2 lg:order-1">
-                <div className="w-full">
-                    {view === 'initial' && renderInitial()}
-                    {view === 'signIn' && renderSignIn()}
-                    {view === 'signUp' && renderSignUp()}
-                </div>
-            </div>
-            <div className="lg:w-1/2 bg-slate-800 flex-col justify-between p-8 hidden lg:flex order-1 lg:order-2">
-                <LogoFull className="w-40 text-white" />
-                <PitchCarousel />
-                <Footer />
-            </div>
+        <div className="min-h-screen bg-slate-100 flex flex-col">
+            <main className="flex-grow flex flex-col justify-center items-center p-4">
+                {view === 'initial' && renderInitial()}
+                {view === 'signIn' && renderSignIn()}
+                {view === 'signUp' && renderSignUp()}
+            </main>
+            <Footer />
         </div>
     );
 };
