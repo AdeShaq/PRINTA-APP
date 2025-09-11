@@ -346,14 +346,9 @@ const CustomerPage: React.FC = () => {
                                 {isConfigError && <ConfigurationError />}
                                 {error && !isConfigError && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
                                 
-                                { isUploading && (
+                                {isUploading && (
                                     <div className="my-4" aria-live="polite">
-                                        <div className="flex justify-between mb-1 gap-4">
-                                            <span className="text-sm font-medium text-slate-700 truncate">
-                                                {currentUploadingFile ? `Uploading...` : 'Preparing to upload...'}
-                                            </span>
-                                        </div>
-                                        {/* Progress bar temporarily disabled as per user request. */}
+                                        <p className="text-sm font-medium text-slate-700">Uploading...</p>
                                     </div>
                                 )}
 
