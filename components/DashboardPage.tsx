@@ -4,10 +4,10 @@ import { useAuth } from '../hooks/useAuth';
 import { 
     client, getPrinter, listJobs, deleteJob, 
     deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses, 
-    getJobsCollectionId
+    getJobsCollectionId, updateJobSavedStatus
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, BookmarkIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 
@@ -186,6 +186,19 @@ const DashboardPage: React.FC = () => {
     };
 
 
+    const handleSaveJob = async (jobId: string, isSaved: boolean) => {
+        const originalJobs = [...jobs];
+        setJobs(prevJobs => prevJobs.map(j => j.id === jobId ? {...j, isSaved} : j));
+
+        try {
+            await updateJobSavedStatus(jobId, isSaved);
+        } catch (error) {
+            console.error("Failed to update saved status:", error);
+            setJobs(originalJobs);
+            alert('Could not update job. Please try again.');
+        }
+    };
+
     const handleBulkDelete = async () => {
         if (selectedJobs.length === 0) return;
         const count = selectedJobs.length;
@@ -222,21 +235,68 @@ const DashboardPage: React.FC = () => {
     };
     
     const handleDownload = (fileUrl: string, fileName: string) => {
-        const link = document.createElement('a');
-        link.href = fileUrl;
-        link.target = "_blank";
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        // This forces the download instead of navigating to the file
+        fetch(fileUrl)
+            .then(response => response.blob())
+            .then(blob => {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+            })
+            .catch(console.error);
     }
     
-    const handlePrintFile = (fileUrl: string) => {
-      const printWindow = window.open(fileUrl, '_blank');
-      printWindow?.addEventListener('load', () => {
-          printWindow.print();
-      });
+    const handlePrintFile = (job: PrintJob) => {
+        const isImage = ['image/jpeg', 'image/png', 'image/gif'].includes(job.fileType);
+
+        if (isImage) {
+            const printWindow = window.open('', '_blank');
+            printWindow?.document.write(`
+                <html>
+                    <head>
+                        <title>Print ${job.fileName}</title>
+                        <style>
+                            @media print {
+                                body { margin: 0; }
+                                img { max-width: 100%; max-height: 95vh; display: block; margin: auto; }
+                            }
+                        </style>
+                    </head>
+                    <body onload="window.print(); setTimeout(function(){window.close()}, 100);">
+                        <img src="${job.fileUrl}" alt="Print preview" />
+                    </body>
+                </html>
+            `);
+            printWindow?.document.close();
+        } else {
+            const printWindow = window.open(job.fileUrl, '_blank');
+            printWindow?.addEventListener('load', () => {
+                printWindow.print();
+            });
+        }
     }
+
+    const handleShare = async (job: PrintJob) => {
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: `Print Job: ${job.fileName}`,
+                    text: `Here is the file "${job.fileName}" from ${job.customerName}.`,
+                    url: job.fileUrl,
+                });
+            } catch (error) {
+                console.error('Error sharing:', error);
+            }
+        } else {
+            // Fallback for browsers that don't support the Web Share API
+            navigator.clipboard.writeText(job.fileUrl);
+            alert('Link to file copied to clipboard!');
+        }
+    };
     
     const getTimeRemaining = (expiryDate: string): string => {
         const expiry = new Date(expiryDate).getTime();
@@ -292,13 +352,17 @@ const DashboardPage: React.FC = () => {
                         </div>
                     </div>
                     <div className="flex items-center space-x-1 sm:space-x-2 justify-end">
+                        <button onClick={() => handleSaveJob(job.id, !job.isSaved)} className={`p-2 rounded-full transition-colors ${job.isSaved ? 'text-yellow-500 hover:bg-yellow-100' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600'}`} aria-label={job.isSaved ? `Unsave ${job.fileName}` : `Save ${job.fileName}`}>
+                            <BookmarkIcon className="w-5 h-5" isSaved={job.isSaved} />
+                        </button>
                         {job.status === 'pending' && (
                              <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 hover:bg-green-100 hover:text-green-700 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
                                 <CheckIcon className="w-5 h-5" />
                             </button>
                         )}
                         <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handlePrintFile(job.fileUrl)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handlePrintFile(job)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handleShare(job)} className="p-2 text-gray-600 hover:bg-blue-100 hover:text-blue-700 rounded-full transition-colors" aria-label={`Share ${job.fileName}`}><ShareIcon className="w-5 h-5" /></button>
                         <button onClick={() => handleDelete(job)} className="p-2 text-red-500 hover:bg-red-100 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
                     </div>
                 </div>

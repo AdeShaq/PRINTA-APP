@@ -98,10 +98,12 @@ export const listJobs = async (printerId: string): Promise<PrintJob[]> => {
         expiresAt: doc.expiresAt,
         customerName: doc.customerName,
         fileName: doc.fileName,
+        fileType: doc.fileType,
         fileUrl: doc.fileUrl,
         fileId: doc.fileId,
         printerId: doc.printerId,
         status: doc.status,
+        isSaved: doc.isSaved,
     }));
 };
 
@@ -138,10 +140,12 @@ export const createJobDocument = (
             printerId,
             customerName,
             fileName: file.name,
+            fileType: file.type,
             fileId: fileId,
             fileUrl: fileUrl,
             status: 'pending',
             expiresAt: expiresAt,
+            isSaved: false,
         }
     );
 };
@@ -161,6 +165,15 @@ export const updateMultipleJobsStatuses = async (jobIds: string[], status: 'pend
     if (jobIds.length === 0) return;
     const promises = jobIds.map(id => updateJobStatus(id, status));
     await Promise.all(promises);
+};
+
+export const updateJobSavedStatus = async (jobId: string, isSaved: boolean): Promise<void> => {
+    await databases.updateDocument(
+        APPWRITE_DATABASE_ID,
+        JOBS_COLLECTION_ID,
+        jobId,
+        { isSaved }
+    );
 };
 
 export const deleteJob = async (job: PrintJob): Promise<void> => {

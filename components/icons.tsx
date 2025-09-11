@@ -111,3 +111,17 @@ export const RefreshCwIcon: React.FC<{ className?: string }> = ({ className = 'w
     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
   </svg>
 );
+
+export const BookmarkIcon: React.FC<{ className?: string; isSaved?: boolean }> = ({ className = 'w-6 h-6', isSaved }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`${className} ${isSaved ? 'fill-yellow-400 stroke-yellow-500' : 'fill-none'}`}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c.1.121.1.287.1.43V19.5a2.25 2.25 0 01-3.262 2.12-20.118 20.118 0 01-11.39-9.043 2.25 2.25 0 010-2.12 20.118 20.118 0 0111.39-9.043A2.25 2.25 0 0117.593 3.322z" />
+    </svg>
+);
+
+export const ShareIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+        <path d="M16 4h2a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"></path>
+        <path d="M12 14l-4-4m0 4l4 4"></path>
+        <path d="M12 3v11"></path>
+    </svg>
+);
