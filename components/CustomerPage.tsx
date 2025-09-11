@@ -85,7 +85,7 @@ const CustomerPage: React.FC = () => {
             setTimeout(() => setCopySuccess(false), 3000);
             return;
         }
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+        const isIOS = ['iPad', 'iPhone', 'iPod'].some(device => navigator.userAgent.includes(device)) && !(window as any).MSStream;
         if (isIOS) {
             if (bankDetails.iosLink) {
                 setBankRedirectInfo(`Account number copied. Continue to App Store to open ${bankDetails.name}.`);
