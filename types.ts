@@ -6,6 +6,7 @@ export interface Printer {
   businessAddress: string;
   bankName: string;
   accountNumber: string;
+  address?: string;
 }
 
 export interface PrintJob {
@@ -18,6 +19,7 @@ export interface PrintJob {
   expiresAt: string; // ISO string for when the job and file should be auto-deleted
   printerId: string;
   status: 'pending' | 'completed';
+  saved?: boolean;
 }
 
 export interface User {
