@@ -48,6 +48,7 @@ const AuthPage: React.FC = () => {
     const [fullName, setFullName] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [businessAddress, setBusinessAddress] = useState('');
+    const [address, setAddress] = useState('');
     const [bankName, setBankName] = useState('');
     const [accountNumber, setAccountNumber] = useState('');
 
@@ -75,7 +76,7 @@ const AuthPage: React.FC = () => {
         setLoading(true);
         try {
             const printerData: Omit<Printer, 'uid' | 'email'> = {
-                fullName, phoneNumber, businessAddress, bankName, accountNumber
+                fullName, phoneNumber, businessAddress, address, bankName, accountNumber
             };
             await signUp(printerData, email, password);
             // Router will handle navigation
@@ -169,6 +170,10 @@ const AuthPage: React.FC = () => {
                 <div>
                     <label className="block text-sm font-medium text-gray-700">Business Address</label>
                     <input type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} required className={commonInputClass} />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-gray-700">Address</label>
+                    <input type="text" value={address} onChange={e => setAddress(e.target.value)} required className={commonInputClass} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>

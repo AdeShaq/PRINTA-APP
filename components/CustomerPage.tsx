@@ -235,7 +235,7 @@ const CustomerPage: React.FC = () => {
     return (
         <div className="min-h-screen bg-slate-100 flex flex-col">
             <main className="flex-grow flex items-center justify-center p-4">
-                <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg flex flex-col" style={{ height: 'calc(100vh - 4rem)'}}>
+                <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)'}}>
                     <div className="p-6 sm:p-8 shrink-0">
                         <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800">{printer.fullName}</h1>
                         <p className="text-center text-slate-500 mt-1">Send your files for printing.</p>

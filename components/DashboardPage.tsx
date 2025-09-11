@@ -246,12 +246,25 @@ const DashboardPage: React.FC = () => {
     }
     
     const handlePrintFile = (fileUrl: string, fileName: string) => {
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        document.body.appendChild(iframe);
+
         const isImage = /\.(jpg|jpeg|png|gif)$/i.test(fileName);
 
-        const printWindow = window.open('', '_blank');
-        if (printWindow) {
-            if (isImage) {
-                printWindow.document.write(`
+        iframe.onload = () => {
+            setTimeout(() => { // A small timeout can help ensure the content is fully rendered before printing
+                iframe.contentWindow?.focus();
+                iframe.contentWindow?.print();
+                document.body.removeChild(iframe);
+            }, 100);
+        };
+
+        if (isImage) {
+            const doc = iframe.contentWindow?.document;
+            if (doc) {
+                doc.open();
+                doc.write(`
                     <html>
                         <head>
                             <title>Print ${fileName}</title>
@@ -264,17 +277,14 @@ const DashboardPage: React.FC = () => {
                             </style>
                         </head>
                         <body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0;">
-                            <img src="${fileUrl}" onload="window.print();" />
+                            <img src="${fileUrl}" />
                         </body>
                     </html>
                 `);
-                printWindow.document.close();
-            } else {
-                printWindow.location.href = fileUrl;
-                printWindow.addEventListener('load', () => {
-                    printWindow.print();
-                });
+                doc.close();
             }
+        } else {
+            iframe.src = fileUrl;
         }
     }
     
