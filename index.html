@@ -41,15 +41,31 @@
         .print-section, .print-section * {
           visibility: visible;
         }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 2rem 0;
+            box-sizing: border-box;
+        }
+
         /* Center the QR code card on the printed page */
         .print-section {
-          font-family: 'Space Grotesk', 'sans-serif';
-          position: fixed; /* Position relative to the page */
-          top: 3cm; /* Position from the top, giving it some margin */
-          left: 50%;
-          transform: translateX(-50%); /* Center horizontally */
-          width: 350px !important; /* Set a fixed width for the card */
-          box-shadow: none !important; /* Remove screen shadow for printing */
+            visibility: visible;
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .print-section > div {
+            width: 350px !important;
+            box-shadow: none !important;
+            margin-top: 2cm;
         }
         /* Hide any elements explicitly marked not for printing */
         .no-print {
