@@ -13,7 +13,6 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ printer, onClose, onProfile
     fullName: printer.fullName,
     phoneNumber: printer.phoneNumber,
     businessAddress: printer.businessAddress,
-    address: printer.address || '',
     bankName: printer.bankName,
     accountNumber: printer.accountNumber,
   });
@@ -72,10 +71,6 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ printer, onClose, onProfile
           <div>
             <label className="block text-sm font-medium text-gray-700">Business Address</label>
             <input type="text" name="businessAddress" value={formData.businessAddress} onChange={handleChange} required className={commonInputClass} />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Address</label>
-            <input type="text" name="address" value={formData.address} onChange={handleChange} required className={commonInputClass} />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
