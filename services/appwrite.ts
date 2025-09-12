@@ -102,6 +102,7 @@ export const listJobs = async (printerId: string): Promise<PrintJob[]> => {
         fileId: doc.fileId,
         printerId: doc.printerId,
         status: doc.status,
+        saved: doc.saved ?? false,
     }));
 };
 
@@ -142,6 +143,7 @@ export const createJobDocument = (
             fileUrl: fileUrl,
             status: 'pending',
             expiresAt: expiresAt,
+            saved: false,
         }
     );
 };
@@ -157,11 +159,22 @@ export const updateJobStatus = async (jobId: string, status: 'pending' | 'comple
 };
 
 export const updateJobSavedStatus = async (jobId: string, saved: boolean): Promise<void> => {
+    const data: { saved: boolean; expiresAt?: string } = { saved };
+    if (saved) {
+        // Set expiry to a long time from now, e.g., 100 years
+        const farFuture = new Date();
+        farFuture.setFullYear(farFuture.getFullYear() + 100);
+        data.expiresAt = farFuture.toISOString();
+    } else {
+        // Reset expiry to 24 hours from now
+        data.expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    }
+
     await databases.updateDocument(
         APPWRITE_DATABASE_ID,
         JOBS_COLLECTION_ID,
         jobId,
-        { saved }
+        data
     );
 };
 

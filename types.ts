@@ -19,7 +19,7 @@ export interface PrintJob {
   expiresAt: string; // ISO string for when the job and file should be auto-deleted
   printerId: string;
   status: 'pending' | 'completed';
-  saved?: boolean;
+  saved: boolean;
 }
 
 export interface User {
