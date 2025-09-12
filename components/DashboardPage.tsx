@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Header from './Header';
 import Footer from './Footer';
 import { useAuth } from '../hooks/useAuth';
@@ -12,6 +12,7 @@ import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, SaveIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
+import Tour from './Tour';
 
 const DashboardPage: React.FC = () => {
     const { user } = useAuth();
@@ -26,12 +27,32 @@ const DashboardPage: React.FC = () => {
     const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
     const [retryCount, setRetryCount] = useState(0);
     const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('pending');
+    const [isTourOpen, setIsTourOpen] = useState(false);
+
+    // Refs for tour
+    const welcomeRef = useRef(null);
+    const qrCodeButtonRef = useRef(null);
+    const editProfileButtonRef = useRef(null);
+    const statusFilterRef = useRef(null);
+    const searchBarRef = useRef(null);
+    const sortDropdownRef = useRef(null);
+    const jobCardRef = useRef(null);
+    const jobCardActionsRef = useRef(null);
+    const selectAllRef = useRef(null);
+    const bulkActionsRef = useRef(null);
 
     const handleRetry = () => {
         setRetryCount(c => c + 1);
         setError(null);
         setLoading(true);
     };
+
+    useEffect(() => {
+        const hasSeenTour = localStorage.getItem('printa-tour-completed');
+        if (!hasSeenTour) {
+            setIsTourOpen(true);
+        }
+    }, []);
 
     useEffect(() => {
         if (!user) return;
@@ -325,10 +346,10 @@ const DashboardPage: React.FC = () => {
         return "Expires soon";
     };
 
-    const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void }> = ({ job, isSelected, onSelect }) => {
+    const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void, isFirst: boolean }> = ({ job, isSelected, onSelect, isFirst }) => {
         const date = new Date(job.createdAt);
         return (
-            <div className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-all ${isSelected ? 'bg-blue-50 border-blue-300 border' : 'bg-white'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
+            <div ref={isFirst ? jobCardRef : null} className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-all ${isSelected ? 'bg-blue-50 border-blue-300 border' : 'bg-white'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
                 <div className="flex-shrink-0 pt-1 sm:pt-0">
                     <input 
                         type="checkbox"
@@ -362,7 +383,7 @@ const DashboardPage: React.FC = () => {
                           )}
                         </div>
                     </div>
-                    <div className="flex items-center space-x-1 sm:space-x-2 justify-end">
+                    <div ref={isFirst ? jobCardActionsRef : null} className="flex items-center space-x-1 sm:space-x-2 justify-end">
                         {job.status === 'pending' && (
                              <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 hover:bg-green-100 hover:text-green-700 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
                                 <CheckIcon className="w-5 h-5" />
@@ -508,12 +529,13 @@ const DashboardPage: React.FC = () => {
                 </div>
                 {filteredAndSortedJobs.length > 0 ? (
                     <div className="space-y-4">
-                        {filteredAndSortedJobs.map(job => 
+                        {filteredAndSortedJobs.map((job, index) =>
                             <JobCard 
                                 key={job.id} 
                                 job={job} 
                                 isSelected={selectedJobs.includes(job.id)} 
-                                onSelect={handleSelectJob} 
+                                onSelect={handleSelectJob}
+                                isFirst={index === 0}
                             />
                         )}
                     </div>
@@ -529,17 +551,65 @@ const DashboardPage: React.FC = () => {
         )
     }
 
+    const tourSteps = [
+        {
+            target: welcomeRef,
+            content: "Welcome to your Printa dashboard! This quick tour will show you the main features.",
+        },
+        {
+            target: qrCodeButtonRef,
+            content: "This is your personal QR code. Customers can scan this to send files directly to you.",
+            placement: 'left',
+        },
+        {
+            target: editProfileButtonRef,
+            content: "You can edit your business name, and other details here.",
+            placement: 'left',
+        },
+        {
+            target: statusFilterRef,
+            content: "Filter your jobs by status: Pending, Completed, or All.",
+            placement: 'bottom',
+        },
+        {
+            target: searchBarRef,
+            content: "Quickly find a specific job by searching for the customer's name or the file name.",
+            placement: 'bottom',
+        },
+        {
+            target: sortDropdownRef,
+            content: "Sort your jobs by date or file name to organize your workflow.",
+            placement: 'left',
+        },
+        ...filteredAndSortedJobs.length > 0 ? [{
+            target: jobCardRef,
+            content: "New print jobs from your customers will appear here in real-time.",
+            placement: 'bottom',
+        }] : [],
+        ...filteredAndSortedJobs.length > 0 ? [{
+            target: jobCardActionsRef,
+            content: "For each job, you can complete, save, download, print, share or delete it.",
+            placement: 'left',
+        }] : [],
+        {
+            target: selectAllRef,
+            content: "You can select multiple jobs to perform bulk actions.",
+            placement: 'right',
+        },
+    ].filter(Boolean);
+
     return (
         <div className="min-h-screen bg-slate-100 flex flex-col">
             <Header />
             <main className="flex-grow max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-                <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
+                <div ref={welcomeRef} className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
                     <div>
                         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
                         <p className="text-gray-600 mt-1">Manage all your customer tasks here.</p>
                     </div>
                     <div className="flex-shrink-0 flex items-center gap-2">
                         <button
+                            ref={editProfileButtonRef}
                             onClick={() => setIsProfileModalOpen(true)}
                             disabled={!printer}
                             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
@@ -548,6 +618,7 @@ const DashboardPage: React.FC = () => {
                             Edit Profile
                         </button>
                         <button
+                            ref={qrCodeButtonRef}
                             onClick={() => setIsQrModalOpen(true)}
                             disabled={!printer}
                             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
@@ -558,12 +629,12 @@ const DashboardPage: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="mb-6">
+                <div ref={statusFilterRef} className="mb-6">
                     <StatusFilter currentFilter={statusFilter} setFilter={setStatusFilter} counts={jobCounts} />
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-4 mb-6">
-                    <div className="relative flex-grow">
+                    <div ref={searchBarRef} className="relative flex-grow">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <SearchIcon className="h-5 w-5 text-gray-400" />
                         </div>
@@ -576,7 +647,7 @@ const DashboardPage: React.FC = () => {
                             aria-label="Search print jobs"
                         />
                     </div>
-                    <div className="flex-shrink-0">
+                    <div ref={sortDropdownRef} className="flex-shrink-0">
                          <select
                             value={sortBy}
                             onChange={(e) => setSortBy(e.target.value)}
@@ -590,12 +661,21 @@ const DashboardPage: React.FC = () => {
                         </select>
                     </div>
                 </div>
-
+                <div ref={selectAllRef}>
                 {renderContent()}
+                </div>
 
             </main>
             {isQrModalOpen && printer && <QRCodeModal printer={printer} onClose={() => setIsQrModalOpen(false)} />}
             {isProfileModalOpen && printer && <ProfileModal printer={printer} onClose={() => setIsProfileModalOpen(false)} onProfileUpdate={setPrinter} />}
+            <Tour
+                isOpen={isTourOpen}
+                onClose={() => {
+                    setIsTourOpen(false);
+                    localStorage.setItem('printa-tour-completed', 'true');
+                }}
+                steps={tourSteps}
+            />
             <Footer />
         </div>
     );
