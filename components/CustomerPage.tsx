@@ -1,5 +1,6 @@
 import React, { useState, useEffect, ChangeEvent, useMemo } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { getPrinter, uploadFileToStorage, createJobDocument } from '../services/appwrite';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon } from './icons';
@@ -75,6 +76,7 @@ const CustomerPage: React.FC = () => {
     const handleFileCopy = () => {
         if (!printer) return;
         navigator.clipboard.writeText(printer.accountNumber);
+        toast.success("Account number copied to clipboard.");
         setCopySuccess(true);
         setTimeout(() => setCopySuccess(false), 2000);
     };
@@ -151,7 +153,9 @@ const CustomerPage: React.FC = () => {
 
     const handleBatchUpload = async () => {
         if (!customerName || uploadableFiles.length === 0) {
-            setError('Please provide your name and select at least one file.');
+            const newError = 'Please provide your name and select at least one file.';
+            setError(newError);
+            toast.error(newError);
             return;
         }
         setError(null);
@@ -159,6 +163,7 @@ const CustomerPage: React.FC = () => {
         setIsUploading(true);
 
         let currentUploadedBytes = 0;
+        let allSucceeded = true;
 
         for (const fileToUpload of uploadableFiles) {
             setUploadableFiles(prev => prev.map(f =>
@@ -184,10 +189,12 @@ const CustomerPage: React.FC = () => {
                 ));
 
             } catch (err: any) {
+                allSucceeded = false;
                 const message = err.message || 'An unexpected error occurred.';
                 setUploadableFiles(prev => prev.map(f =>
                     f.id === fileToUpload.id ? { ...f, status: 'error', errorMessage: message } : f
                 ));
+                toast.error("Upload failed. Please check your connection and try again.");
 
                 if (message.toLowerCase().includes('permission') || message.toLowerCase().includes('hostname')) {
                     setIsConfigError(true);
@@ -197,6 +204,9 @@ const CustomerPage: React.FC = () => {
         }
 
         setIsUploading(false);
+        if (allSucceeded) {
+            toast.success("File(s) sent to printer!");
+        }
     };
     
     const FileStatusItem: React.FC<{ item: UploadableFile }> = ({ item }) => {
@@ -234,7 +244,7 @@ const CustomerPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-slate-100 flex flex-col">
-            <main className="flex-grow flex items-center justify-center p-4">
+            <main className="flex-grow flex items-center justify-center p-4 sm:p-6 lg:p-8">
                 <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)'}}>
                     <div className="p-6 sm:p-8 shrink-0">
                         <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800">{printer.fullName}</h1>
