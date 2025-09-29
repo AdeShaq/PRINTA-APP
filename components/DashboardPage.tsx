@@ -10,10 +10,10 @@ import {
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, SaveIcon } from './icons';
+import toast from 'react-hot-toast';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 import TourGuide from './TourGuide';
-import toast from 'react-hot-toast';
 
 const DashboardPage: React.FC = () => {
     const { user } = useAuth();
@@ -218,7 +218,7 @@ const DashboardPage: React.FC = () => {
 
         try {
             await updateJobSavedStatus(jobId, saved);
-            toast.success(saved ? 'Job saved.' : 'Job unsaved.');
+            toast.success(saved ? "Job saved." : "Job unsaved.");
         } catch (error) {
             console.error("Failed to save job:", error);
             setJobs(originalJobs);
@@ -254,7 +254,7 @@ const DashboardPage: React.FC = () => {
             setSelectedJobs(prev => prev.filter(id => id !== job.id));
             try {
               await deleteJob(job);
-              toast.success('Job deleted.');
+              toast.success("Job deleted.");
             } catch (error) {
               console.error("Failed to delete job:", error);
               setJobs(originalJobs);
