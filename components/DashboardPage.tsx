@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { 
     client, getPrinter, listJobs, deleteJob, 
     deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses, 
-    getJobsCollectionId
+    getJobsCollectionId, updateUserTourStatus
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon } from './icons';
@@ -48,13 +48,6 @@ const DashboardPage: React.FC = () => {
     };
 
     useEffect(() => {
-        const hasSeenTour = localStorage.getItem('printa-tour-completed');
-        if (!hasSeenTour) {
-            setIsTourOpen(true);
-        }
-    }, []);
-
-    useEffect(() => {
         if (!user) return;
         
         let unsubscribe: (() => void) | undefined;
@@ -62,10 +55,14 @@ const DashboardPage: React.FC = () => {
         const setup = async () => {
             setLoading(true);
             try {
-                const printerData = await getPrinter(user.uid);
-                setPrinter(printerData);
+                // The user object from useAuth is now the full printer profile.
+                // We can set it directly and check the tour status.
+                setPrinter(user);
+                if (user.hasSeenTour === false) {
+                    setIsTourOpen(true);
+                }
 
-                if (printerData) {
+                if (user) {
                     const initialJobs = await listJobs(user.uid);
                     setJobs(initialJobs);
 
@@ -664,7 +661,17 @@ const DashboardPage: React.FC = () => {
                 isOpen={isTourOpen}
                 onClose={() => {
                     setIsTourOpen(false);
-                    localStorage.setItem('printa-tour-completed', 'true');
+                    // Update the user's profile in the database to mark the tour as seen.
+                    if (user) {
+                        updateUserTourStatus(user.uid, true).catch(err => {
+                            // As a fallback, use localStorage if the DB update fails
+                            console.error("Failed to update tour status in DB:", err);
+                            localStorage.setItem('printa-tour-completed', 'true');
+                        });
+                    } else {
+                        // Fallback for safety, though user should always exist here.
+                        localStorage.setItem('printa-tour-completed', 'true');
+                    }
                 }}
                 steps={tourSteps}
             />

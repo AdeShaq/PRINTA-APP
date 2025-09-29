@@ -35,6 +35,7 @@ export const getPrinter = async (uid: string): Promise<Printer | null> => {
                 businessAddress: doc.businessAddress,
                 bankName: doc.bankName,
                 accountNumber: doc.accountNumber,
+                hasSeenTour: doc.hasSeenTour,
             };
         }
         return null;
@@ -44,13 +45,13 @@ export const getPrinter = async (uid: string): Promise<Printer | null> => {
     }
 };
 
-export const createPrinterProfile = async (uid: string, email: string, printerData: Omit<Printer, 'uid' | 'email'>): Promise<void> => {
+export const createPrinterProfile = async (uid: string, email: string, printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour'>): Promise<void> => {
     try {
         await databases.createDocument(
             APPWRITE_DATABASE_ID,
             PRINTERS_COLLECTION_ID,
             ID.unique(),
-            { ...printerData, uid, email },
+            { ...printerData, uid, email, hasSeenTour: false },
             [
                 Permission.read(Role.user(uid)),
                 Permission.update(Role.user(uid)),
@@ -82,6 +83,27 @@ export const updatePrinter = async (uid: string, data: Partial<Omit<Printer, 'ui
         PRINTERS_COLLECTION_ID,
         documentId,
         data
+    );
+};
+
+export const updateUserTourStatus = async (uid: string, hasSeenTour: boolean): Promise<void> => {
+    const printerProfile = await databases.listDocuments(
+        APPWRITE_DATABASE_ID,
+        PRINTERS_COLLECTION_ID,
+        [Query.equal('uid', uid), Query.limit(1)]
+    );
+
+    if (printerProfile.documents.length === 0) {
+        throw new Error("Printer profile not found to update tour status.");
+    }
+
+    const documentId = printerProfile.documents[0].$id;
+
+    await databases.updateDocument(
+        APPWRITE_DATABASE_ID,
+        PRINTERS_COLLECTION_ID,
+        documentId,
+        { hasSeenTour }
     );
 };
 

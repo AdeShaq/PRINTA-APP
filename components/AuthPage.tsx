@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth';
 import type { Printer } from '../types';
 import { LogoFull } from './Logo';
 import Footer from './Footer';
+import { Banks } from '../services/bankInfo';
 
 const pitchPhrases = [
     "The most seamless printing experience.",
@@ -182,7 +183,20 @@ const AuthPage: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label htmlFor="bankName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Bank Name</label>
-                        <input id="bankName" type="text" value={bankName} onChange={e => setBankName(e.target.value)} required className={commonInputClass} />
+                        <select
+                            id="bankName"
+                            value={bankName}
+                            onChange={e => setBankName(e.target.value)}
+                            required
+                            className={commonInputClass}
+                        >
+                            <option value="" disabled>Select a bank</option>
+                            {Banks.map(bank => (
+                                <option key={bank.name} value={bank.name}>
+                                    {bank.name}
+                                </option>
+                            ))}
+                        </select>
                     </div>
                     <div>
                         <label htmlFor="accountNumber" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Account Number</label>
