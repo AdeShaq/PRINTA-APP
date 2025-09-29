@@ -22,7 +22,7 @@ const NigerianTime: React.FC = () => {
     }, []);
 
     return (
-        <div className="text-sm font-medium text-slate-700">
+        <div className="text-sm font-medium text-slate-700 dark:text-slate-300">
             {time}
         </div>
     );

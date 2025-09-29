@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import toast from 'react-hot-toast';
 import Header from './Header';
 import Footer from './Footer';
 import { useAuth } from '../hooks/useAuth';
 import { 
     client, getPrinter, listJobs, deleteJob, 
     deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses, 
-    getJobsCollectionId,
-    updateJobSavedStatus
+    getJobsCollectionId
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, SaveIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 import Tour from './Tour';
@@ -208,20 +208,6 @@ const DashboardPage: React.FC = () => {
         }
     };
 
-
-    const handleSaveJob = async (jobId: string, saved: boolean) => {
-        const originalJobs = [...jobs];
-        setJobs(prevJobs => prevJobs.map(j => j.id === jobId ? {...j, saved} : j));
-
-        try {
-            await updateJobSavedStatus(jobId, saved);
-        } catch (error) {
-            console.error("Failed to save job:", error);
-            setJobs(originalJobs);
-            alert('Could not update job save status. Please try again.');
-        }
-    };
-
     const handleBulkDelete = async () => {
         if (selectedJobs.length === 0) return;
         const count = selectedJobs.length;
@@ -321,12 +307,16 @@ const DashboardPage: React.FC = () => {
                     title: `Print Job: ${job.fileName}`,
                     text: `Here is the file "${job.fileName}" from ${job.customerName}.`,
                 });
-            } catch (error) {
+            } catch (error: any) {
+                // Don't show an error if the user canceled the share dialog
+                if (error.name === 'AbortError') {
+                    return;
+                }
                 console.error('Error sharing:', error);
-                alert('Could not share the file.');
+                toast.error('Could not share the file.');
             }
         } else {
-            alert('Web Share API is not supported in your browser.');
+            toast.error('Web Share API is not supported in your browser.');
         }
     };
 
@@ -389,9 +379,6 @@ const DashboardPage: React.FC = () => {
                                 <CheckIcon className="w-5 h-5" />
                             </button>
                         )}
-                        <button onClick={() => handleSaveJob(job.id, !job.saved)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={job.saved ? 'Unsave job' : 'Save job'}>
-                            <SaveIcon className="w-5 h-5" isSaved={job.saved} />
-                        </button>
                         <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
                         <button onClick={() => handlePrintFile(job.fileUrl, job.fileName)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
                         <button onClick={() => handleShare(job)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Share ${job.fileName}`}><ShareIcon className="w-5 h-5" /></button>

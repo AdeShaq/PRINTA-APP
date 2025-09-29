@@ -1,5 +1,6 @@
 import React, { useState, useEffect, ChangeEvent, useMemo } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { getPrinter, uploadFileToStorage, createJobDocument } from '../services/appwrite';
 import type { Printer } from '../types';
 import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon } from './icons';
@@ -26,7 +27,6 @@ const CustomerPage: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isConfigError, setIsConfigError] = useState(false);
-    const [copySuccess, setCopySuccess] = useState(false);
     const [bankRedirectInfo, setBankRedirectInfo] = useState<string | null>(null);
     
     const [totalBytes, setTotalBytes] = useState(0);
@@ -75,18 +75,17 @@ const CustomerPage: React.FC = () => {
     const handleFileCopy = () => {
         if (!printer) return;
         navigator.clipboard.writeText(printer.accountNumber);
-        setCopySuccess(true);
-        setTimeout(() => setCopySuccess(false), 2000);
+        toast.success('Account number copied to clipboard.');
     };
     
     const handleBankRedirect = () => {
         if (!printer) return;
         navigator.clipboard.writeText(printer.accountNumber).catch(err => console.error('Failed to copy:', err));
-        setCopySuccess(true); 
+        toast.success('Account number copied to clipboard.');
+
         const bankDetails = findBank(printer.bankName);
         if (!bankDetails) {
             setBankRedirectInfo(`Auto-open not supported for ${printer.bankName}, but account number is copied.`);
-            setTimeout(() => setCopySuccess(false), 3000);
             return;
         }
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
@@ -96,7 +95,6 @@ const CustomerPage: React.FC = () => {
                 window.location.href = bankDetails.iosLink;
             } else {
                 setBankRedirectInfo(`Account number copied. Please open your banking app manually.`);
-                setTimeout(() => setCopySuccess(false), 3000);
             }
             return;
         }
@@ -110,20 +108,19 @@ const CustomerPage: React.FC = () => {
             const handleVisibilityChange = () => {
                 if (document.visibilityState === 'hidden') {
                     cleanup();
-                    setTimeout(() => { setBankRedirectInfo(null); setCopySuccess(false); }, 1500);
+                    setTimeout(() => { setBankRedirectInfo(null); }, 1500);
                 }
             };
             const executeFallback = () => {
                 cleanup();
                 setBankRedirectInfo(`Couldn't open the app. Use copied account number.`);
-                setTimeout(() => { setBankRedirectInfo(null); setCopySuccess(false); }, 5000);
+                setTimeout(() => { setBankRedirectInfo(null); }, 5000);
             };
             document.addEventListener('visibilitychange', handleVisibilityChange);
             fallbackTimeout = window.setTimeout(executeFallback, 2500);
             window.location.href = bankDetails.deepLink;
         } else {
             setBankRedirectInfo(`Account number copied. Please open your banking app manually.`);
-            setTimeout(() => setCopySuccess(false), 3000);
         }
     };
 
@@ -247,7 +244,7 @@ const CustomerPage: React.FC = () => {
                                 <div className="flex justify-center items-center gap-2 mt-1">
                                     <p className="text-xl sm:text-2xl text-slate-700 dark:text-slate-200 tracking-wider font-mono">{printer.accountNumber}</p>
                                     <button onClick={handleFileCopy} className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md transition-colors" aria-label="Copy account number">
-                                        {copySuccess ? <CheckCircleIcon className="w-5 h-5 text-green-600" /> : <CopyIcon className="w-5 h-5" />}
+                                        <CopyIcon className="w-5 h-5" />
                                     </button>
                                 </div>
                             </div>
@@ -277,13 +274,13 @@ const CustomerPage: React.FC = () => {
 
                                     <div>
                                         <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700 dark:text-slate-300">File(s) to Print</label>
-                                        <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-slate-600 border-dashed rounded-md">
+                                        <div className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-slate-600 border-dashed rounded-md ${!customerName ? 'opacity-50 cursor-not-allowed' : ''}`}>
                                             <div className="space-y-1 text-center">
                                                 <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400 dark:text-slate-500"/>
                                                 <div className="flex text-sm text-gray-600 dark:text-slate-400">
-                                                    <label htmlFor="file-upload" className="relative cursor-pointer bg-white dark:bg-slate-800 rounded-md font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
+                                                    <label htmlFor="file-upload" className={`relative rounded-md font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500 ${!customerName ? 'cursor-not-allowed' : 'cursor-pointer bg-white dark:bg-slate-800'}`}>
                                                         <span>Select file(s)</span>
-                                                        <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} disabled={isUploading} />
+                                                        <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} disabled={isUploading || !customerName} />
                                                     </label>
                                                     <p className="pl-1">or drag and drop</p>
                                                 </div>

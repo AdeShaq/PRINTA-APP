@@ -157,15 +157,6 @@ export const updateJobStatus = async (jobId: string, status: 'pending' | 'comple
     );
 };
 
-export const updateJobSavedStatus = async (jobId: string, saved: boolean): Promise<void> => {
-    await databases.updateDocument(
-        APPWRITE_DATABASE_ID,
-        JOBS_COLLECTION_ID,
-        jobId,
-        { saved }
-    );
-};
-
 
 export const updateMultipleJobsStatuses = async (jobIds: string[], status: 'pending' | 'completed'): Promise<void> => {
     if (jobIds.length === 0) return;
