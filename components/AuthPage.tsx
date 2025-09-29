@@ -151,38 +151,38 @@ const AuthPage: React.FC = () => {
             <form onSubmit={handleSignUp} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Full Name</label>
-                        <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} required className={commonInputClass} />
+                        <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input id="fullName" type="text" value={fullName} onChange={e => setFullName(e.target.value)} required className={commonInputClass} />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Phone Number</label>
-                        <input type="tel" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} required className={commonInputClass} />
+                        <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700">Phone Number</label>
+                        <input id="phoneNumber" type="tel" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} required className={commonInputClass} />
                     </div>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Email Address</label>
-                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} required className={commonInputClass} />
+                    <label htmlFor="email-signup" className="block text-sm font-medium text-gray-700">Email Address</label>
+                    <input id="email-signup" type="email" value={email} onChange={e => setEmail(e.target.value)} required className={commonInputClass} />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Password</label>
-                    <input type="password" value={password} onChange={e => setPassword(e.target.value)} required className={commonInputClass} placeholder="Min. 6 characters"/>
+                    <label htmlFor="password-signup" className="block text-sm font-medium text-gray-700">Password</label>
+                    <input id="password-signup" type="password" value={password} onChange={e => setPassword(e.target.value)} required className={commonInputClass} placeholder="Min. 6 characters"/>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Business Address</label>
-                    <input type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} required className={commonInputClass} />
+                    <label htmlFor="businessAddress" className="block text-sm font-medium text-gray-700">Business Address</label>
+                    <input id="businessAddress" type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} required className={commonInputClass} />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Address</label>
-                    <input type="text" value={address} onChange={e => setAddress(e.target.value)} required className={commonInputClass} />
+                    <label htmlFor="address" className="block text-sm font-medium text-gray-700">Address</label>
+                    <input id="address" type="text" value={address} onChange={e => setAddress(e.target.value)} required className={commonInputClass} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Bank Name</label>
-                        <input type="text" value={bankName} onChange={e => setBankName(e.target.value)} required className={commonInputClass} />
+                        <label htmlFor="bankName" className="block text-sm font-medium text-gray-700">Bank Name</label>
+                        <input id="bankName" type="text" value={bankName} onChange={e => setBankName(e.target.value)} required className={commonInputClass} />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Account Number</label>
-                        <input type="text" pattern="\d*" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} required className={commonInputClass} />
+                        <label htmlFor="accountNumber" className="block text-sm font-medium text-gray-700">Account Number</label>
+                        <input id="accountNumber" type="text" pattern="\d*" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} required className={commonInputClass} />
                     </div>
                 </div>
 

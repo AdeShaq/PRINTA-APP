@@ -55,6 +55,7 @@ export const createPrinterProfile = async (uid: string, email: string, printerDa
                 Permission.read(Role.user(uid)),
                 Permission.update(Role.user(uid)),
                 Permission.delete(Role.user(uid)),
+                Permission.write(Role.user(uid)),
             ]
         );
     } catch (error) {

@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AuthPage from './components/AuthPage';
@@ -21,7 +20,14 @@ const LoadingSplash: React.FC = () => (
 
 
 const PrivateRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  // This check is crucial. It prevents a flicker or incorrect redirect to /auth
+  // while the session is still being verified on a page refresh.
+  if (loading) {
+    return <LoadingSplash />;
+  }
+
   return user ? children : <Navigate to="/auth" />;
 };
 
