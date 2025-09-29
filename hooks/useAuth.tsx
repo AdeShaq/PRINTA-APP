@@ -39,11 +39,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const signIn = async (email: string, pass:string): Promise<User> => {
-    try {
-      await account.deleteSession('current');
-    } catch (error) {
-      // No session to delete, which is fine
-    }
     await account.createEmailPasswordSession(email, pass);
     const currentUser = await account.get();
     const appUser = { uid: currentUser.$id, email: currentUser.email };
@@ -52,11 +47,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const signUp = async (printerData: Omit<Printer, 'uid' | 'email'>, email: string, pass: string): Promise<User> => {
-    try {
-      await account.deleteSession('current');
-    } catch (error) {
-        // No session to delete, which is fine
-    }
     // 1. Create the Appwrite Auth user
     const newUser = await account.create(ID.unique(), email, pass, printerData.fullName);
     

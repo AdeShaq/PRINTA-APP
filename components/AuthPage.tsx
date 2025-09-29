@@ -48,7 +48,6 @@ const AuthPage: React.FC = () => {
     const [fullName, setFullName] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [businessAddress, setBusinessAddress] = useState('');
-    const [address, setAddress] = useState('');
     const [bankName, setBankName] = useState('');
     const [accountNumber, setAccountNumber] = useState('');
 
@@ -76,7 +75,7 @@ const AuthPage: React.FC = () => {
         setLoading(true);
         try {
             const printerData: Omit<Printer, 'uid' | 'email'> = {
-                fullName, phoneNumber, businessAddress, address, bankName, accountNumber
+                fullName, phoneNumber, businessAddress, bankName, accountNumber
             };
             await signUp(printerData, email, password);
             // Router will handle navigation
@@ -88,12 +87,12 @@ const AuthPage: React.FC = () => {
         }
     };
 
-    const commonInputClass = "mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm";
+    const commonInputClass = "mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm";
 
     const renderInitial = () => (
         <div className="w-full max-w-md space-y-8 text-center">
             <LogoFull className="w-full" />
-            <div className="text-lg text-slate-600">
+            <div className="text-lg text-slate-600 dark:text-slate-400">
                 <PitchCarousel />
             </div>
             <div className="space-y-4">
@@ -105,7 +104,7 @@ const AuthPage: React.FC = () => {
                 </button>
                 <button
                     onClick={() => setView('signIn')}
-                    className="w-full flex justify-center py-3 px-4 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    className="w-full flex justify-center py-3 px-4 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                 >
                     Sign In
                 </button>
@@ -114,20 +113,20 @@ const AuthPage: React.FC = () => {
     );
 
     const renderSignIn = () => (
-        <div className="w-full max-w-sm space-y-6 bg-white p-8 rounded-lg shadow-lg">
+        <div className="w-full max-w-sm space-y-6 bg-white dark:bg-slate-800 p-8 rounded-lg shadow-lg">
             <div className="text-center">
-                <h2 className="text-3xl font-bold text-slate-800">Welcome Back</h2>
-                <p className="mt-2 text-sm text-slate-600">
+                <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-200">Welcome Back</h2>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                     Or <button onClick={() => setView('signUp')} className="font-medium text-blue-600 hover:text-blue-500">create a new account</button>
                 </p>
             </div>
             <form onSubmit={handleSignIn} className="space-y-6">
                 <div>
-                    <label htmlFor="email-signin" className="block text-sm font-medium text-gray-700">Email address</label>
+                    <label htmlFor="email-signin" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
                     <input id="email-signin" type="email" value={email} onChange={e => setEmail(e.target.value)} required className={commonInputClass} />
                 </div>
                 <div>
-                    <label htmlFor="password-signin" className="block text-sm font-medium text-gray-700">Password</label>
+                    <label htmlFor="password-signin" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
                     <input id="password-signin" type="password" value={password} onChange={e => setPassword(e.target.value)} required className={commonInputClass} />
                 </div>
                 {error && <p className="text-sm text-red-600">{error}</p>}
@@ -141,47 +140,43 @@ const AuthPage: React.FC = () => {
     );
 
     const renderSignUp = () => (
-        <div className="w-full max-w-md space-y-6 bg-white p-8 rounded-lg shadow-lg">
+        <div className="w-full max-w-md space-y-6 bg-white dark:bg-slate-800 p-8 rounded-lg shadow-lg">
             <div className="text-center">
-                <h2 className="text-3xl font-bold text-slate-800">Create your Account</h2>
-                <p className="mt-2 text-sm text-slate-600">
+                <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-200">Create your Account</h2>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                     Already have an account? <button onClick={() => setView('signIn')} className="font-medium text-blue-600 hover:text-blue-500">Sign in</button>
                 </p>
             </div>
             <form onSubmit={handleSignUp} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">Full Name</label>
+                        <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Full Name</label>
                         <input id="fullName" type="text" value={fullName} onChange={e => setFullName(e.target.value)} required className={commonInputClass} />
                     </div>
                     <div>
-                        <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700">Phone Number</label>
+                        <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Phone Number</label>
                         <input id="phoneNumber" type="tel" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} required className={commonInputClass} />
                     </div>
                 </div>
                 <div>
-                    <label htmlFor="email-signup" className="block text-sm font-medium text-gray-700">Email Address</label>
+                    <label htmlFor="email-signup" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
                     <input id="email-signup" type="email" value={email} onChange={e => setEmail(e.target.value)} required className={commonInputClass} />
                 </div>
                 <div>
-                    <label htmlFor="password-signup" className="block text-sm font-medium text-gray-700">Password</label>
+                    <label htmlFor="password-signup" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
                     <input id="password-signup" type="password" value={password} onChange={e => setPassword(e.target.value)} required className={commonInputClass} placeholder="Min. 6 characters"/>
                 </div>
                 <div>
-                    <label htmlFor="businessAddress" className="block text-sm font-medium text-gray-700">Business Address</label>
+                    <label htmlFor="businessAddress" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Business Address</label>
                     <input id="businessAddress" type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} required className={commonInputClass} />
-                </div>
-                <div>
-                    <label htmlFor="address" className="block text-sm font-medium text-gray-700">Address</label>
-                    <input id="address" type="text" value={address} onChange={e => setAddress(e.target.value)} required className={commonInputClass} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label htmlFor="bankName" className="block text-sm font-medium text-gray-700">Bank Name</label>
+                        <label htmlFor="bankName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Bank Name</label>
                         <input id="bankName" type="text" value={bankName} onChange={e => setBankName(e.target.value)} required className={commonInputClass} />
                     </div>
                     <div>
-                        <label htmlFor="accountNumber" className="block text-sm font-medium text-gray-700">Account Number</label>
+                        <label htmlFor="accountNumber" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Account Number</label>
                         <input id="accountNumber" type="text" pattern="\d*" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} required className={commonInputClass} />
                     </div>
                 </div>
@@ -198,7 +193,7 @@ const AuthPage: React.FC = () => {
     );
 
     return (
-        <div className="min-h-screen bg-slate-100 flex flex-col">
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col">
             <main className="flex-grow flex flex-col justify-center items-center p-4">
                 {view === 'initial' && renderInitial()}
                 {view === 'signIn' && renderSignIn()}

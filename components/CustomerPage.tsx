@@ -228,25 +228,25 @@ const CustomerPage: React.FC = () => {
         </div>
     );
     
-    if (loading) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-slate-500 animate-pulse">Loading Printer Profile...</p></div>;
-    if (error && !printer) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600 bg-red-100 p-4 rounded-md">{error}</p></div>;
-    if (!printer) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
+    if (loading) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-slate-500 dark:text-slate-400 animate-pulse">Loading Printer Profile...</p></div>;
+    if (error && !printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600 bg-red-100 dark:bg-red-900/20 dark:text-red-400 p-4 rounded-md">{error}</p></div>;
+    if (!printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
 
     return (
-        <div className="min-h-screen bg-slate-100 flex flex-col">
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col">
             <main className="flex-grow flex items-center justify-center p-4">
-                <div className="w-full max-w-lg mx-auto bg-white rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)'}}>
+                <div className="w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)'}}>
                     <div className="p-6 sm:p-8 shrink-0">
-                        <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800">{printer.fullName}</h1>
-                        <p className="text-center text-slate-500 mt-1">Send your files for printing.</p>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800 dark:text-white">{printer.fullName}</h1>
+                        <p className="text-center text-slate-500 dark:text-slate-400 mt-1">Send your files for printing.</p>
 
-                        <div className="mt-6 bg-slate-50 border border-slate-200 rounded-lg p-4">
-                            <p className="text-sm font-medium text-slate-600 text-center">Payment Details</p>
+                        <div className="mt-6 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-700 rounded-lg p-4">
+                            <p className="text-sm font-medium text-slate-600 dark:text-slate-300 text-center">Payment Details</p>
                             <div className="mt-3 text-center">
-                                <p className="font-semibold text-blue-900">{printer.bankName}</p>
+                                <p className="font-semibold text-blue-900 dark:text-blue-300">{printer.bankName}</p>
                                 <div className="flex justify-center items-center gap-2 mt-1">
-                                    <p className="text-xl sm:text-2xl text-slate-700 tracking-wider font-mono">{printer.accountNumber}</p>
-                                    <button onClick={handleFileCopy} className="p-1.5 text-slate-500 hover:bg-slate-200 rounded-md transition-colors" aria-label="Copy account number">
+                                    <p className="text-xl sm:text-2xl text-slate-700 dark:text-slate-200 tracking-wider font-mono">{printer.accountNumber}</p>
+                                    <button onClick={handleFileCopy} className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md transition-colors" aria-label="Copy account number">
                                         {copySuccess ? <CheckCircleIcon className="w-5 h-5 text-green-600" /> : <CopyIcon className="w-5 h-5" />}
                                     </button>
                                 </div>
@@ -254,40 +254,40 @@ const CustomerPage: React.FC = () => {
                              <button onClick={handleBankRedirect} className="mt-4 w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                                 Pay with {printer.bankName} App <ExternalLinkIcon className="w-4 h-4" />
                             </button>
-                            {bankRedirectInfo && <p className="text-xs text-center text-slate-500 mt-2">{bankRedirectInfo}</p>}
+                            {bankRedirectInfo && <p className="text-xs text-center text-slate-500 dark:text-slate-400 mt-2">{bankRedirectInfo}</p>}
                         </div>
                     </div>
                     <div className="flex-grow overflow-y-auto px-6 sm:px-8 pb-8">
                         <div className="mt-8">
                             {uploadCompleted ? (
-                                <div className="text-center p-4 bg-green-50 text-green-800 rounded-lg border border-green-200">
+                                <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-300 rounded-lg border border-green-200 dark:border-green-800/30">
                                     <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
                                     <h3 className="mt-2 text-lg font-semibold">Upload Successful!</h3>
                                     <p className="mt-1 text-sm">Your file(s) have been sent to the printer.</p>
-                                    <button onClick={() => { setUploadableFiles([]); setTotalBytes(0); setUploadedBytes(0); }} className="mt-4 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 rounded-md hover:bg-blue-200">
+                                    <button onClick={() => { setUploadableFiles([]); setTotalBytes(0); setUploadedBytes(0); }} className="mt-4 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 dark:bg-blue-900/50 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/80 rounded-md">
                                         Send More Files
                                     </button>
                                 </div>
                             ) : (
                                 <div className="space-y-4">
                                     <div>
-                                        <label htmlFor="customer-name" className="block text-sm font-medium text-gray-700">Your Name</label>
-                                        <input type="text" id="customer-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., Ada Okoro" disabled={isUploading} aria-required="true" />
+                                        <label htmlFor="customer-name" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Your Name</label>
+                                        <input type="text" id="customer-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm text-gray-900 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., Ada Okoro" disabled={isUploading} aria-required="true" />
                                     </div>
 
                                     <div>
-                                        <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700">File(s) to Print</label>
-                                        <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+                                        <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700 dark:text-slate-300">File(s) to Print</label>
+                                        <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-slate-600 border-dashed rounded-md">
                                             <div className="space-y-1 text-center">
-                                                <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400"/>
-                                                <div className="flex text-sm text-gray-600">
-                                                    <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
+                                                <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400 dark:text-slate-500"/>
+                                                <div className="flex text-sm text-gray-600 dark:text-slate-400">
+                                                    <label htmlFor="file-upload" className="relative cursor-pointer bg-white dark:bg-slate-800 rounded-md font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
                                                         <span>Select file(s)</span>
                                                         <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} disabled={isUploading} />
                                                     </label>
                                                     <p className="pl-1">or drag and drop</p>
                                                 </div>
-                                                <p className="text-xs text-gray-500">PDF, DOCX, PNG, JPG etc.</p>
+                                                <p className="text-xs text-gray-500 dark:text-slate-500">PDF, DOCX, PNG, JPG etc.</p>
                                             </div>
                                         </div>
                                     </div>
@@ -299,15 +299,15 @@ const CustomerPage: React.FC = () => {
                                     )}
 
                                     {isConfigError && <ConfigurationError />}
-                                    {error && !isConfigError && <p role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
+                                    {error && !isConfigError && <p role="alert" className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-3 rounded-md">{error}</p>}
 
                                     { isUploading && (
                                         <div className="my-4" aria-live="polite">
                                             <div className="flex justify-between mb-1 gap-4">
-                                                <span className="text-sm font-medium text-slate-700">Overall Progress</span>
-                                                <span className="text-sm font-medium text-slate-700">{overallProgress}%</span>
+                                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Overall Progress</span>
+                                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{overallProgress}%</span>
                                             </div>
-                                            <div className="w-full bg-slate-200 rounded-full h-2.5">
+                                            <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5">
                                                 <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${overallProgress}%` }}></div>
                                             </div>
                                         </div>

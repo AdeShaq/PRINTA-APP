@@ -22,7 +22,7 @@ export const LogoFull: React.FC<{ className?: string }> = ({ className }) => (
             fontFamily="Space Grotesk, sans-serif" 
             fontSize="58" 
             fontWeight="bold" 
-            fill="#1E293B" 
+            className="fill-current text-slate-800 dark:text-white"
             filter="url(#blue-glow)"
             letterSpacing="-0.02em"
         >
@@ -40,7 +40,7 @@ export const LogoNavbar: React.FC<{ className?: string }> = ({ className }) => (
         role="img"
     >
         <g clipPath="url(#clip0_105_2)">
-            <rect width="60" height="60" rx="12" fill="#1E293B"/>
+            <rect width="60" height="60" rx="12" className="fill-current text-slate-800 dark:text-white"/>
             <path d="M19 16H30C33.3137 16 36 18.6863 36 22C36 25.3137 33.3137 28 30 28H24V44H19V16Z" fill="#3B82F6"/>
             <text 
                 x="80" 
@@ -49,7 +49,7 @@ export const LogoNavbar: React.FC<{ className?: string }> = ({ className }) => (
                 fontFamily="Space Grotesk, sans-serif" 
                 fontSize="36" 
                 fontWeight="bold" 
-                fill="#1E293B"
+                className="fill-current text-slate-800 dark:text-white"
             >
                 PRINTA
             </text>
