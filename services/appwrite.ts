@@ -51,13 +51,7 @@ export const createPrinterProfile = async (uid: string, email: string, printerDa
             APPWRITE_DATABASE_ID,
             PRINTERS_COLLECTION_ID,
             ID.unique(),
-            { ...printerData, uid, email, hasSeenTour: false },
-            [
-                Permission.read(Role.user(uid)),
-                Permission.update(Role.user(uid)),
-                Permission.delete(Role.user(uid)),
-                Permission.write(Role.user(uid)),
-            ]
+            { ...printerData, uid, email, hasSeenTour: false }
         );
     } catch (error) {
         console.error("Failed to create printer profile:", error);
