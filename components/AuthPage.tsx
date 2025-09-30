@@ -4,6 +4,7 @@ import type { Printer } from '../types';
 import { LogoFull } from './Logo';
 import Footer from './Footer';
 import { Banks } from '../services/bankInfo';
+import { EyeIcon, EyeOffIcon } from './icons';
 
 const pitchPhrases = [
     "The most seamless printing experience.",
@@ -33,6 +34,45 @@ const PitchCarousel: React.FC = () => {
                     {phrase}
                 </span>
             ))}
+        </div>
+    );
+};
+
+const PasswordInput: React.FC<{
+    label: string;
+    id: string;
+    value: string;
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    required?: boolean;
+    placeholder?: string;
+    className?: string;
+}> = ({ label, id, value, onChange, required = false, placeholder = '', className = '' }) => {
+    const [showPassword, setShowPassword] = useState(false);
+
+    return (
+        <div className="relative">
+            <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-gray-300">{label}</label>
+            <input
+                id={id}
+                type={showPassword ? 'text' : 'password'}
+                value={value}
+                onChange={onChange}
+                required={required}
+                placeholder={placeholder}
+                className={className}
+            />
+            <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 top-6 pr-3 flex items-center text-sm leading-5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+                {showPassword ? (
+                    <EyeOffIcon className="h-5 w-5" />
+                ) : (
+                    <EyeIcon className="h-5 w-5" />
+                )}
+            </button>
         </div>
     );
 };
@@ -80,7 +120,7 @@ const AuthPage: React.FC = () => {
         }
         setLoading(true);
         try {
-            const printerData: Omit<Printer, 'uid' | 'email'> = {
+            const printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour'> = {
                 fullName, phoneNumber, businessAddress, bankName, accountNumber
             };
             await signUp(printerData, email, password);
@@ -131,10 +171,14 @@ const AuthPage: React.FC = () => {
                     <label htmlFor="email-signin" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
                     <input id="email-signin" type="email" value={email} onChange={e => setEmail(e.target.value)} required className={commonInputClass} />
                 </div>
-                <div>
-                    <label htmlFor="password-signin" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
-                    <input id="password-signin" type="password" value={password} onChange={e => setPassword(e.target.value)} required className={commonInputClass} />
-                </div>
+                <PasswordInput
+                    label="Password"
+                    id="password-signin"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    required
+                    className={commonInputClass}
+                />
                 {error && <p className="text-sm text-red-600">{error}</p>}
                 <div>
                     <button type="submit" disabled={loading} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400">
@@ -168,14 +212,23 @@ const AuthPage: React.FC = () => {
                     <label htmlFor="email-signup" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
                     <input id="email-signup" type="email" value={email} onChange={e => setEmail(e.target.value)} required className={commonInputClass} />
                 </div>
-                <div>
-                    <label htmlFor="password-signup" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
-                    <input id="password-signup" type="password" value={password} onChange={e => setPassword(e.target.value)} required className={commonInputClass} placeholder="Min. 6 characters"/>
-                </div>
-                <div>
-                    <label htmlFor="confirm-password-signup" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Confirm Password</label>
-                    <input id="confirm-password-signup" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required className={commonInputClass} />
-                </div>
+                <PasswordInput
+                    label="Password"
+                    id="password-signup"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    required
+                    placeholder="Min. 6 characters"
+                    className={commonInputClass}
+                />
+                <PasswordInput
+                    label="Confirm Password"
+                    id="confirm-password-signup"
+                    value={confirmPassword}
+                    onChange={e => setConfirmPassword(e.target.value)}
+                    required
+                    className={commonInputClass}
+                />
                 <div>
                     <label htmlFor="businessAddress" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Business Address</label>
                     <input id="businessAddress" type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} required className={commonInputClass} />

@@ -23,7 +23,7 @@ export const Banks: BankDetails[] = [
   { name: 'FCMB', keywords: ['first city monument bank', 'fcmb'], deepLink: 'fcmbmobile://', androidLink: 'https://play.google.com/store/apps/details?id=com.appzonegroup.fcmb', iosLink: 'https://apps.apple.com/app/id1444638628' },
   { name: 'Moniepoint', keywords: ['moniepoint'], deepLink: 'moniepoint://', androidLink: 'https://play.google.com/store/apps/details?id=com.moniepoint.business', iosLink: 'https://apps.apple.com/app/id6452756675' },
   { name: 'Keystone Bank', keywords: ['keystone bank', 'keymobile', 'keystone'], deepLink: 'keymobile://', androidLink: 'https://play.google.com/store/apps/details?id=com.qucoon.keystonemobilebankingapp', iosLink: 'https://apps.apple.com/app/id1332114961' },
-  { name: 'VBank', keywords: ['vbank', 'vfd', 'v by vfd'], deepLink: 'vfd://', androidLink: 'https://play.google.com/store/apps/details?id=com.vfd.app', iosLink: 'https://apps.apple.com/app/id1462870303' },
+  { name: 'VFDBank', keywords: ['vfd bank', 'vbank', 'vfd', 'v by vfd'], deepLink: 'vfd://', androidLink: 'https://play.google.com/store/apps/details?id=com.vfd.app', iosLink: 'https://apps.apple.com/app/id1462870303' },
   { name: 'PiggyVest', keywords: ['piggyvest'], deepLink: 'piggyvest://', androidLink: 'https://play.google.com/store/apps/details?id=com.piggyvest', iosLink: 'https://apps.apple.com/app/id1218435511' },
   { name: 'Stanbic IBTC Bank', keywords: ['stanbic ibtc bank', 'stanbic'], deepLink: 'stanbic://', androidLink: null, iosLink: null },
   { name: 'Union Bank', keywords: ['union bank'], deepLink: 'unionbank://', androidLink: null, iosLink: null },
