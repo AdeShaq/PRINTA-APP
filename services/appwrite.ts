@@ -34,6 +34,7 @@ export const getPrinter = async (uid: string): Promise<Printer | null> => {
             bankName: doc.bankName,
             accountNumber: doc.accountNumber,
             hasSeenTour: doc.hasSeenTour,
+            printerCode: doc.printerCode,
         };
     } catch (error: any) {
         // Appwrite throws an error with code 404 if the document is not found
@@ -46,13 +47,13 @@ export const getPrinter = async (uid: string): Promise<Printer | null> => {
     }
 };
 
-export const createPrinterProfile = async (uid: string, email: string, printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour'>): Promise<void> => {
+export const createPrinterProfile = async (uid: string, email: string, printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour' | 'printerCode'>, printerCode: string): Promise<void> => {
     try {
         await databases.createDocument(
             APPWRITE_DATABASE_ID,
             PRINTERS_COLLECTION_ID,
             uid, // Use the user's auth ID as the document ID
-            { ...printerData, uid, email, hasSeenTour: false },
+            { ...printerData, uid, email, hasSeenTour: false, printerCode },
             [
                 Permission.read(Role.user(uid)),
                 Permission.update(Role.user(uid)),
@@ -92,6 +93,35 @@ export const updateUserTourStatus = async (uid: string, hasSeenTour: boolean): P
     } catch (error) {
         console.error("Failed to update user tour status:", error);
         throw new Error("Could not update tour status. Please contact support.");
+    }
+};
+
+export const getPrinterByCode = async (printerCode: string): Promise<Printer | null> => {
+    try {
+        const response = await databases.listDocuments(
+            APPWRITE_DATABASE_ID,
+            PRINTERS_COLLECTION_ID,
+            [Query.equal('printerCode', printerCode), Query.limit(1)]
+        );
+
+        if (response.documents.length > 0) {
+            const doc = response.documents[0];
+            return {
+                uid: doc.uid,
+                fullName: doc.fullName,
+                email: doc.email,
+                phoneNumber: doc.phoneNumber,
+                businessAddress: doc.businessAddress,
+                bankName: doc.bankName,
+                accountNumber: doc.accountNumber,
+                hasSeenTour: doc.hasSeenTour,
+                printerCode: doc.printerCode,
+            };
+        }
+        return null; // No printer found with that code
+    } catch (error) {
+        console.error("Error fetching printer by code:", error);
+        throw new Error('Failed to look up printer code.');
     }
 };
 

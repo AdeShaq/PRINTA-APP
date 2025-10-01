@@ -3,6 +3,7 @@ import { HashRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import AuthPage from './components/AuthPage';
 import DashboardPage from './components/DashboardPage';
 import CustomerPage from './components/CustomerPage';
+import CodeEntryPage from './components/CodeEntryPage';
 import { useAuth } from './hooks/useAuth';
 import { LogoFull } from './components/Logo';
 import { SpinnerIcon } from './components/icons';
@@ -29,6 +30,12 @@ const PublicRoute: React.FC = () => {
   return user ? <Navigate to="/dashboard" replace /> : <Outlet />;
 };
 
+const RootRedirect: React.FC = () => {
+    const { user } = useAuth();
+    // If user is logged in, default to dashboard. Otherwise, default to code entry page.
+    return <Navigate to={user ? "/dashboard" : "/code"} replace />;
+};
+
 export const AppRouter = () => {
   return (
     <HashRouter>
@@ -39,8 +46,12 @@ export const AppRouter = () => {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />
         </Route>
+        {/* Publicly accessible pages */}
+        <Route path="/code" element={<CodeEntryPage />} />
         <Route path="/p/:printerId" element={<CustomerPage />} />
-        <Route path="*" element={<Navigate to="/dashboard" />} />
+
+        {/* Handle root and any other unmatched routes */}
+        <Route path="*" element={<RootRedirect />} />
       </Routes>
     </HashRouter>
   );

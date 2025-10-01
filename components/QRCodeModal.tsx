@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -14,6 +14,15 @@ interface QRCodeModalProps {
 const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
+    const [copied, setCopied] = useState(false);
+
+    const handleCopyCode = () => {
+        if (copied) return;
+        navigator.clipboard.writeText(printer.printerCode).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2500);
+        });
+    };
     
     // CONSTRUCT a clearer URL with individual search parameters.
     // This is more robust and easier to debug than a single base64 blob.
@@ -89,7 +98,30 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     <div className="flex justify-center p-4 bg-white rounded-md">
                         <canvas ref={canvasRef} />
                     </div>
-                    <div className="text-center mt-4 bg-blue-50 dark:bg-slate-700 p-3 rounded-lg">
+                    <div className="text-center my-4">
+                        <p className="text-sm text-slate-500 dark:text-slate-400">Or share your unique code:</p>
+                        <div
+                            className="mt-2 inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-700 p-2 rounded-lg cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+                            onClick={handleCopyCode}
+                            title="Click to copy"
+                        >
+                            <span className="font-mono text-lg font-bold text-slate-800 dark:text-slate-200 tracking-widest">
+                                {printer.printerCode}
+                            </span>
+                            <div className="w-5 h-5">
+                                {copied ? (
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                    </svg>
+                                ) : (
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                    </svg>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="text-center bg-blue-50 dark:bg-slate-900/50 p-3 rounded-lg">
                         <p className="font-semibold text-blue-900 dark:text-blue-300">{printer.bankName}</p>
                         <p className="text-lg text-slate-700 dark:text-slate-200 tracking-wider">{printer.accountNumber}</p>
                         {printer.businessAddress && (

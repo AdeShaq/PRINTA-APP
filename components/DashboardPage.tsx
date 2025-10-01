@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { 
     client, getPrinter, listJobs, deleteJob, 
     deleteMultipleJobs, updateJobStatus, updateMultipleJobsStatuses, 
-    getJobsCollectionId, updateUserTourStatus
+    getJobsCollectionId, updateUserTourStatus, updatePrinter
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon } from './icons';
@@ -333,6 +333,31 @@ const DashboardPage: React.FC = () => {
         return "Expires soon";
     };
 
+    const handleOpenQrModal = async () => {
+        if (!printer) return;
+
+        // Lazy backfill for existing users without a printerCode
+        if (!printer.printerCode) {
+            const toastId = toast.loading('Generating your unique printer code...');
+            try {
+                const newCode = `PRNTA-${printer.uid.slice(-6).toUpperCase()}`;
+                await updatePrinter(printer.uid, { printerCode: newCode });
+
+                // Update local state to reflect the change immediately
+                const updatedPrinter = { ...printer, printerCode: newCode };
+                setPrinter(updatedPrinter);
+
+                toast.success('Your new code has been generated!', { id: toastId });
+                setIsQrModalOpen(true);
+            } catch (error) {
+                console.error("Failed to generate and save printer code:", error);
+                toast.error('Could not generate your code. Please try again.', { id: toastId });
+            }
+        } else {
+            setIsQrModalOpen(true);
+        }
+    };
+
     const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void, isFirst: boolean }> = ({ job, isSelected, onSelect, isFirst }) => {
         const date = new Date(job.createdAt);
         return (
@@ -608,7 +633,7 @@ const DashboardPage: React.FC = () => {
                         </button>
                         <button
                             ref={qrCodeButtonRef}
-                            onClick={() => setIsQrModalOpen(true)}
+                            onClick={handleOpenQrModal}
                             disabled={!printer}
                             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                         >
