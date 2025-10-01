@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { PrintIcon, DownloadIcon } from './icons';
 import { LogoNavbar } from './Logo';
 import type { Printer } from '../types';
@@ -67,35 +66,53 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         const cardElement = cardRef.current;
         if (!cardElement) return;
 
-        // Find the specific text element to hide during print
-        const elementToHide = cardElement.querySelector('p.no-print');
-
-        // Temporarily hide the element
-        if (elementToHide) {
-            (elementToHide as HTMLElement).style.visibility = 'hidden';
+        // Find the element to hide during print
+        const textToHide = cardElement.querySelector('p.no-print');
+        if (textToHide) {
+            (textToHide as HTMLElement).style.visibility = 'hidden';
         }
 
         html2canvas(cardElement, {
             backgroundColor: '#ffffff',
-            scale: 2,
+            scale: 3, // Increased scale for better print quality
             useCORS: true,
             onclone: (clonedDoc) => {
-                clonedDoc.documentElement.classList.remove('dark');
+                const clonedCard = clonedDoc.querySelector('[data-id="print-card"]');
+                if (clonedCard) {
+                    clonedCard.classList.remove('dark:bg-slate-900/50');
+                    (clonedCard as HTMLElement).style.backgroundColor = '#ffffff';
+                }
+                // Force important text to be black for printing
+                const elementsToColor = clonedDoc.querySelectorAll('h2, [data-id="printer-code"], [data-id="bank-name"], [data-id="account-number"], [data-id="address"]');
+                elementsToColor.forEach(el => {
+                    (el as HTMLElement).style.color = '#000000';
+                });
             }
         }).then(canvas => {
             const imgData = canvas.toDataURL('image/png');
-            const pdf = new jsPDF({
-                orientation: 'portrait',
-                unit: 'px',
-                format: [canvas.width, canvas.height]
-            });
-            pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-            pdf.autoPrint();
-            window.open(pdf.output('bloburl'), '_blank');
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'fixed';
+            iframe.style.width = '0';
+            iframe.style.height = '0';
+            iframe.style.border = '0';
+            document.body.appendChild(iframe);
+
+            const doc = iframe.contentWindow?.document;
+            if (doc) {
+                doc.open();
+                doc.write(`<html><head><title>Print</title></head><body style="margin:0;"><img src="${imgData}" style="width:100%;"></body></html>`);
+                doc.close();
+                iframe.contentWindow?.focus();
+                iframe.contentWindow?.print();
+            }
+             setTimeout(() => {
+                document.body.removeChild(iframe);
+            }, 500);
+
         }).finally(() => {
-            // Always un-hide the element, even if printing fails
-            if (elementToHide) {
-                (elementToHide as HTMLElement).style.visibility = 'visible';
+            // Always restore visibility of the hidden text
+            if (textToHide) {
+                (textToHide as HTMLElement).style.visibility = 'visible';
             }
         });
     };
@@ -103,7 +120,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     return (
         <div className="fixed inset-0 bg-black bg-opacity-60 dark:bg-opacity-80 flex justify-center items-center z-50 p-4" onClick={onClose}>
             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-6 md:p-8 relative max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
-                 <div ref={cardRef} className="bg-white dark:bg-slate-900/50 p-4 font-sans rounded-lg">
+                 <div ref={cardRef} data-id="print-card" className="bg-white dark:bg-slate-900/50 p-4 font-sans rounded-lg">
                     <div className="flex justify-center mb-4">
                         <LogoNavbar className="h-10 w-auto" />
                     </div>
@@ -118,7 +135,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                             onClick={handleCopyCode}
                             title="Click to copy"
                         >
-                            <span className="font-mono text-lg font-bold text-slate-800 dark:text-slate-200 tracking-widest">
+                            <span data-id="printer-code" className="font-mono text-lg font-bold text-slate-800 dark:text-slate-200 tracking-widest">
                                 {printer.printerCode}
                             </span>
                             <div className="w-5 h-5">
@@ -135,10 +152,10 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                         </div>
                     </div>
                     <div className="text-center bg-blue-50 dark:bg-slate-900/50 p-3 rounded-lg">
-                        <p className="font-semibold text-blue-900 dark:text-blue-300">{printer.bankName}</p>
-                        <p className="text-lg text-slate-700 dark:text-slate-200 tracking-wider">{printer.accountNumber}</p>
+                        <p data-id="bank-name" className="font-semibold text-blue-900 dark:text-blue-300">{printer.bankName}</p>
+                        <p data-id="account-number" className="text-lg text-slate-700 dark:text-slate-200 tracking-wider">{printer.accountNumber}</p>
                         {printer.businessAddress && (
-                            <p className="text-sm text-gray-600 dark:text-slate-400 mt-2">{printer.businessAddress}</p>
+                            <p data-id="address" className="text-sm text-gray-600 dark:text-slate-400 mt-2">{printer.businessAddress}</p>
                         )}
                     </div>
                 </div>
