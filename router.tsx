@@ -1,5 +1,5 @@
 import React from 'react';
-import { HashRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import AuthPage from './components/AuthPage';
 import DashboardPage from './components/DashboardPage';
 import CustomerPage from './components/CustomerPage';
@@ -38,7 +38,7 @@ const RootRedirect: React.FC = () => {
 
 export const AppRouter = () => {
   return (
-    <HashRouter>
+    <BrowserRouter>
       <Routes>
         <Route element={<PublicRoute />}>
           <Route path="/auth" element={<AuthPage />} />
@@ -53,6 +53,6 @@ export const AppRouter = () => {
         {/* Handle root and any other unmatched routes */}
         <Route path="*" element={<RootRedirect />} />
       </Routes>
-    </HashRouter>
+    </BrowserRouter>
   );
 };

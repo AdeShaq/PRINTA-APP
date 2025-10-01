@@ -67,6 +67,14 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         const cardElement = cardRef.current;
         if (!cardElement) return;
 
+        // Find the specific text element to hide during print
+        const elementToHide = cardElement.querySelector('p.no-print');
+
+        // Temporarily hide the element
+        if (elementToHide) {
+            (elementToHide as HTMLElement).style.visibility = 'hidden';
+        }
+
         html2canvas(cardElement, {
             backgroundColor: '#ffffff',
             scale: 2,
@@ -84,6 +92,11 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
             pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
             pdf.autoPrint();
             window.open(pdf.output('bloburl'), '_blank');
+        }).finally(() => {
+            // Always un-hide the element, even if printing fails
+            if (elementToHide) {
+                (elementToHide as HTMLElement).style.visibility = 'visible';
+            }
         });
     };
 
@@ -99,7 +112,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                         <canvas ref={canvasRef} />
                     </div>
                     <div className="text-center my-4">
-                        <p className="text-sm text-slate-500 dark:text-slate-400">Or share your unique code:</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 no-print">Or share your unique code:</p>
                         <div
                             className="mt-2 inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-700 p-2 rounded-lg cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
                             onClick={handleCopyCode}
