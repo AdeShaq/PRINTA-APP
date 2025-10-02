@@ -7,7 +7,7 @@ export interface Printer {
   bankName: string;
   accountNumber: string;
   hasSeenTour: boolean;
-  printerCode: string;
+  printerCode?: string; // Optional for existing users
 }
 
 export interface PrintJob {

@@ -7,7 +7,7 @@ interface AuthContextType {
   user: Printer | null;
   loading: boolean;
   signIn: (email: string, pass: string) => Promise<Printer>;
-  signUp: (printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour' | 'printerCode'>, email: string, pass: string) => Promise<Printer>;
+  signUp: (printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour'>, email: string, pass: string) => Promise<Printer>;
   signOut: () => Promise<void>;
 }
 
@@ -55,7 +55,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return printerProfile;
   };
 
-  const signUp = async (printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour' | 'printerCode'>, email: string, pass: string): Promise<Printer> => {
+  const signUp = async (printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour'>, email: string, pass: string): Promise<Printer> => {
     try {
       await account.deleteSession('current');
     } catch (error) {
@@ -64,16 +64,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // 1. Create the Appwrite Auth user
     const newUser = await account.create(ID.unique(), email, pass, printerData.fullName);
     
-    // 2. Generate a unique printer code from the user's new ID
-    const printerCode = `PRNTA-${newUser.$id.slice(-6).toUpperCase()}`;
-
-    // 3. Sign the new user in to create a session
+    // 2. Sign the new user in to create a session
     await account.createEmailPasswordSession(email, pass);
 
-    // 4. Create the printer profile document in the database, now with the code
-    await createPrinterProfile(newUser.$id, email, printerData, printerCode);
+    // 3. Create the printer profile document in the database
+    await createPrinterProfile(newUser.$id, email, printerData);
 
-    // 5. Get the newly created full profile
+    // 4. Get the newly created full profile
     const newPrinterProfile = await getPrinter(newUser.$id);
      if (!newPrinterProfile) {
       throw new Error("Sign up successful, but failed to retrieve new printer profile.");

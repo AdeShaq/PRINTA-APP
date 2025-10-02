@@ -16,20 +16,19 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     const [copied, setCopied] = useState(false);
 
     const handleCopyCode = () => {
-        if (copied) return;
+        if (!printer.printerCode || copied) return;
         navigator.clipboard.writeText(printer.printerCode).then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 2500);
         });
     };
     
-    // CONSTRUCT a clearer URL with individual search parameters.
-    // This is more robust and easier to debug than a single base64 blob.
     const queryParams = new URLSearchParams({
         fullName: printer.fullName,
         bankName: printer.bankName,
         accountNumber: printer.accountNumber,
     });
+    // The # is correct here for HashRouter which is the current setup
     const qrUrl = `${window.location.origin}${window.location.pathname}#/p/${printer.uid}?${queryParams.toString()}`;
 
     useEffect(() => {
@@ -66,15 +65,14 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         const cardElement = cardRef.current;
         if (!cardElement) return;
 
-        // Find the element to hide during print
-        const textToHide = cardElement.querySelector('p.no-print');
+        const textToHide = cardElement.querySelector('[data-id="no-print-text"]');
         if (textToHide) {
             (textToHide as HTMLElement).style.visibility = 'hidden';
         }
 
         html2canvas(cardElement, {
             backgroundColor: '#ffffff',
-            scale: 3, // Increased scale for better print quality
+            scale: 3,
             useCORS: true,
             onclone: (clonedDoc) => {
                 const clonedCard = clonedDoc.querySelector('[data-id="print-card"]');
@@ -82,10 +80,11 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     clonedCard.classList.remove('dark:bg-slate-900/50');
                     (clonedCard as HTMLElement).style.backgroundColor = '#ffffff';
                 }
-                // Force important text to be black for printing
                 const elementsToColor = clonedDoc.querySelectorAll('h2, [data-id="printer-code"], [data-id="bank-name"], [data-id="account-number"], [data-id="address"]');
                 elementsToColor.forEach(el => {
-                    (el as HTMLElement).style.color = '#000000';
+                    const htmlEl = el as HTMLElement;
+                    htmlEl.style.color = '#000000';
+                    htmlEl.classList.remove('dark:text-white', 'dark:text-slate-200', 'dark:text-blue-300', 'dark:text-slate-400');
                 });
             }
         }).then(canvas => {
@@ -100,17 +99,28 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
             const doc = iframe.contentWindow?.document;
             if (doc) {
                 doc.open();
-                doc.write(`<html><head><title>Print</title></head><body style="margin:0;"><img src="${imgData}" style="width:100%;"></body></html>`);
-                doc.close();
-                iframe.contentWindow?.focus();
-                iframe.contentWindow?.print();
-            }
-             setTimeout(() => {
-                document.body.removeChild(iframe);
-            }, 500);
+                doc.write(`
+                    <html>
+                        <head><title>Print QR Code</title></head>
+                        <body style="margin:0;">
+                            <img src="${imgData}" style="width:100%;" />
+                        </body>
+                    </html>
+                `);
 
+                const img = doc.querySelector('img');
+                if(img) {
+                    img.onload = () => {
+                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.print();
+                        setTimeout(() => {
+                           document.body.removeChild(iframe);
+                        }, 500);
+                    };
+                }
+                doc.close();
+            }
         }).finally(() => {
-            // Always restore visibility of the hidden text
             if (textToHide) {
                 (textToHide as HTMLElement).style.visibility = 'visible';
             }
@@ -128,30 +138,32 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     <div className="flex justify-center p-4 bg-white rounded-md">
                         <canvas ref={canvasRef} />
                     </div>
-                    <div className="text-center my-4">
-                        <p className="text-sm text-slate-500 dark:text-slate-400 no-print">Or share your unique code:</p>
-                        <div
-                            className="mt-2 inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-700 p-2 rounded-lg cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
-                            onClick={handleCopyCode}
-                            title="Click to copy"
-                        >
-                            <span data-id="printer-code" className="font-mono text-lg font-bold text-slate-800 dark:text-slate-200 tracking-widest">
-                                {printer.printerCode}
-                            </span>
-                            <div className="w-5 h-5">
-                                {copied ? (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                    </svg>
-                                ) : (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                    </svg>
-                                )}
+                    {printer.printerCode && (
+                        <div className="text-center my-4">
+                        <p data-id="no-print-text" className="text-sm text-slate-500 dark:text-slate-400">Or share your unique code:</p>
+                            <div
+                                className="mt-2 inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-700 p-2 rounded-lg cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+                                onClick={handleCopyCode}
+                                title="Click to copy"
+                            >
+                                <span data-id="printer-code" className="font-mono text-lg font-bold text-slate-800 dark:text-slate-200 tracking-widest">
+                                    {printer.printerCode}
+                                </span>
+                                <div className="w-5 h-5">
+                                    {copied ? (
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                        </svg>
+                                    ) : (
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                        </svg>
+                                    )}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div className="text-center bg-blue-50 dark:bg-slate-900/50 p-3 rounded-lg">
+                    )}
+                    <div className="text-center bg-blue-50 dark:bg-slate-700 p-3 rounded-lg">
                         <p data-id="bank-name" className="font-semibold text-blue-900 dark:text-blue-300">{printer.bankName}</p>
                         <p data-id="account-number" className="text-lg text-slate-700 dark:text-slate-200 tracking-wider">{printer.accountNumber}</p>
                         {printer.businessAddress && (
@@ -176,5 +188,4 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         </div>
     );
 };
-
 export default QRCodeModal;

@@ -20,90 +20,11 @@ export const storage = new Storage(client);
 
 export const getPrinter = async (uid: string): Promise<Printer | null> => {
     try {
-        const doc = await databases.getDocument(
-            APPWRITE_DATABASE_ID,
-            PRINTERS_COLLECTION_ID,
-            uid // The document ID is now the user's UID
-        );
-        return {
-            uid: doc.uid,
-            fullName: doc.fullName,
-            email: doc.email,
-            phoneNumber: doc.phoneNumber,
-            businessAddress: doc.businessAddress,
-            bankName: doc.bankName,
-            accountNumber: doc.accountNumber,
-            hasSeenTour: doc.hasSeenTour,
-            printerCode: doc.printerCode,
-        };
-    } catch (error: any) {
-        // Appwrite throws an error with code 404 if the document is not found
-        if (error.code === 404) {
-            console.warn(`Printer profile not found for uid: ${uid}`);
-            return null; // Return null if the profile doesn't exist
-        }
-        console.error("Error fetching printer:", error);
-        throw new Error('Failed to fetch printer profile.');
-    }
-};
-
-export const createPrinterProfile = async (uid: string, email: string, printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour' | 'printerCode'>, printerCode: string): Promise<void> => {
-    try {
-        await databases.createDocument(
-            APPWRITE_DATABASE_ID,
-            PRINTERS_COLLECTION_ID,
-            uid, // Use the user's auth ID as the document ID
-            { ...printerData, uid, email, hasSeenTour: false, printerCode },
-            [
-                Permission.read(Role.user(uid)),
-                Permission.update(Role.user(uid)),
-                Permission.delete(Role.user(uid)),
-            ]
-        );
-    } catch (error) {
-        console.error("Failed to create printer profile:", error);
-        // Attempt to delete the orphaned auth user to allow for a retry
-        // This requires backend function with admin rights. For now, log and re-throw.
-        throw new Error("Could not create your profile. An orphaned user may exist. Please contact support.");
-    }
-};
-
-export const updatePrinter = async (uid: string, data: Partial<Omit<Printer, 'uid' | 'email'>>): Promise<void> => {
-    try {
-        await databases.updateDocument(
-            APPWRITE_DATABASE_ID,
-            PRINTERS_COLLECTION_ID,
-            uid, // The document ID is the user's UID
-            data
-        );
-    } catch (error) {
-        console.error("Failed to update printer profile:", error);
-        throw new Error("Could not update your profile. Please contact support.");
-    }
-};
-
-export const updateUserTourStatus = async (uid: string, hasSeenTour: boolean): Promise<void> => {
-    try {
-        await databases.updateDocument(
-            APPWRITE_DATABASE_ID,
-            PRINTERS_COLLECTION_ID,
-            uid, // The document ID is the user's UID
-            { hasSeenTour }
-        );
-    } catch (error) {
-        console.error("Failed to update user tour status:", error);
-        throw new Error("Could not update tour status. Please contact support.");
-    }
-};
-
-export const getPrinterByCode = async (printerCode: string): Promise<Printer | null> => {
-    try {
         const response = await databases.listDocuments(
             APPWRITE_DATABASE_ID,
             PRINTERS_COLLECTION_ID,
-            [Query.equal('printerCode', printerCode), Query.limit(1)]
+            [Query.equal('uid', uid), Query.limit(1)]
         );
-
         if (response.documents.length > 0) {
             const doc = response.documents[0];
             return {
@@ -118,11 +39,67 @@ export const getPrinterByCode = async (printerCode: string): Promise<Printer | n
                 printerCode: doc.printerCode,
             };
         }
-        return null; // No printer found with that code
+        return null;
     } catch (error) {
-        console.error("Error fetching printer by code:", error);
-        throw new Error('Failed to look up printer code.');
+        console.error("Error fetching printer:", error);
+        throw new Error('Failed to fetch printer profile.');
     }
+};
+
+export const createPrinterProfile = async (uid: string, email: string, printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour'>): Promise<void> => {
+    try {
+        await databases.createDocument(
+            APPWRITE_DATABASE_ID,
+            PRINTERS_COLLECTION_ID,
+            ID.unique(),
+            { ...printerData, uid, email, hasSeenTour: false }
+        );
+    } catch (error) {
+        console.error("Failed to create printer profile:", error);
+        throw new Error("Could not create your profile. Please contact support.");
+    }
+};
+
+export const updatePrinter = async (uid: string, data: Partial<Omit<Printer, 'uid' | 'email'>>): Promise<void> => {
+    const printerProfile = await databases.listDocuments(
+        APPWRITE_DATABASE_ID,
+        PRINTERS_COLLECTION_ID,
+        [Query.equal('uid', uid), Query.limit(1)]
+    );
+
+    if (printerProfile.documents.length === 0) {
+        throw new Error("Printer profile not found to update.");
+    }
+
+    const documentId = printerProfile.documents[0].$id;
+
+    await databases.updateDocument(
+        APPWRITE_DATABASE_ID,
+        PRINTERS_COLLECTION_ID,
+        documentId,
+        data
+    );
+};
+
+export const updateUserTourStatus = async (uid: string, hasSeenTour: boolean): Promise<void> => {
+    const printerProfile = await databases.listDocuments(
+        APPWRITE_DATABASE_ID,
+        PRINTERS_COLLECTION_ID,
+        [Query.equal('uid', uid), Query.limit(1)]
+    );
+
+    if (printerProfile.documents.length === 0) {
+        throw new Error("Printer profile not found to update tour status.");
+    }
+
+    const documentId = printerProfile.documents[0].$id;
+
+    await databases.updateDocument(
+        APPWRITE_DATABASE_ID,
+        PRINTERS_COLLECTION_ID,
+        documentId,
+        { hasSeenTour }
+    );
 };
 
 // --- JOB FUNCTIONS ---
