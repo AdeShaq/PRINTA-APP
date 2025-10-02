@@ -11,8 +11,7 @@ import {
     updateJobStatus,
     updateMultipleJobsStatuses,
     getJobsCollectionId,
-    updateUserTourStatus,
-    updatePrinter // Assuming updatePrinter might be needed for code backfill
+    updateUserTourStatus
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, VolumeUpIcon, XIcon } from './icons';

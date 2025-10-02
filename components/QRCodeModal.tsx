@@ -28,7 +28,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         bankName: printer.bankName,
         accountNumber: printer.accountNumber,
     });
-    // The # is correct here for HashRouter which is the current setup
+    // The # is correct for the current HashRouter setup.
     const qrUrl = `${window.location.origin}${window.location.pathname}#/p/${printer.uid}?${queryParams.toString()}`;
 
     useEffect(() => {
@@ -110,6 +110,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
 
                 const img = doc.querySelector('img');
                 if(img) {
+                    // This is the key fix: wait for the image to load before printing.
                     img.onload = () => {
                         iframe.contentWindow?.focus();
                         iframe.contentWindow?.print();
