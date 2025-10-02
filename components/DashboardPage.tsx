@@ -85,13 +85,16 @@ const DashboardPage: React.FC = () => {
             oscillator.connect(gainNode);
             gainNode.connect(audioContext.destination);
 
-            oscillator.type = 'sine';
-            oscillator.frequency.setValueAtTime(880, audioContext.currentTime);
-            gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.1);
+            // Use a triangle wave for a sharper, more "ping-like" sound
+            oscillator.type = 'triangle';
+            // Increase the frequency for a higher pitch
+            oscillator.frequency.setValueAtTime(1200, audioContext.currentTime);
+            // Start loud and decay quickly for a "ping" effect
+            gainNode.gain.setValueAtTime(0.8, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.15);
 
             oscillator.start(audioContext.currentTime);
-            oscillator.stop(audioContext.currentTime + 0.1);
+            oscillator.stop(audioContext.currentTime + 0.15);
         } catch (error) {
             console.error("Could not play notification sound:", error);
         }
