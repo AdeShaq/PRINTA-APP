@@ -28,8 +28,8 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         bankName: printer.bankName,
         accountNumber: printer.accountNumber,
     });
-    // The # is correct for the current HashRouter setup.
-    const qrUrl = `${window.location.origin}${window.location.pathname}#/p/${printer.uid}?${queryParams.toString()}`;
+    // Use the clean URL format
+    const qrUrl = `${window.location.origin}/p/${printer.uid}?${queryParams.toString()}`;
 
     useEffect(() => {
         if (canvasRef.current) {
@@ -60,35 +60,41 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
             });
         }
     };
-    
+
     const handlePrint = () => {
         const cardElement = cardRef.current;
         if (!cardElement) return;
 
+        // Temporarily hide the "Or share your unique code:" text
         const textToHide = cardElement.querySelector('[data-id="no-print-text"]');
         if (textToHide) {
             (textToHide as HTMLElement).style.visibility = 'hidden';
         }
 
         html2canvas(cardElement, {
-            backgroundColor: '#ffffff',
-            scale: 3,
+            backgroundColor: '#ffffff', // Ensure background is white for printing
+            scale: 3, // Increase scale for better print quality
             useCORS: true,
             onclone: (clonedDoc) => {
+                // This code runs on a clone of the DOM, so we can modify it without affecting the UI
                 const clonedCard = clonedDoc.querySelector('[data-id="print-card"]');
                 if (clonedCard) {
                     clonedCard.classList.remove('dark:bg-slate-900/50');
                     (clonedCard as HTMLElement).style.backgroundColor = '#ffffff';
                 }
+                // Force all relevant text to be black
                 const elementsToColor = clonedDoc.querySelectorAll('h2, [data-id="printer-code"], [data-id="bank-name"], [data-id="account-number"], [data-id="address"], [data-id="link-text"]');
                 elementsToColor.forEach(el => {
                     const htmlEl = el as HTMLElement;
                     htmlEl.style.color = '#000000';
+                    // Remove dark-mode specific classes
                     htmlEl.classList.remove('dark:text-white', 'dark:text-slate-200', 'dark:text-blue-300', 'dark:text-slate-400');
                 });
             }
         }).then(canvas => {
             const imgData = canvas.toDataURL('image/png');
+
+            // Create a hidden iframe for printing to avoid opening a new tab
             const iframe = document.createElement('iframe');
             iframe.style.position = 'fixed';
             iframe.style.width = '0';
@@ -101,19 +107,41 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                 doc.open();
                 doc.write(`
                     <html>
-                        <head><title>Print QR Code</title></head>
-                        <body style="margin:0;">
-                            <img src="${imgData}" style="width:100%;" />
+                        <head>
+                            <title>Print QR Code</title>
+                            <style>
+                                @media print {
+                                    @page {
+                                        size: auto; /* Let the browser determine the paper size */
+                                        margin: 0; /* No margins from the printer */
+                                    }
+                                    body {
+                                        margin: 1cm; /* Add our own margins for centering */
+                                        display: flex;
+                                        align-items: flex-start;
+                                        justify-content: center;
+                                    }
+                                    img {
+                                        max-width: 100%;
+                                        max-height: 95vh;
+                                        object-fit: contain;
+                                    }
+                                }
+                            </style>
+                        </head>
+                        <body>
+                            <img src="${imgData}" />
                         </body>
                     </html>
                 `);
 
                 const img = doc.querySelector('img');
                 if(img) {
-                    // This is the key fix: wait for the image to load before printing.
+                    // Wait for the image to load inside the iframe before triggering the print
                     img.onload = () => {
-                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.focus(); // Focus is required for print() to work in some browsers
                         iframe.contentWindow?.print();
+                        // Clean up the iframe after a short delay
                         setTimeout(() => {
                            document.body.removeChild(iframe);
                         }, 500);
@@ -122,6 +150,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                 doc.close();
             }
         }).finally(() => {
+            // Make the text visible again, regardless of whether printing succeeded or failed
             if (textToHide) {
                 (textToHide as HTMLElement).style.visibility = 'visible';
             }
@@ -172,7 +201,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                         )}
                     </div>
                     <div className="mt-4 text-center">
-                        <p data-id="link-text" className="text-xs text-slate-500 dark:text-slate-400 break-all">
+                        <p data-id="link-text" className="text-sm font-medium text-slate-600 dark:text-slate-400 break-all">
                             https://printa-app.vercel.app/code
                         </p>
                     </div>
