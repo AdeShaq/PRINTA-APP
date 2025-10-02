@@ -80,7 +80,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     clonedCard.classList.remove('dark:bg-slate-900/50');
                     (clonedCard as HTMLElement).style.backgroundColor = '#ffffff';
                 }
-                const elementsToColor = clonedDoc.querySelectorAll('h2, [data-id="printer-code"], [data-id="bank-name"], [data-id="account-number"], [data-id="address"]');
+                const elementsToColor = clonedDoc.querySelectorAll('h2, [data-id="printer-code"], [data-id="bank-name"], [data-id="account-number"], [data-id="address"], [data-id="link-text"]');
                 elementsToColor.forEach(el => {
                     const htmlEl = el as HTMLElement;
                     htmlEl.style.color = '#000000';
@@ -170,6 +170,11 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                         {printer.businessAddress && (
                             <p data-id="address" className="text-sm text-gray-600 dark:text-slate-400 mt-2">{printer.businessAddress}</p>
                         )}
+                    </div>
+                    <div className="mt-4 text-center">
+                        <p data-id="link-text" className="text-xs text-slate-500 dark:text-slate-400 break-all">
+                            https://printa-app.vercel.app/code
+                        </p>
                     </div>
                 </div>
 
