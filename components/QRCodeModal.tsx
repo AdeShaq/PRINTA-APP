@@ -1,9 +1,75 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, forwardRef } from 'react';
 import QRCode from 'qrcode';
 import html2canvas from 'html2canvas';
 import { PrintIcon, DownloadIcon } from './icons';
 import { LogoNavbar } from './Logo';
 import type { Printer } from '../types';
+
+// A simplified, printable version of the QR Code modal.
+// It uses basic inline styles to ensure reliable rendering by html2canvas.
+const PrintableQRCode = forwardRef<HTMLDivElement, { printer: Printer, qrUrl: string }>(({ printer, qrUrl }, ref) => {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+
+    useEffect(() => {
+        if (canvasRef.current) {
+            QRCode.toCanvas(canvasRef.current, qrUrl, { width: 256, margin: 2, color: { dark: '#0a2540', light: '#ffffff' } }, (error) => {
+                if (error) console.error(error);
+            });
+        }
+    }, [qrUrl]);
+
+    return (
+        <div
+            ref={ref}
+            style={{
+                width: '384px',
+                padding: '16px',
+                fontFamily: 'sans-serif',
+                backgroundColor: '#ffffff',
+                color: '#000000',
+            }}
+        >
+            <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+                <LogoNavbar className="h-10 w-auto" />
+            </div>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center', marginBottom: '16px' }}>{printer.fullName}</h2>
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '16px', backgroundColor: '#ffffff', borderRadius: '0.375rem' }}>
+                <canvas ref={canvasRef} />
+            </div>
+            {printer.printerCode && (
+                <div style={{ textAlign: 'center', margin: '16px 0' }}>
+                    <p style={{ fontSize: '0.875rem', color: '#64748b' }}>Or share your unique code:</p>
+                    <div
+                        style={{
+                            marginTop: '8px',
+                            display: 'inline-block',
+                            backgroundColor: '#f1f5f9',
+                            padding: '8px',
+                            borderRadius: '0.5rem',
+                        }}
+                    >
+                        <span style={{ fontFamily: 'monospace', fontSize: '1.125rem', fontWeight: 'bold', letterSpacing: '0.1em' }}>
+                            {printer.printerCode}
+                        </span>
+                    </div>
+                </div>
+            )}
+            <div style={{ textAlign: 'center', backgroundColor: '#eff6ff', padding: '12px', borderRadius: '0.5rem' }}>
+                <p style={{ fontWeight: '600', color: '#1e3a8a' }}>{printer.bankName}</p>
+                <p style={{ fontSize: '1.125rem', letterSpacing: '0.05em', color: '#334155' }}>{printer.accountNumber}</p>
+                {printer.businessAddress && (
+                    <p style={{ fontSize: '0.875rem', color: '#4b5563', marginTop: '8px' }}>{printer.businessAddress}</p>
+                )}
+            </div>
+            <div style={{ marginTop: '16px', textAlign: 'center' }}>
+                <p style={{ fontSize: '0.875rem', fontWeight: '500', color: '#475569', wordBreak: 'break-all' }}>
+                    https://printa-app.vercel.app/code
+                </p>
+            </div>
+        </div>
+    );
+});
+
 
 interface QRCodeModalProps {
     printer: Printer;
@@ -13,6 +79,7 @@ interface QRCodeModalProps {
 const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
+    const printableRef = useRef<HTMLDivElement>(null); // A ref to the original hidden printable component
     const [copied, setCopied] = useState(false);
 
     const handleCopyCode = () => {
@@ -28,7 +95,6 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         bankName: printer.bankName,
         accountNumber: printer.accountNumber,
     });
-    // Use the clean URL format
     const qrUrl = `${window.location.origin}/p/${printer.uid}?${queryParams.toString()}`;
 
     useEffect(() => {
@@ -39,66 +105,46 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         }
     }, [qrUrl]);
 
-    /**
-     * Generates a canvas element from the QR card component.
-     * This function is used by both the print and download handlers to ensure consistent output.
-     */
+    // This is the definitive fix for the html2canvas rendering issue.
     const getPrintableCanvas = async (): Promise<HTMLCanvasElement | null> => {
-        const cardElement = cardRef.current;
-        if (!cardElement) return null;
+        const sourceElement = printableRef.current;
+        if (!sourceElement) return null;
 
-        // Use html2canvas to capture the card element
-        const canvas = await html2canvas(cardElement, {
-            backgroundColor: '#ffffff', // Force a white background
-            scale: 3, // Increase resolution for better quality
-            useCORS: true,
-            onclone: (clonedDoc) => {
-                // This function is called on a clone of the document before rendering.
-                // We can safely modify the cloned DOM here without affecting the live component.
+        // 1. Clone the source element.
+        const clonedElement = sourceElement.cloneNode(true) as HTMLElement;
 
-                // Ensure the main card has a solid white background
-                const clonedCard = clonedDoc.querySelector('[data-id="print-card"]');
-                if (clonedCard) {
-                    (clonedCard as HTMLElement).style.backgroundColor = '#ffffff';
-                }
+        // 2. Style the clone to be invisible but part of the layout, allowing the browser to calculate its dimensions.
+        clonedElement.style.position = 'absolute';
+        clonedElement.style.top = '0';
+        clonedElement.style.left = '0';
+        clonedElement.style.zIndex = '-1'; // Place it behind other content
+        clonedElement.style.visibility = 'hidden'; // Ensure it's not visible
 
-                // Force all general text elements to be black for printing
-                const elementsToColor = clonedDoc.querySelectorAll(
-                    'h2, [data-id="bank-name"], [data-id="account-number"], [data-id="address"], [data-id="link-text"], [data-id="no-print-text"]'
-                );
-                elementsToColor.forEach(el => {
-                    const htmlEl = el as HTMLElement;
-                    htmlEl.style.color = '#000000';
-                    // Remove Tailwind dark mode classes to be safe
-                    htmlEl.classList.remove('dark:text-white', 'dark:text-slate-200', 'dark:text-blue-300', 'dark:text-slate-400');
-                });
+        // 3. Append the clone to the body.
+        document.body.appendChild(clonedElement);
 
-                // **This is the critical fix for the printer code visibility**
-                const printerCodeEl = clonedDoc.querySelector('[data-id="printer-code"]') as HTMLElement;
-                if (printerCodeEl && printer.printerCode) {
-                    // 1. Force the text content to be the code itself. This bypasses any
-                    //    rendering issues where the content might be empty in the clone.
-                    printerCodeEl.innerText = printer.printerCode;
-
-                    // 2. Force the color to be black, overriding any other styles.
-                    printerCodeEl.style.color = '#000000';
-
-                    // 3. Ensure the container it sits in also has a white background, removing dark mode styles.
-                    const codeContainer = printerCodeEl.parentElement;
-                    if (codeContainer) {
-                        codeContainer.style.backgroundColor = '#ffffff';
-                        codeContainer.classList.remove('dark:bg-slate-700');
-                    }
-                }
-            }
-        });
-        return canvas;
+        try {
+            // 4. Render the clone with html2canvas.
+            const canvas = await html2canvas(clonedElement, {
+                backgroundColor: '#ffffff',
+                scale: 3,
+                useCORS: true,
+            });
+            return canvas;
+        } catch (error) {
+            console.error("Error generating canvas:", error);
+            return null;
+        } finally {
+            // 5. Immediately remove the clone from the document.
+            document.body.removeChild(clonedElement);
+        }
     };
 
     const handleDownload = async () => {
         const canvas = await getPrintableCanvas();
         if (!canvas) return;
 
+        // Restore original download functionality
         canvas.toBlob((blob) => {
             if (blob) {
                 const link = document.createElement('a');
@@ -116,7 +162,6 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
 
         const imgData = canvas.toDataURL('image/png');
 
-        // Create a hidden iframe to print from, avoiding a new tab
         const iframe = document.createElement('iframe');
         iframe.style.position = 'fixed';
         iframe.style.width = '0';
@@ -132,23 +177,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     <head>
                         <title>Print QR Code</title>
                         <style>
-                            @media print {
-                                @page {
-                                    size: auto;
-                                    margin: 0;
-                                }
-                                body {
-                                    margin: 1cm;
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: center;
-                                }
-                                img {
-                                    max-width: 100%;
-                                    max-height: 95vh;
-                                    object-fit: contain;
-                                }
-                            }
+                            @media print { @page { size: auto; margin: 0; } body { margin: 1cm; display: flex; align-items: center; justify-content: center; } img { max-width: 100%; max-height: 95vh; object-fit: contain; } }
                         </style>
                     </head>
                     <body>
@@ -164,7 +193,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     iframe.contentWindow?.print();
                     setTimeout(() => {
                        document.body.removeChild(iframe);
-                    }, 500); // Delay removal to ensure printing is initiated
+                    }, 500);
                 };
             }
             doc.close();
@@ -173,6 +202,11 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-60 dark:bg-opacity-80 flex justify-center items-center z-50 p-4" onClick={onClose}>
+            {/* The printable component is now only used as a template for cloning. It can be hidden. */}
+            <div style={{ position: 'absolute', left: '-9999px' }}>
+                <PrintableQRCode ref={printableRef} printer={printer} qrUrl={qrUrl} />
+            </div>
+
             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-6 md:p-8 relative max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
                  <div ref={cardRef} data-id="print-card" className="bg-white dark:bg-slate-900/50 p-4 font-sans rounded-lg">
                     <div className="flex justify-center mb-4">
