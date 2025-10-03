@@ -56,12 +56,6 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                 // This function is called on a clone of the document before rendering.
                 // We can safely modify the cloned DOM here without affecting the live component.
 
-                // Find and hide the "Or share your unique code:" text
-                const textToHide = clonedDoc.querySelector('[data-id="no-print-text"]');
-                if (textToHide) {
-                    (textToHide as HTMLElement).style.display = 'none';
-                }
-
                 // Ensure the main card has a solid white background
                 const clonedCard = clonedDoc.querySelector('[data-id="print-card"]');
                 if (clonedCard) {
@@ -70,7 +64,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
 
                 // Force all general text elements to be black for printing
                 const elementsToColor = clonedDoc.querySelectorAll(
-                    'h2, [data-id="bank-name"], [data-id="account-number"], [data-id="address"], [data-id="link-text"]'
+                    'h2, [data-id="bank-name"], [data-id="account-number"], [data-id="address"], [data-id="link-text"], [data-id="no-print-text"]'
                 );
                 elementsToColor.forEach(el => {
                     const htmlEl = el as HTMLElement;
