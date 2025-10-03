@@ -260,38 +260,61 @@ const DashboardPage: React.FC = () => {
         }
     };
     
-    const handleDownload = (fileUrl: string, fileName: string) => {
-        const link = document.createElement('a');
-        link.href = fileUrl;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    }
+    const handleDownload = async (fileUrl: string, fileName: string) => {
+        try {
+            toast.loading('Downloading file...', { id: 'download-toast' });
+            const response = await fetch(fileUrl);
+            if (!response.ok) {
+                throw new Error('Network response was not ok.');
+            }
+            const blob = await response.blob();
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+            toast.success('Download complete!', { id: 'download-toast' });
+        } catch (error) {
+            console.error('Download failed:', error);
+            toast.error('Could not download file.', { id: 'download-toast' });
+            window.open(fileUrl, '_blank');
+        }
+    };
     
     const handlePrintFile = (fileUrl: string, fileName: string) => {
-        const iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        document.body.appendChild(iframe);
         const isImage = /\.(jpg|jpeg|png|gif)$/i.test(fileName);
-        iframe.onload = () => {
-            setTimeout(() => {
-                iframe.contentWindow?.focus();
-                iframe.contentWindow?.print();
-                document.body.removeChild(iframe);
-            }, 100);
-        };
+
         if (isImage) {
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+
+            iframe.onload = () => {
+                setTimeout(() => {
+                    try {
+                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.print();
+                    } catch (e) {
+                        toast.error('Could not open print dialog.');
+                    } finally {
+                        document.body.removeChild(iframe);
+                    }
+                }, 100);
+            };
+
             const doc = iframe.contentWindow?.document;
             if (doc) {
                 doc.open();
-                doc.write(`...`); // Simplified for brevity
+                doc.write(`<html><head><title>Print ${fileName}</title></head><body style="text-align: center;"><img src="${fileUrl}" style="max-width: 100%;" /></body></html>`);
                 doc.close();
             }
         } else {
-            iframe.src = fileUrl;
+            // For non-image files like PDFs, downloading is a more reliable action.
+            handleDownload(fileUrl, fileName);
         }
-    }
+    };
     
     const handleShare = async (job: PrintJob) => {
         if (navigator.share) {

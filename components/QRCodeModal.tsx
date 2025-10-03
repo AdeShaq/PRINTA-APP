@@ -5,6 +5,11 @@ import { PrintIcon, DownloadIcon } from './icons';
 import { LogoNavbar } from './Logo';
 import type { Printer } from '../types';
 
+// Base64 encoded SVG for the copy icon. This is more reliable for html2canvas than using an SVG element directly.
+const copyIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#6B7280" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>`;
+const copyIconDataUrl = `data:image/svg+xml;base64,${typeof window !== 'undefined' ? window.btoa(copyIconSvg) : ''}`;
+
+
 // A simplified, printable version of the QR Code modal.
 // It uses basic inline styles to ensure reliable rendering by html2canvas.
 const PrintableQRCode = forwardRef<HTMLDivElement, { printer: Printer, qrUrl: string }>(({ printer, qrUrl }, ref) => {
@@ -38,25 +43,27 @@ const PrintableQRCode = forwardRef<HTMLDivElement, { printer: Printer, qrUrl: st
             </div>
             {printer.printerCode && (
                 <div style={{ textAlign: 'center', margin: '16px 0' }}>
-                    <p style={{ fontSize: '0.875rem', color: '#64748b' }}>Or share your unique code:</p>
+                    <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: '8px' }}>Or share your unique code:</p>
                     <div
                         style={{
-                            marginTop: '8px',
-                            display: 'inline-block',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px',
                             backgroundColor: '#f1f5f9',
-                            padding: '8px',
+                            padding: '8px 12px',
                             borderRadius: '0.5rem',
                         }}
                     >
                         <span style={{ fontFamily: 'monospace', fontSize: '1.125rem', fontWeight: 'bold', letterSpacing: '0.1em' }}>
                             {printer.printerCode}
                         </span>
+                        <img src={copyIconDataUrl} alt="copy" style={{ width: '20px', height: '20px' }} />
                     </div>
                 </div>
             )}
             <div style={{ textAlign: 'center', backgroundColor: '#eff6ff', padding: '12px', borderRadius: '0.5rem' }}>
                 <p style={{ fontWeight: '600', color: '#1e3a8a' }}>{printer.bankName}</p>
-                <p style={{ fontSize: '1.125rem', letterSpacing: '0.05em', color: '#334155' }}>{printer.accountNumber}</p>
+                <p style={{ fontSize: '1.125rem', letterSpacing: '0.05em', color: '#334155', margin: '4px 0' }}>{printer.accountNumber}</p>
                 {printer.businessAddress && (
                     <p style={{ fontSize: '0.875rem', color: '#4b5563', marginTop: '8px' }}>{printer.businessAddress}</p>
                 )}
@@ -78,8 +85,7 @@ interface QRCodeModalProps {
 
 const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const cardRef = useRef<HTMLDivElement>(null);
-    const printableRef = useRef<HTMLDivElement>(null); // A ref to the original hidden printable component
+    const printableRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
 
     const handleCopyCode = () => {
@@ -105,26 +111,20 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         }
     }, [qrUrl]);
 
-    // This is the definitive fix for the html2canvas rendering issue.
     const getPrintableCanvas = async (): Promise<HTMLCanvasElement | null> => {
         const sourceElement = printableRef.current;
         if (!sourceElement) return null;
 
-        // 1. Clone the source element.
         const clonedElement = sourceElement.cloneNode(true) as HTMLElement;
-
-        // 2. Style the clone to be invisible but part of the layout, allowing the browser to calculate its dimensions.
         clonedElement.style.position = 'absolute';
         clonedElement.style.top = '0';
         clonedElement.style.left = '0';
-        clonedElement.style.zIndex = '-1'; // Place it behind other content
-        clonedElement.style.visibility = 'hidden'; // Ensure it's not visible
+        clonedElement.style.zIndex = '-1';
+        clonedElement.style.visibility = 'hidden';
 
-        // 3. Append the clone to the body.
         document.body.appendChild(clonedElement);
 
         try {
-            // 4. Render the clone with html2canvas.
             const canvas = await html2canvas(clonedElement, {
                 backgroundColor: '#ffffff',
                 scale: 3,
@@ -135,7 +135,6 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
             console.error("Error generating canvas:", error);
             return null;
         } finally {
-            // 5. Immediately remove the clone from the document.
             document.body.removeChild(clonedElement);
         }
     };
@@ -144,7 +143,6 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         const canvas = await getPrintableCanvas();
         if (!canvas) return;
 
-        // Restore original download functionality
         canvas.toBlob((blob) => {
             if (blob) {
                 const link = document.createElement('a');
@@ -202,13 +200,12 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-60 dark:bg-opacity-80 flex justify-center items-center z-50 p-4" onClick={onClose}>
-            {/* The printable component is now only used as a template for cloning. It can be hidden. */}
             <div style={{ position: 'absolute', left: '-9999px' }}>
                 <PrintableQRCode ref={printableRef} printer={printer} qrUrl={qrUrl} />
             </div>
 
             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-6 md:p-8 relative max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
-                 <div ref={cardRef} data-id="print-card" className="bg-white dark:bg-slate-900/50 p-4 font-sans rounded-lg">
+                 <div data-id="print-card" className="bg-white dark:bg-slate-900/50 p-4 font-sans rounded-lg">
                     <div className="flex justify-center mb-4">
                         <LogoNavbar className="h-10 w-auto" />
                     </div>
