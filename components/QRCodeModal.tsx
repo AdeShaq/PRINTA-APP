@@ -51,7 +51,6 @@ const PrintableQRCode = forwardRef<HTMLDivElement, { printer: Printer, qrCodeDat
                         <span style={{ fontFamily: 'monospace', fontSize: '1.125rem', fontWeight: 'bold', letterSpacing: '0.1em' }}>
                             {printer.printerCode}
                         </span>
-                        <img src={copyIconDataUrl} alt="copy" style={{ width: '20px', height: '20px' }} />
                     </div>
                 </div>
             )}
