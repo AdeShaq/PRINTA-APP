@@ -118,10 +118,9 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
 
         const clonedElement = sourceElement.cloneNode(true) as HTMLElement;
         clonedElement.style.position = 'absolute';
-        clonedElement.style.top = '0';
-        clonedElement.style.left = '0';
-        clonedElement.style.zIndex = '-1';
-        clonedElement.style.visibility = 'hidden';
+        clonedElement.style.top = '-9999px';
+        clonedElement.style.left = '0px';
+        clonedElement.style.zIndex = '100';
 
         document.body.appendChild(clonedElement);
 
