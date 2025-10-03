@@ -68,16 +68,34 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     (clonedCard as HTMLElement).style.backgroundColor = '#ffffff';
                 }
 
-                // Force all relevant text elements to be black for printing
+                // Force all general text elements to be black for printing
                 const elementsToColor = clonedDoc.querySelectorAll(
-                    'h2, [data-id="printer-code"], [data-id="bank-name"], [data-id="account-number"], [data-id="address"], [data-id="link-text"]'
+                    'h2, [data-id="bank-name"], [data-id="account-number"], [data-id="address"], [data-id="link-text"]'
                 );
                 elementsToColor.forEach(el => {
                     const htmlEl = el as HTMLElement;
-                    htmlEl.style.color = '#000000 !important'; // Use !important to override any other styles
+                    htmlEl.style.color = '#000000';
                     // Remove Tailwind dark mode classes to be safe
                     htmlEl.classList.remove('dark:text-white', 'dark:text-slate-200', 'dark:text-blue-300', 'dark:text-slate-400');
                 });
+
+                // **This is the critical fix for the printer code visibility**
+                const printerCodeEl = clonedDoc.querySelector('[data-id="printer-code"]') as HTMLElement;
+                if (printerCodeEl && printer.printerCode) {
+                    // 1. Force the text content to be the code itself. This bypasses any
+                    //    rendering issues where the content might be empty in the clone.
+                    printerCodeEl.innerText = printer.printerCode;
+
+                    // 2. Force the color to be black, overriding any other styles.
+                    printerCodeEl.style.color = '#000000';
+
+                    // 3. Ensure the container it sits in also has a white background, removing dark mode styles.
+                    const codeContainer = printerCodeEl.parentElement;
+                    if (codeContainer) {
+                        codeContainer.style.backgroundColor = '#ffffff';
+                        codeContainer.classList.remove('dark:bg-slate-700');
+                    }
+                }
             }
         });
         return canvas;
