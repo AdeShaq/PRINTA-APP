@@ -39,122 +39,124 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
         }
     }, [qrUrl]);
 
-    const handleDownload = () => {
-        if (cardRef.current) {
-            html2canvas(cardRef.current, {
-                backgroundColor: '#ffffff',
-                scale: 2,
-                onclone: (clonedDoc) => {
-                    clonedDoc.documentElement.classList.remove('dark');
-                }
-            }).then(canvas => {
-                canvas.toBlob(function(blob) {
-                    if (blob) {
-                        const link = document.createElement('a');
-                        link.download = `printa-qr-${printer.fullName.toLowerCase().replace(/\s/g, '-')}.png`;
-                        link.href = URL.createObjectURL(blob);
-                        link.click();
-                        URL.revokeObjectURL(link.href);
-                    }
-                }, 'image/png');
-            });
-        }
-    };
-
-    const handlePrint = () => {
+    /**
+     * Generates a canvas element from the QR card component.
+     * This function is used by both the print and download handlers to ensure consistent output.
+     */
+    const getPrintableCanvas = async (): Promise<HTMLCanvasElement | null> => {
         const cardElement = cardRef.current;
-        if (!cardElement) return;
+        if (!cardElement) return null;
 
-        // Temporarily hide the "Or share your unique code:" text
-        const textToHide = cardElement.querySelector('[data-id="no-print-text"]');
-        if (textToHide) {
-            (textToHide as HTMLElement).style.visibility = 'hidden';
-        }
-
-        html2canvas(cardElement, {
-            backgroundColor: '#ffffff', // Ensure background is white for printing
-            scale: 3, // Increase scale for better print quality
+        // Use html2canvas to capture the card element
+        const canvas = await html2canvas(cardElement, {
+            backgroundColor: '#ffffff', // Force a white background
+            scale: 3, // Increase resolution for better quality
             useCORS: true,
             onclone: (clonedDoc) => {
-                // This code runs on a clone of the DOM, so we can modify it without affecting the UI
+                // This function is called on a clone of the document before rendering.
+                // We can safely modify the cloned DOM here without affecting the live component.
+
+                // Find and hide the "Or share your unique code:" text
+                const textToHide = clonedDoc.querySelector('[data-id="no-print-text"]');
+                if (textToHide) {
+                    (textToHide as HTMLElement).style.display = 'none';
+                }
+
+                // Ensure the main card has a solid white background
                 const clonedCard = clonedDoc.querySelector('[data-id="print-card"]');
                 if (clonedCard) {
-                    clonedCard.classList.remove('dark:bg-slate-900/50');
                     (clonedCard as HTMLElement).style.backgroundColor = '#ffffff';
                 }
-                // Force all relevant text to be black
-                const elementsToColor = clonedDoc.querySelectorAll('h2, [data-id="printer-code"], [data-id="bank-name"], [data-id="account-number"], [data-id="address"], [data-id="link-text"]');
+
+                // Force all relevant text elements to be black for printing
+                const elementsToColor = clonedDoc.querySelectorAll(
+                    'h2, [data-id="printer-code"], [data-id="bank-name"], [data-id="account-number"], [data-id="address"], [data-id="link-text"]'
+                );
                 elementsToColor.forEach(el => {
                     const htmlEl = el as HTMLElement;
-                    htmlEl.style.color = '#000000';
-                    // Remove dark-mode specific classes
+                    htmlEl.style.color = '#000000 !important'; // Use !important to override any other styles
+                    // Remove Tailwind dark mode classes to be safe
                     htmlEl.classList.remove('dark:text-white', 'dark:text-slate-200', 'dark:text-blue-300', 'dark:text-slate-400');
                 });
             }
-        }).then(canvas => {
-            const imgData = canvas.toDataURL('image/png');
-
-            // Create a hidden iframe for printing to avoid opening a new tab
-            const iframe = document.createElement('iframe');
-            iframe.style.position = 'fixed';
-            iframe.style.width = '0';
-            iframe.style.height = '0';
-            iframe.style.border = '0';
-            document.body.appendChild(iframe);
-
-            const doc = iframe.contentWindow?.document;
-            if (doc) {
-                doc.open();
-                doc.write(`
-                    <html>
-                        <head>
-                            <title>Print QR Code</title>
-                            <style>
-                                @media print {
-                                    @page {
-                                        size: auto; /* Let the browser determine the paper size */
-                                        margin: 0; /* No margins from the printer */
-                                    }
-                                    body {
-                                        margin: 1cm; /* Add our own margins for centering */
-                                        display: flex;
-                                        align-items: flex-start;
-                                        justify-content: center;
-                                    }
-                                    img {
-                                        max-width: 100%;
-                                        max-height: 95vh;
-                                        object-fit: contain;
-                                    }
-                                }
-                            </style>
-                        </head>
-                        <body>
-                            <img src="${imgData}" />
-                        </body>
-                    </html>
-                `);
-
-                const img = doc.querySelector('img');
-                if(img) {
-                    // Wait for the image to load inside the iframe before triggering the print
-                    img.onload = () => {
-                        iframe.contentWindow?.focus(); // Focus is required for print() to work in some browsers
-                        iframe.contentWindow?.print();
-                        // Clean up the iframe after a short delay
-                        setTimeout(() => {
-                           document.body.removeChild(iframe);
-                        }, 500);
-                    };
-                }
-                doc.close();
-            }
-        }).finally(() => {
-            // Make the text visible again, regardless of whether printing succeeded or failed
-            if (textToHide) {
-                (textToHide as HTMLElement).style.visibility = 'visible';
-            }
         });
+        return canvas;
+    };
+
+    const handleDownload = async () => {
+        const canvas = await getPrintableCanvas();
+        if (!canvas) return;
+
+        canvas.toBlob((blob) => {
+            if (blob) {
+                const link = document.createElement('a');
+                link.download = `printa-qr-${printer.fullName.toLowerCase().replace(/\s/g, '-')}.png`;
+                link.href = URL.createObjectURL(blob);
+                link.click();
+                URL.revokeObjectURL(link.href);
+            }
+        }, 'image/png');
+    };
+
+    const handlePrint = async () => {
+        const canvas = await getPrintableCanvas();
+        if (!canvas) return;
+
+        const imgData = canvas.toDataURL('image/png');
+
+        // Create a hidden iframe to print from, avoiding a new tab
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+
+        const doc = iframe.contentWindow?.document;
+        if (doc) {
+            doc.open();
+            doc.write(`
+                <html>
+                    <head>
+                        <title>Print QR Code</title>
+                        <style>
+                            @media print {
+                                @page {
+                                    size: auto;
+                                    margin: 0;
+                                }
+                                body {
+                                    margin: 1cm;
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                }
+                                img {
+                                    max-width: 100%;
+                                    max-height: 95vh;
+                                    object-fit: contain;
+                                }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <img src="${imgData}" />
+                    </body>
+                </html>
+            `);
+
+            const img = doc.querySelector('img');
+            if (img) {
+                img.onload = () => {
+                    iframe.contentWindow?.focus();
+                    iframe.contentWindow?.print();
+                    setTimeout(() => {
+                       document.body.removeChild(iframe);
+                    }, 500); // Delay removal to ensure printing is initiated
+                };
+            }
+            doc.close();
+        }
     };
 
     return (
