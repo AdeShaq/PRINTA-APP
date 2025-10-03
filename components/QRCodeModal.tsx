@@ -5,24 +5,14 @@ import { PrintIcon, DownloadIcon } from './icons';
 import { LogoNavbar } from './Logo';
 import type { Printer } from '../types';
 
-// Base64 encoded SVG for the copy icon. This is more reliable for html2canvas than using an SVG element directly.
+// Base64 encoded SVG for the copy icon. This is more reliable for html2canvas.
 const copyIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#6B7280" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>`;
 const copyIconDataUrl = `data:image/svg+xml;base64,${typeof window !== 'undefined' ? window.btoa(copyIconSvg) : ''}`;
 
 
 // A simplified, printable version of the QR Code modal.
-// It uses basic inline styles to ensure reliable rendering by html2canvas.
-const PrintableQRCode = forwardRef<HTMLDivElement, { printer: Printer, qrUrl: string }>(({ printer, qrUrl }, ref) => {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-
-    useEffect(() => {
-        if (canvasRef.current) {
-            QRCode.toCanvas(canvasRef.current, qrUrl, { width: 256, margin: 2, color: { dark: '#0a2540', light: '#ffffff' } }, (error) => {
-                if (error) console.error(error);
-            });
-        }
-    }, [qrUrl]);
-
+// It accepts a pre-rendered QR code image data URL to ensure stability with html2canvas.
+const PrintableQRCode = forwardRef<HTMLDivElement, { printer: Printer, qrCodeDataUrl: string | null }>(({ printer, qrCodeDataUrl }, ref) => {
     return (
         <div
             ref={ref}
@@ -39,7 +29,11 @@ const PrintableQRCode = forwardRef<HTMLDivElement, { printer: Printer, qrUrl: st
             </div>
             <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center', marginBottom: '16px' }}>{printer.fullName}</h2>
             <div style={{ display: 'flex', justifyContent: 'center', padding: '16px', backgroundColor: '#ffffff', borderRadius: '0.375rem' }}>
-                <canvas ref={canvasRef} />
+                {qrCodeDataUrl ? (
+                    <img src={qrCodeDataUrl} alt="QR Code" style={{ width: '256px', height: '256px' }} />
+                ) : (
+                    <div style={{ width: '256px', height: '256px', backgroundColor: '#f0f0f0' }}></div>
+                )}
             </div>
             {printer.printerCode && (
                 <div style={{ textAlign: 'center', margin: '16px 0' }}>
@@ -87,6 +81,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const printableRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
+    const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
 
     const handleCopyCode = () => {
         if (!printer.printerCode || copied) return;
@@ -104,11 +99,17 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     const qrUrl = `${window.location.origin}/p/${printer.uid}?${queryParams.toString()}`;
 
     useEffect(() => {
+        // Generate QR for the visible canvas
         if (canvasRef.current) {
             QRCode.toCanvas(canvasRef.current, qrUrl, { width: 256, margin: 2, color: { dark: '#0a2540', light: '#ffffff' } }, (error) => {
                 if (error) console.error(error);
             });
         }
+        // Generate QR as a data URL for the printable version
+        QRCode.toDataURL(qrUrl, { width: 256, margin: 2, color: { dark: '#0a2540', light: '#ffffff' } }, (err, url) => {
+            if (err) console.error(err);
+            setQrCodeDataUrl(url);
+        });
     }, [qrUrl]);
 
     const getPrintableCanvas = async (): Promise<HTMLCanvasElement | null> => {
@@ -201,7 +202,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
     return (
         <div className="fixed inset-0 bg-black bg-opacity-60 dark:bg-opacity-80 flex justify-center items-center z-50 p-4" onClick={onClose}>
             <div style={{ position: 'absolute', left: '-9999px' }}>
-                <PrintableQRCode ref={printableRef} printer={printer} qrUrl={qrUrl} />
+                <PrintableQRCode ref={printableRef} printer={printer} qrCodeDataUrl={qrCodeDataUrl} />
             </div>
 
             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-6 md:p-8 relative max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
@@ -253,10 +254,12 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                 </div>
 
                 <div className="mt-6 flex flex-col sm:flex-row gap-3 no-print">
-                    <button onClick={handlePrint} className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-blue-700 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600">
+                    <button onClick={handlePrint} className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-blue-700 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 disabled:opacity-50"
+                        disabled={!qrCodeDataUrl}>
                         <PrintIcon className="w-5 h-5"/> Print
                     </button>
-                    <button onClick={handleDownload} className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    <button onClick={handleDownload} className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                        disabled={!qrCodeDataUrl}>
                         <DownloadIcon className="w-5 h-5"/> Download
                     </button>
                 </div>
