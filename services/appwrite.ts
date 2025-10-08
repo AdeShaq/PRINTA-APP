@@ -149,6 +149,10 @@ export const listJobs = async (printerId: string): Promise<PrintJob[]> => {
         fileId: doc.fileId,
         printerId: doc.printerId,
         status: doc.status,
+        jobType: doc.jobType,
+        jobDescription: doc.jobDescription,
+        pickupTime: doc.pickupTime,
+        customerContact: doc.customerContact,
     }));
 };
 
@@ -171,25 +175,37 @@ export const createJobDocument = (
     printerId: string,
     customerName: string,
     file: File,
-    fileResponse: { $id: string }
+    fileResponse: { $id: string },
+    jobDetails: {
+        jobType: 'On-Site' | 'Remote';
+        jobDescription?: string;
+        pickupTime?: string;
+        customerContact?: string;
+    }
 ) => {
     const fileId = fileResponse.$id;
     const fileUrl = storage.getFileView(UPLOADS_BUCKET_ID, fileId).toString();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
+    const data = {
+        printerId,
+        customerName,
+        fileName: file.name,
+        fileId: fileId,
+        fileUrl: fileUrl,
+        status: 'pending' as const,
+        expiresAt: expiresAt,
+        jobType: jobDetails.jobType,
+        jobDescription: jobDetails.jobDescription,
+        pickupTime: jobDetails.pickupTime,
+        customerContact: jobDetails.customerContact,
+    };
+
     return databases.createDocument(
         APPWRITE_DATABASE_ID,
         JOBS_COLLECTION_ID,
         ID.unique(),
-        {
-            printerId,
-            customerName,
-            fileName: file.name,
-            fileId: fileId,
-            fileUrl: fileUrl,
-            status: 'pending',
-            expiresAt: expiresAt,
-        }
+        data
     );
 };
 

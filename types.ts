@@ -20,6 +20,10 @@ export interface PrintJob {
   expiresAt: string; // ISO string for when the job and file should be auto-deleted
   printerId: string;
   status: 'pending' | 'completed';
+  jobType: 'On-Site' | 'Remote';
+  jobDescription?: string;
+  pickupTime?: string;
+  customerContact?: string;
 }
 
 export interface User {

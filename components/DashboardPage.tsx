@@ -361,6 +361,9 @@ const DashboardPage: React.FC = () => {
                     <div className="flex-grow">
                         <div className="flex items-center gap-3 mb-1 flex-wrap">
                             <p className="font-semibold text-blue-800 dark:text-blue-300 break-all">{job.fileName}</p>
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${job.jobType === 'Remote' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300' : 'bg-gray-100 text-gray-800 dark:bg-slate-700 dark:text-slate-300'}`}>
+                                {job.jobType || 'On-Site'}
+                            </span>
                             {job.status === 'completed' ? (
                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
                                     Completed
@@ -380,6 +383,13 @@ const DashboardPage: React.FC = () => {
                               </p>
                           )}
                         </div>
+                        {job.jobType === 'Remote' && (
+                            <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2 text-sm">
+                                <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Description:</strong> {job.jobDescription || 'N/A'}</p>
+                                <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Pickup Time:</strong> {job.pickupTime ? new Date(job.pickupTime).toLocaleString() : 'N/A'}</p>
+                                <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Contact:</strong> {job.customerContact || 'N/A'}</p>
+                            </div>
+                        )}
                     </div>
                     <div ref={isFirst ? jobCardActionsRef : null} className="flex items-center space-x-1 sm:space-x-2 justify-end">
                         {job.status === 'pending' && (
