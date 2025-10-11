@@ -4,10 +4,13 @@ import { HistoryIcon, ArrowLeftIcon } from './icons';
 import { useNavigate } from 'react-router-dom';
 import PillNav from './PillNav';
 import Footer from './Footer';
+import { useLocation } from 'react-router-dom';
 
 const FileHistoryPage: React.FC = () => {
     const history = getFileHistory();
     const navigate = useNavigate();
+    const location = useLocation();
+    const { printerId } = location.state || {};
 
     const getFileIcon = (fileType: string) => {
         if (fileType.startsWith('image/')) return '🖼️';
@@ -63,7 +66,7 @@ const FileHistoryPage: React.FC = () => {
                     </div>
                 )}
             </main>
-            <PillNav showProfile={false} />
+            <PillNav printerId={printerId} />
             <Footer />
         </div>
     );

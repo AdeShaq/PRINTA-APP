@@ -503,7 +503,7 @@ const CustomerPage: React.FC = () => {
                 </div>
             </main>
 
-            <PillNav showProfile={true} />
+            <PillNav printerId={printerId} />
 
             <Footer />
 

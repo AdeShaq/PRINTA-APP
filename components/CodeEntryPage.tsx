@@ -76,7 +76,7 @@ const CodeEntryPage: React.FC = () => {
                     </form>
                 </div>
             </main>
-            <PillNav showProfile={false} />
+            <PillNav />
             <Footer />
         </div>
     );

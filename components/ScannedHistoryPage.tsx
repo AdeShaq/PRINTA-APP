@@ -4,10 +4,13 @@ import { HistoryIcon, ArrowLeftIcon, ArrowRightIcon } from './icons';
 import { Link, useNavigate } from 'react-router-dom';
 import PillNav from './PillNav';
 import Footer from './Footer';
+import { useLocation } from 'react-router-dom';
 
 const ScannedHistoryPage: React.FC = () => {
     const history = getScannedPrinters();
     const navigate = useNavigate();
+    const location = useLocation();
+    const { printerId } = location.state || {};
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col">
@@ -52,7 +55,7 @@ const ScannedHistoryPage: React.FC = () => {
                     </div>
                 )}
             </main>
-            <PillNav showProfile={false} />
+            <PillNav printerId={printerId} />
             <Footer />
         </div>
     );
