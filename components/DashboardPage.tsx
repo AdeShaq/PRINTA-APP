@@ -10,9 +10,10 @@ import {
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, SaveIcon } from './icons';
+import toast from 'react-hot-toast';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
-import Tour from './Tour';
+import TourGuide from './TourGuide';
 
 const DashboardPage: React.FC = () => {
     const { user } = useAuth();
@@ -178,10 +179,11 @@ const DashboardPage: React.FC = () => {
         
         try {
             await updateJobStatus(jobId, 'completed');
+            toast.success("Job marked as complete.");
         } catch (error) {
             console.error("Failed to mark job as complete:", error);
             setJobs(originalJobs);
-            alert('Could not update job status. Please try again.');
+            toast.error('Could not update job status. Please try again.');
         }
     };
 
@@ -201,10 +203,11 @@ const DashboardPage: React.FC = () => {
 
         try {
           await updateMultipleJobsStatuses(idsToUpdate, 'completed');
+          toast.success(`${idsToUpdate.length} job(s) marked as complete.`);
         } catch (error) {
           console.error("Failed to bulk mark as complete:", error);
           setJobs(originalJobs);
-          alert('Could not update job statuses. Please try again.');
+          toast.error('Could not update job statuses. Please try again.');
         }
     };
 
@@ -215,10 +218,11 @@ const DashboardPage: React.FC = () => {
 
         try {
             await updateJobSavedStatus(jobId, saved);
+            toast.success(saved ? "Job saved." : "Job unsaved.");
         } catch (error) {
             console.error("Failed to save job:", error);
             setJobs(originalJobs);
-            alert('Could not update job save status. Please try again.');
+            toast.error('Could not update job save status. Please try again.');
         }
     };
 
@@ -234,10 +238,11 @@ const DashboardPage: React.FC = () => {
 
             try {
               await deleteMultipleJobs(jobsToDelete);
+              toast.success(`${count} job(s) deleted.`);
             } catch (error) {
               console.error("Failed to delete jobs:", error);
               setJobs(originalJobs);
-              alert('Could not delete jobs. Please try again.');
+              toast.error('Could not delete jobs. Please try again.');
             }
         }
     };
@@ -249,65 +254,75 @@ const DashboardPage: React.FC = () => {
             setSelectedJobs(prev => prev.filter(id => id !== job.id));
             try {
               await deleteJob(job);
+              toast.success("Job deleted.");
             } catch (error) {
               console.error("Failed to delete job:", error);
               setJobs(originalJobs);
-              alert('Could not delete job. Please try again.');
+              toast.error('Could not delete job. Please try again.');
             }
         }
     };
     
-    const handleDownload = (fileUrl: string, fileName: string) => {
-        const link = document.createElement('a');
-        link.href = fileUrl;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    }
-    
-    const handlePrintFile = (fileUrl: string, fileName: string) => {
-        const iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        document.body.appendChild(iframe);
-
-        const isImage = /\.(jpg|jpeg|png|gif)$/i.test(fileName);
-
-        iframe.onload = () => {
-            setTimeout(() => { // A small timeout can help ensure the content is fully rendered before printing
-                iframe.contentWindow?.focus();
-                iframe.contentWindow?.print();
-                document.body.removeChild(iframe);
-            }, 100);
-        };
-
-        if (isImage) {
-            const doc = iframe.contentWindow?.document;
-            if (doc) {
-                doc.open();
-                doc.write(`
-                    <html>
-                        <head>
-                            <title>Print ${fileName}</title>
-                            <style>
-                                @media print {
-                                    @page { size: auto; margin: 0; }
-                                    body { margin: 0; }
-                                    img { max-width: 100%; max-height: 100vh; display: block; margin: auto; }
-                                }
-                            </style>
-                        </head>
-                        <body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0;">
-                            <img src="${fileUrl}" />
-                        </body>
-                    </html>
-                `);
-                doc.close();
+    const handleDownload = async (fileUrl: string, fileName: string) => {
+        try {
+            const response = await fetch(fileUrl);
+            if (!response.ok) {
+                throw new Error(`Network response was not ok: ${response.statusText}`);
             }
-        } else {
-            iframe.src = fileUrl;
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Download failed:", error);
+            toast.error('Could not download the file.');
         }
-    }
+    };
+
+    const handlePrintFile = (fileUrl: string, fileName: string) => {
+        const isPrintable = /\.(pdf|jpg|jpeg|png|gif|webp)$/i.test(fileName);
+
+        if (isPrintable) {
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+
+            iframe.onload = () => {
+                setTimeout(() => {
+                    try {
+                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.print();
+                    } catch (e) {
+                        console.error("Printing failed:", e);
+                        toast.error("Printing failed. Please try downloading instead.");
+                    } finally {
+                        setTimeout(() => {
+                            if (document.body.contains(iframe)) {
+                                document.body.removeChild(iframe);
+                            }
+                        }, 1000);
+                    }
+                }, 500);
+            };
+
+            iframe.onerror = () => {
+                toast.error("Failed to load file for printing.");
+                if (document.body.contains(iframe)) {
+                    document.body.removeChild(iframe);
+                }
+            };
+
+            iframe.src = fileUrl;
+        } else {
+            handleDownload(fileUrl, fileName);
+            toast.success("Please open the downloaded file to print.");
+        }
+    };
     
     const handleShare = async (job: PrintJob) => {
         if (navigator.share) {
@@ -383,7 +398,7 @@ const DashboardPage: React.FC = () => {
                           )}
                         </div>
                     </div>
-                    <div ref={isFirst ? jobCardActionsRef : null} className="flex items-center space-x-1 sm:space-x-2 justify-end">
+                    <div ref={isFirst ? jobCardActionsRef : null} className="flex items-center flex-wrap gap-x-1 sm:gap-x-2 gap-y-2 justify-end">
                         {job.status === 'pending' && (
                              <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 hover:bg-green-100 hover:text-green-700 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
                                 <CheckIcon className="w-5 h-5" />
@@ -414,7 +429,7 @@ const DashboardPage: React.FC = () => {
         ];
         return (
             <div className="border-b border-gray-200">
-                <nav className="-mb-px flex space-x-6" aria-label="Tabs">
+                <nav className="-mb-px flex space-x-6 overflow-x-auto" aria-label="Tabs">
                     {filters.map(filter => (
                         <button
                             key={filter.id}
@@ -508,7 +523,7 @@ const DashboardPage: React.FC = () => {
                         </div>
                     </div>
                     {selectedJobs.length > 0 && (
-                        <div className="flex items-center gap-2">
+                        <div ref={bulkActionsRef} className="flex w-full sm:w-auto items-center justify-center sm:justify-end flex-wrap gap-2">
                             <button
                                 onClick={handleBulkMarkAsComplete}
                                 disabled={!selectedJobs.some(id => { const job = jobs.find(j => j.id === id); return job && job.status === 'pending'; })}
@@ -601,18 +616,18 @@ const DashboardPage: React.FC = () => {
     return (
         <div className="min-h-screen bg-slate-100 flex flex-col">
             <Header />
-            <main className="flex-grow max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+            <main className="flex-grow max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 w-full">
                 <div ref={welcomeRef} className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
                     <div>
                         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
                         <p className="text-gray-600 mt-1">Manage all your customer tasks here.</p>
                     </div>
-                    <div className="flex-shrink-0 flex items-center gap-2">
+                    <div className="flex-shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <button
                             ref={editProfileButtonRef}
                             onClick={() => setIsProfileModalOpen(true)}
                             disabled={!printer}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                            className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                         >
                             <EditIcon className="w-5 h-5" />
                             Edit Profile
@@ -621,7 +636,7 @@ const DashboardPage: React.FC = () => {
                             ref={qrCodeButtonRef}
                             onClick={() => setIsQrModalOpen(true)}
                             disabled={!printer}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                            className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                         >
                             <QrCodeIcon className="w-5 h-5" />
                             My QR Code
@@ -668,7 +683,7 @@ const DashboardPage: React.FC = () => {
             </main>
             {isQrModalOpen && printer && <QRCodeModal printer={printer} onClose={() => setIsQrModalOpen(false)} />}
             {isProfileModalOpen && printer && <ProfileModal printer={printer} onClose={() => setIsProfileModalOpen(false)} onProfileUpdate={setPrinter} />}
-            <Tour
+            <TourGuide
                 isOpen={isTourOpen}
                 onClose={() => {
                     setIsTourOpen(false);
