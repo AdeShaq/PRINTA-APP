@@ -54,6 +54,28 @@ const DashboardPage: React.FC = () => {
         setLoading(true);
     };
 
+    const cleanupExpiredJobs = async (jobs: PrintJob[]) => {
+        const now = new Date();
+        const expiredJobs = jobs.filter(job => {
+            if (!job.expiresAt) return false;
+            const expiryDate = new Date(job.expiresAt);
+            return now > expiryDate;
+        });
+
+        if (expiredJobs.length > 0) {
+            try {
+                await deleteMultipleJobs(expiredJobs);
+                setJobs(currentJobs => currentJobs.filter(j => !expiredJobs.some(ej => ej.id === j.id)));
+                toast.success(`${expiredJobs.length} expired job(s) have been removed.`, {
+                    icon: '🗑️'
+                });
+            } catch (error) {
+                console.error("Failed to delete expired jobs:", error);
+                toast.error("Could not automatically clean up expired jobs.");
+            }
+        }
+    };
+
     const handlePageInteraction = () => {
         if (soundReady) return;
         try {
@@ -115,6 +137,7 @@ const DashboardPage: React.FC = () => {
 
                 const initialJobs = await listJobs(user.uid);
                 setJobs(initialJobs);
+                cleanupExpiredJobs(initialJobs);
 
                 unsubscribe = client.subscribe(getJobsCollectionId(), response => {
                     const payload = response.payload as any;
@@ -127,7 +150,8 @@ const DashboardPage: React.FC = () => {
                     if (response.events.some(e => e.includes('.create'))) {
                         setJobs(currentJobs => [eventDoc, ...currentJobs]);
                         playNotificationSound();
-                        toast.success(`New job from ${eventDoc.customerName}: "${eventDoc.fileName}"`, {
+                        const toastMessage = `New ${eventDoc.jobType === 'Remote' ? 'remote ' : ''}job from ${eventDoc.customerName}: "${eventDoc.fileName}"`;
+                        toast.success(toastMessage, {
                             duration: 8000,
                             icon: '🔔',
                         });
@@ -287,28 +311,28 @@ const DashboardPage: React.FC = () => {
         const isImage = /\.(jpg|jpeg|png|gif)$/i.test(fileName);
 
         if (isImage) {
-            const iframe = document.createElement('iframe');
-            iframe.style.display = 'none';
-            document.body.appendChild(iframe);
-
-            iframe.onload = () => {
-                setTimeout(() => {
-                    try {
-                        iframe.contentWindow?.focus();
-                        iframe.contentWindow?.print();
-                    } catch (e) {
-                        toast.error('Could not open print dialog.');
-                    } finally {
-                        document.body.removeChild(iframe);
-                    }
-                }, 100);
-            };
-
-            const doc = iframe.contentWindow?.document;
-            if (doc) {
-                doc.open();
-                doc.write(`<html><head><title>Print ${fileName}</title></head><body style="text-align: center;"><img src="${fileUrl}" style="max-width: 100%;" /></body></html>`);
-                doc.close();
+            const printWindow = window.open('', '_blank');
+            if (printWindow) {
+                printWindow.document.write(`
+                    <html>
+                        <head>
+                            <title>Print ${fileName}</title>
+                            <style>
+                                @media print {
+                                    @page { size: auto; margin: 0mm; }
+                                    body { margin: 0; padding: 0; }
+                                    img { width: 100%; height: 100%; object-fit: contain; }
+                                }
+                            </style>
+                        </head>
+                        <body>
+                            <img src="${fileUrl}" onload="window.print(); setTimeout(() => window.close(), 100);" />
+                        </body>
+                    </html>
+                `);
+                printWindow.document.close();
+            } else {
+                toast.error("Could not open print window. Please check your browser's pop-up settings.");
             }
         } else {
             // For non-image files like PDFs, downloading is a more reliable action.

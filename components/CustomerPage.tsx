@@ -4,11 +4,12 @@ import toast from 'react-hot-toast';
 import { getPrinter, uploadFileToStorage, createJobDocument } from '../services/appwrite';
 import { addScannedPrinter, addFileToHistory } from '../services/history';
 import type { Printer } from '../types';
-import { CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon } from './icons';
+import { ArrowLeftIcon, CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon, PhoneIcon } from './icons';
 import { findBank } from '../services/bankInfo';
 import Footer from './Footer';
 import FileHistory from './FileHistory';
 import ScannedHistory from './ScannedHistory';
+import ThemeToggleButton from './ThemeToggleButton';
 
 interface UploadableFile {
   id: string;
@@ -32,6 +33,9 @@ const CustomerPage: React.FC = () => {
     const [uploadableFiles, setUploadableFiles] = useState<UploadableFile[]>([]);
     const [isUploading, setIsUploading] = useState(false);
     
+    const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+    const [selectedFile, setSelectedFile] = useState<UploadableFile | null>(null);
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isConfigError, setIsConfigError] = useState(false);
@@ -206,6 +210,11 @@ const CustomerPage: React.FC = () => {
             setUploadableFiles(newFiles);
             setTotalBytes(newFiles.reduce((acc, f) => acc + f.file.size, 0));
             setUploadedBytes(0);
+
+            if (newFiles.length > 0) {
+                setSelectedFile(newFiles[0]);
+                setIsPreviewModalOpen(true);
+            }
         }
         setError(null);
         setIsConfigError(false);
@@ -276,6 +285,44 @@ const CustomerPage: React.FC = () => {
         setIsUploading(false);
     };
     
+    const FilePreviewModal: React.FC<{
+        isOpen: boolean;
+        onClose: () => void;
+        onConfirm: () => void;
+        file: UploadableFile | null;
+    }> = ({ isOpen, onClose, onConfirm, file }) => {
+        if (!isOpen || !file) return null;
+
+        const isImage = file.file.type.startsWith('image/');
+        const fileUrl = URL.createObjectURL(file.file);
+
+        return (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-md p-6">
+                    <h3 className="text-lg font-medium text-slate-900 dark:text-white">Confirm Upload</h3>
+                    <div className="mt-4">
+                        {isImage ? (
+                            <img src={fileUrl} alt="File preview" className="max-h-60 w-full object-contain rounded-md" />
+                        ) : (
+                            <div className="p-4 bg-slate-100 dark:bg-slate-700 rounded-md text-center">
+                                <FileTextIcon className="w-16 h-16 mx-auto text-slate-400" />
+                                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{file.file.name}</p>
+                            </div>
+                        )}
+                    </div>
+                    <div className="mt-6 flex justify-end gap-3">
+                        <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md">
+                            Cancel
+                        </button>
+                        <button onClick={onConfirm} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md">
+                            Confirm & Upload
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
     const FileStatusItem: React.FC<{ item: UploadableFile }> = ({ item }) => {
         return (
             <div className="p-3 bg-slate-50 rounded-md flex items-center gap-3">
@@ -313,9 +360,17 @@ const CustomerPage: React.FC = () => {
         switch (activeTab) {
             case 'profile':
                 return (
-                    <div className="w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)'}}>
+                    <div className="relative w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)'}}>
+                        <div className="absolute top-4 left-4">
+                            <button onClick={() => window.history.back()} className="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors" aria-label="Go back">
+                                <ArrowLeftIcon className="w-6 h-6" />
+                            </button>
+                        </div>
+                        <div className="absolute top-4 right-4">
+                            <ThemeToggleButton />
+                        </div>
                         <div className="p-6 sm:p-8 shrink-0">
-                            <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800 dark:text-white">{printer.fullName}</h1>
+                            <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800 dark:text-white pt-8">{printer.fullName}</h1>
                             <p className="text-center text-slate-500 dark:text-slate-400 mt-1">Send your files for printing.</p>
 
                             <div className="mt-6 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-700 rounded-lg p-4">
@@ -400,7 +455,7 @@ const CustomerPage: React.FC = () => {
                                         {jobType === 'Remote' && (
                                             <div className="space-y-4 mt-4">
                                                 <div>
-                                                    <label htmlFor="job-description" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Job Description</label>
+                                                    <label htmlFor="job-description" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Task</label>
                                                     <textarea id="job-description" value={jobDescription} onChange={(e) => setJobDescription(e.target.value)} rows={3} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm text-gray-900 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., Print in color, double-sided"></textarea>
                                                 </div>
                                                 <div>
@@ -440,9 +495,7 @@ const CustomerPage: React.FC = () => {
                                                     className="flex-shrink-0 flex items-center justify-center p-3 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                                                     aria-label="Call printer"
                                                 >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                                        <path fillRule="evenodd" d="M2 3.5A1.5 1.5 0 013.5 2h1.148a1.5 1.5 0 011.465 1.175l.716 3.578a1.5 1.5 0 01-1.052 1.767l-1.26.47A11.05 11.05 0 008.48 15.52l.47-1.26a1.5 1.5 0 011.767-1.052l3.578.716A1.5 1.5 0 0118 15.352V16.5a1.5 1.5 0 01-1.5 1.5h-1a14.5 14.5 0 01-14-14h-1A1.5 1.5 0 012 3.5z" clipRule="evenodd" />
-                                                    </svg>
+                                                    <PhoneIcon className="w-5 h-5" />
                                                 </a>
                                             )}
                                         </div>
@@ -463,28 +516,41 @@ const CustomerPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col">
-            <main className="flex-grow flex items-center justify-center p-4 pb-24">
+            <main className="flex-grow flex items-center justify-center p-4">
                 {renderContent()}
             </main>
 
-            <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 w-auto max-w-sm mx-auto">
-                <div className="flex items-center justify-center gap-2 bg-white/70 dark:bg-slate-800/70 backdrop-blur-lg rounded-full shadow-lg p-2">
-                    <button onClick={() => setActiveTab('profile')} className={`flex flex-col items-center justify-center text-xs px-4 py-2 rounded-full transition-colors ${activeTab === 'profile' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
-                        <UserIcon className="w-5 h-5 mb-1" />
-                        <span>Profile</span>
+            <nav className="w-auto max-w-sm mx-auto mb-4">
+                <div className="flex items-center justify-center gap-1 bg-white/70 dark:bg-slate-800/70 backdrop-blur-lg rounded-full shadow-lg p-1.5">
+                    <button onClick={() => setActiveTab('profile')} className={`flex flex-col items-center justify-center text-xs w-20 h-14 rounded-full transition-colors ${activeTab === 'profile' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
+                        <UserIcon className="w-5 h-5" />
+                        <span className="mt-1">Profile</span>
                     </button>
-                    <button onClick={() => setActiveTab('files')} className={`flex flex-col items-center justify-center text-xs px-4 py-2 rounded-full transition-colors ${activeTab === 'files' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
-                        <FileTextIcon className="w-5 h-5 mb-1" />
-                        <span>File History</span>
+                    <button onClick={() => setActiveTab('files')} className={`flex flex-col items-center justify-center text-xs w-20 h-14 rounded-full transition-colors ${activeTab === 'files' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
+                        <FileTextIcon className="w-5 h-5" />
+                        <span className="mt-1">History</span>
                     </button>
-                    <button onClick={() => setActiveTab('history')} className={`flex flex-col items-center justify-center text-xs px-4 py-2 rounded-full transition-colors ${activeTab === 'history' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
-                        <HistoryIcon className="w-5 h-5 mb-1" />
-                        <span>Scanned</span>
+                    <button onClick={() => setActiveTab('history')} className={`flex flex-col items-center justify-center text-xs w-20 h-14 rounded-full transition-colors ${activeTab === 'history' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
+                        <HistoryIcon className="w-5 h-5" />
+                        <span className="mt-1">Scanned</span>
                     </button>
                 </div>
             </nav>
 
             <Footer />
+
+            <FilePreviewModal
+                isOpen={isPreviewModalOpen}
+                onClose={() => {
+                    setIsPreviewModalOpen(false);
+                    setUploadableFiles([]);
+                }}
+                onConfirm={() => {
+                    setIsPreviewModalOpen(false);
+                    handleBatchUpload();
+                }}
+                file={selectedFile}
+            />
         </div>
     );
 };

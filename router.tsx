@@ -5,6 +5,7 @@ import DashboardPage from './components/DashboardPage';
 import CustomerPage from './components/CustomerPage';
 import CodeEntryPage from './components/CodeEntryPage';
 import { useAuth } from './hooks/useAuth';
+import { ThemeProvider } from './hooks/useTheme';
 import { LogoFull } from './components/Logo';
 import { SpinnerIcon } from './components/icons';
 
@@ -48,7 +49,7 @@ export const AppRouter = () => {
         </Route>
         {/* Publicly accessible pages */}
         <Route path="/code" element={<CodeEntryPage />} />
-        <Route path="/p/:printerId" element={<CustomerPage />} />
+        <Route path="/p/:printerId" element={<ThemeProvider><CustomerPage /></ThemeProvider>} />
 
         {/* Handle root and any other unmatched routes */}
         <Route path="*" element={<RootRedirect />} />

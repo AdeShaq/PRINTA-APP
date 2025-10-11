@@ -1,8 +1,28 @@
 import type { Printer } from '../types';
 
+// --- Customer ID Management ---
+
+const CUSTOMER_ID_KEY = 'printa_customer_id';
+
+const getCustomerId = (): string => {
+    const cookies = document.cookie.split(';').map(c => c.trim());
+    const existingCookie = cookies.find(c => c.startsWith(`${CUSTOMER_ID_KEY}=`));
+
+    if (existingCookie) {
+        return existingCookie.split('=')[1];
+    }
+
+    const newId = `customer_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
+    const expiryDate = new Date();
+    expiryDate.setFullYear(expiryDate.getFullYear() + 1); // Set cookie to expire in 1 year
+    document.cookie = `${CUSTOMER_ID_KEY}=${newId};expires=${expiryDate.toUTCString()};path=/;SameSite=Lax`;
+
+    return newId;
+};
+
 // --- Scanned Printers History ---
 
-const SCANNED_PRINTERS_KEY = 'printa_scanned_printers';
+const getScannedPrintersKey = () => `printa_scanned_printers_${getCustomerId()}`;
 
 export interface ScannedPrinterEntry {
   id: string;
@@ -12,7 +32,7 @@ export interface ScannedPrinterEntry {
 
 export const getScannedPrinters = (): ScannedPrinterEntry[] => {
   try {
-    const stored = localStorage.getItem(SCANNED_PRINTERS_KEY);
+    const stored = localStorage.getItem(getScannedPrintersKey());
     return stored ? JSON.parse(stored) : [];
   } catch (error) {
     console.error('Error reading scanned printers from localStorage:', error);
@@ -36,7 +56,7 @@ export const addScannedPrinter = (printer: Printer) => {
   const updatedHistory = [newEntry, ...filteredHistory];
 
   try {
-    localStorage.setItem(SCANNED_PRINTERS_KEY, JSON.stringify(updatedHistory));
+    localStorage.setItem(getScannedPrintersKey(), JSON.stringify(updatedHistory));
   } catch (error) {
     console.error('Error saving scanned printer to localStorage:', error);
   }
@@ -45,7 +65,7 @@ export const addScannedPrinter = (printer: Printer) => {
 
 // --- File History ---
 
-const FILE_HISTORY_KEY = 'printa_file_history';
+const getFileHistoryKey = () => `printa_file_history_${getCustomerId()}`;
 
 export interface FileHistoryEntry {
   fileName: string;
@@ -56,7 +76,7 @@ export interface FileHistoryEntry {
 
 export const getFileHistory = (): FileHistoryEntry[] => {
   try {
-    const stored = localStorage.getItem(FILE_HISTORY_KEY);
+    const stored = localStorage.getItem(getFileHistoryKey());
     return stored ? JSON.parse(stored) : [];
   } catch (error) {
     console.error('Error reading file history from localStorage:', error);
@@ -79,7 +99,7 @@ export const addFileToHistory = (file: File, printerName: string) => {
   const updatedHistory = [newEntry, ...history];
 
   try {
-    localStorage.setItem(FILE_HISTORY_KEY, JSON.stringify(updatedHistory));
+    localStorage.setItem(getFileHistoryKey(), JSON.stringify(updatedHistory));
   } catch (error) {
     console.error('Error saving file to localStorage:', error);
   }
