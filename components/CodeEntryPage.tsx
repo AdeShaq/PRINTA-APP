@@ -24,7 +24,8 @@ const CodeEntryPage: React.FC = () => {
         setLoading(true);
 
         try {
-            const printer = await getPrinterByCode(code.toUpperCase());
+            const fullCode = `PRNTA-${code.trim().toUpperCase()}`;
+            const printer = await getPrinterByCode(fullCode);
             if (printer) {
                 navigate(`/p/${printer.uid}`);
             } else {
@@ -59,8 +60,9 @@ const CodeEntryPage: React.FC = () => {
                                 type="text"
                                 value={code}
                                 onChange={e => setCode(e.target.value.toUpperCase())}
-                                placeholder="PRNTA-XXXXXX"
+                                placeholder="XXXXXX"
                                 required
+                                maxLength={6}
                                 className="block w-full pl-4 pr-16 py-4 bg-white dark:bg-slate-800/50 border-2 border-slate-300 dark:border-slate-700 rounded-full shadow-sm text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent sm:text-lg text-center tracking-widest font-mono"
                             />
                             <button
