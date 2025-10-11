@@ -1,5 +1,5 @@
 import React, { useState, useEffect, ChangeEvent, useMemo } from 'react';
-import { useParams, useLocation } from 'react-router-dom';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getPrinter, uploadFileToStorage, createJobDocument } from '../services/appwrite';
 import { addScannedPrinter, addFileToHistory } from '../services/history';
@@ -21,6 +21,7 @@ interface UploadableFile {
 const CustomerPage: React.FC = () => {
     const { printerId } = useParams<{ printerId: string }>();
     const location = useLocation();
+    const navigate = useNavigate();
     const [printer, setPrinter] = useState<Printer | null>(null);
     const [customerName, setCustomerName] = useState('');
     const [jobType, setJobType] = useState<'On-Site' | 'Remote'>('On-Site');
@@ -359,7 +360,7 @@ const CustomerPage: React.FC = () => {
             <main className="flex-grow flex items-center justify-center p-4">
                 <div className="relative w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)'}}>
                     <div className="absolute top-4 left-4">
-                        <button onClick={() => window.history.back()} className="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors" aria-label="Go back">
+                        <button onClick={() => navigate('/code')} className="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors" aria-label="Go back">
                             <ArrowLeftIcon className="w-6 h-6" />
                         </button>
                     </div>
