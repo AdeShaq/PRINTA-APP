@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogoFull } from './Logo';
 import Footer from './Footer';
+import PillNav from './PillNav';
 import { getPrinterByCode } from '../services/appwrite';
 
 const CodeEntryPage: React.FC = () => {
@@ -74,6 +75,7 @@ const CodeEntryPage: React.FC = () => {
                     </form>
                 </div>
             </main>
+            <PillNav showProfile={false} />
             <Footer />
         </div>
     );

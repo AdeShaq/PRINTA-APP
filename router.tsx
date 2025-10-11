@@ -4,6 +4,8 @@ import AuthPage from './components/AuthPage';
 import DashboardPage from './components/DashboardPage';
 import CustomerPage from './components/CustomerPage';
 import CodeEntryPage from './components/CodeEntryPage';
+import FileHistory from './components/FileHistory';
+import ScannedHistory from './components/ScannedHistory';
 import { useAuth } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
 import { LogoFull } from './components/Logo';
@@ -50,6 +52,8 @@ export const AppRouter = () => {
         {/* Publicly accessible pages */}
         <Route path="/code" element={<CodeEntryPage />} />
         <Route path="/p/:printerId" element={<ThemeProvider><CustomerPage /></ThemeProvider>} />
+        <Route path="/history/files" element={<ThemeProvider><FileHistory /></ThemeProvider>} />
+        <Route path="/history/scanned" element={<ThemeProvider><ScannedHistory /></ThemeProvider>} />
 
         {/* Handle root and any other unmatched routes */}
         <Route path="*" element={<RootRedirect />} />
