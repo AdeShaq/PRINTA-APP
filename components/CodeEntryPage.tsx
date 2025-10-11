@@ -4,6 +4,7 @@ import { LogoFull } from './Logo';
 import Footer from './Footer';
 import PillNav from './PillNav';
 import { getPrinterByCode } from '../services/appwrite';
+import { ArrowRightIcon } from './icons';
 
 const CodeEntryPage: React.FC = () => {
     const [code, setCode] = useState('');
@@ -16,7 +17,7 @@ const CodeEntryPage: React.FC = () => {
         setError(null);
 
         if (!code.trim()) {
-            setError('Please enter a printer code.');
+            setError('A printer code is required.');
             return;
         }
 
@@ -25,13 +26,12 @@ const CodeEntryPage: React.FC = () => {
         try {
             const printer = await getPrinterByCode(code.toUpperCase());
             if (printer) {
-                // The URL for CustomerPage uses the printer's UID, not the document ID
                 navigate(`/p/${printer.uid}`);
             } else {
                 setError('Invalid code. Please check the code and try again.');
             }
         } catch (err) {
-            setError('An error occurred while looking up the code. Please try again later.');
+            setError('An error occurred. Please try again later.');
             console.error(err);
         } finally {
             setLoading(false);
@@ -39,39 +39,40 @@ const CodeEntryPage: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col">
             <main className="flex-grow flex flex-col justify-center items-center p-4">
-                <div className="w-full max-w-sm space-y-6 bg-white dark:bg-slate-800 p-8 rounded-lg shadow-lg text-center">
-                    <div className="inline-block">
-                        <LogoFull className="w-48" />
+                <div className="w-full max-w-md text-center">
+                    <div className="relative inline-block px-8 py-6 bg-white dark:bg-slate-800 rounded-full shadow-2xl mb-8">
+                        <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full opacity-10 dark:opacity-20"></div>
+                        <LogoFull className="w-40" />
                     </div>
-                    <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-200">Enter Printer Code</h2>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                        Please enter the unique code provided by your printer to begin.
+
+                    <h1 className="text-4xl font-bold text-slate-800 dark:text-white tracking-tight">Instant Printing, Anywhere</h1>
+                    <p className="mt-4 text-lg text-slate-600 dark:text-slate-400 max-w-sm mx-auto">
+                        Enter your printer's unique code to get started.
                     </p>
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div>
-                            <label htmlFor="printerCode" className="sr-only">Printer Code</label>
+
+                    <form onSubmit={handleSubmit} className="mt-8 max-w-sm mx-auto">
+                        <div className="relative">
                             <input
                                 id="printerCode"
                                 type="text"
                                 value={code}
                                 onChange={e => setCode(e.target.value.toUpperCase())}
-                                placeholder="e.g., PRNTA-ABC123"
+                                placeholder="PRNTA-XXXXXX"
                                 required
-                                className="mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-center tracking-wider font-mono"
+                                className="block w-full pl-4 pr-16 py-4 bg-white dark:bg-slate-800/50 border-2 border-slate-300 dark:border-slate-700 rounded-full shadow-sm text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent sm:text-lg text-center tracking-widest font-mono"
                             />
-                        </div>
-                        {error && <p className="text-sm text-red-600">{error}</p>}
-                        <div>
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400"
+                                className="absolute inset-y-1 right-1 flex items-center justify-center w-12 h-12 rounded-full bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 transition-transform transform hover:scale-105"
+                                aria-label="Find Printer"
                             >
-                                {loading ? 'Finding...' : 'Find Printer'}
+                                <ArrowRightIcon className="w-6 h-6" />
                             </button>
                         </div>
+                        {error && <p className="mt-3 text-sm text-red-600 animate-pulse">{error}</p>}
                     </form>
                 </div>
             </main>
