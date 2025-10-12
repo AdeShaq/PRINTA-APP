@@ -5,18 +5,13 @@ import type { Printer } from '../types';
 const CUSTOMER_ID_KEY = 'printa_customer_id';
 
 const getCustomerId = (): string => {
-    const cookies = document.cookie.split(';').map(c => c.trim());
-    const existingCookie = cookies.find(c => c.startsWith(`${CUSTOMER_ID_KEY}=`));
-
-    if (existingCookie) {
-        return existingCookie.split('=')[1];
+    let customerId = localStorage.getItem(CUSTOMER_ID_KEY);
+    if (customerId) {
+        return customerId;
     }
 
     const newId = `customer_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
-    const expiryDate = new Date();
-    expiryDate.setFullYear(expiryDate.getFullYear() + 1); // Set cookie to expire in 1 year
-    document.cookie = `${CUSTOMER_ID_KEY}=${newId};expires=${expiryDate.toUTCString()};path=/;SameSite=Lax`;
-
+    localStorage.setItem(CUSTOMER_ID_KEY, newId);
     return newId;
 };
 

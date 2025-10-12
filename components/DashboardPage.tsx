@@ -179,14 +179,16 @@ const DashboardPage: React.FC = () => {
 
                     if (response.events.some(e => e.includes('.create'))) {
                         setReceipts(currentReceipts => [eventDoc, ...currentReceipts]);
-                        playNotificationSound();
-                        toast.success(`New receipt from ${eventDoc.customerName}`, {
-                            duration: 8000,
-                            icon: '💰',
-                        });
                     }
                     if (response.events.some(e => e.includes('.update'))) {
                         setReceipts(currentReceipts => currentReceipts.map(receipt => receipt.id === eventDoc.id ? eventDoc : receipt));
+                        if (eventDoc.status === 'uploaded') {
+                            playNotificationSound();
+                            toast.success(`New receipt from ${eventDoc.customerName}`, {
+                                duration: 8000,
+                                icon: '💰',
+                            });
+                        }
                     }
                 });
 
@@ -522,9 +524,10 @@ const DashboardPage: React.FC = () => {
         }
 
         if (statusFilter === 'payments') {
+            const uploadedReceipts = receipts.filter(r => r.status === 'uploaded' || r.status === 'confirmed');
             return (
                 <div className="space-y-4">
-                    {receipts.map(receipt => (
+                    {uploadedReceipts.map(receipt => (
                         <div key={receipt.id} className="p-4 rounded-lg shadow-md bg-white dark:bg-slate-800">
                             <div className="flex items-center justify-between">
                                 <div>
