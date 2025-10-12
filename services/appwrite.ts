@@ -9,8 +9,6 @@ const PRINTERS_COLLECTION_ID = 'printers';
 const JOBS_COLLECTION_ID = 'jobs';
 const RECEIPTS_COLLECTION_ID = 'receipts';
 const UPLOADS_BUCKET_ID = '68bdd25b00119d90d776';
-const RECEIPTS_BUCKET_ID = 'receipts';
-
 export const client = new Client();
 client.setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
 
@@ -269,7 +267,7 @@ export const uploadReceipt = async (
     onUploadProgress?: (progress: any) => void
 ) => {
     const fileResponse = await storage.createFile(
-        RECEIPTS_BUCKET_ID,
+        UPLOADS_BUCKET_ID,
         ID.unique(),
         file,
         [Permission.read(Role.any())],
@@ -283,7 +281,7 @@ export const uploadReceipt = async (
         {
             status: 'uploaded',
             fileId: fileResponse.$id,
-            fileUrl: storage.getFileView(RECEIPTS_BUCKET_ID, fileResponse.$id).toString(),
+            fileUrl: storage.getFileView(UPLOADS_BUCKET_ID, fileResponse.$id).toString(),
             expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         }
     );
