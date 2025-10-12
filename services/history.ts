@@ -4,7 +4,7 @@ import type { Printer } from '../types';
 
 const CUSTOMER_ID_KEY = 'printa_customer_id';
 
-const getCustomerId = (): string => {
+export const getCustomerId = (): string => {
     let customerId = localStorage.getItem(CUSTOMER_ID_KEY);
     if (customerId) {
         return customerId;
