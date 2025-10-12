@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 const PaymentPage: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { receiptId, printerName, amount, accountNumber } = location.state || {};
+    const { receiptId, printerName, amount, accountNumber, printerId } = location.state || {};
     const [file, setFile] = useState<File | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -27,7 +27,7 @@ const PaymentPage: React.FC = () => {
             setIsUploading(false);
             setUploadSuccess(true);
             toast.success('Receipt uploaded successfully!');
-            setTimeout(() => navigate('/'), 2000);
+            setTimeout(() => navigate(`/p/${printerId}`), 2000);
         } catch (error) {
             setIsUploading(false);
             toast.error('Failed to upload receipt.');
@@ -37,10 +37,12 @@ const PaymentPage: React.FC = () => {
     const ConfirmationModal = () => (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
             <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-sm text-center p-6">
-                <AlertTriangleIcon className="w-12 h-12 mx-auto text-amber-500" />
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-4">Confirm Upload</h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-                    You are about to upload this receipt for the amount of {amount} NGN. This action cannot be undone.
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Confirm Upload</h3>
+                {file && (
+                    <img src={URL.createObjectURL(file)} alt="Receipt Preview" className="mt-4 max-h-48 w-auto mx-auto rounded-md" />
+                )}
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-4">
+                    You are about to upload this receipt for the amount of <span className="font-bold">{amount} NGN</span>. This action cannot be undone.
                 </p>
                 <div className="mt-6 flex justify-center gap-3">
                     <button

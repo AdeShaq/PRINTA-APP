@@ -151,7 +151,7 @@ const CustomerPage: React.FC = () => {
                     toast((t) => (
                         <div onClick={() => {
                             toast.dismiss(t.id);
-                            navigate(`/payment/${payload.$id}`, { state: { receiptId: payload.$id, printerName: printer.fullName, amount: payload.amount, accountNumber: printer.accountNumber } });
+                            navigate(`/payment/${payload.$id}`, { state: { receiptId: payload.$id, printerName: printer.fullName, amount: payload.amount, accountNumber: printer.accountNumber, printerId: printer.uid } });
                         }}>
                             <p className="font-bold">Payment Request from {printer.fullName}</p>
                             <p>Amount: {payload.amount} NGN. Click to upload receipt.</p>

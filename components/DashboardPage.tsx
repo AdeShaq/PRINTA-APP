@@ -43,6 +43,7 @@ const DashboardPage: React.FC = () => {
     const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
     const [selectedJobForPayment, setSelectedJobForPayment] = useState<PrintJob | null>(null);
     const [isRequestingPayment, setIsRequestingPayment] = useState(false);
+    const [selectedReceipt, setSelectedReceipt] = useState<any | null>(null);
     const audioContextRef = useRef<AudioContext | null>(null);
 
     // Refs for tour
@@ -222,8 +223,9 @@ const DashboardPage: React.FC = () => {
             all: jobs.length,
             pending: jobs.filter(j => j.status === 'pending').length,
             completed: jobs.filter(j => j.status === 'completed').length,
+            payments: receipts.filter(r => r.status === 'uploaded').length,
         };
-    }, [jobs]);
+    }, [jobs, receipts]);
 
     const filteredAndSortedJobs = useMemo(() => {
         return jobs
@@ -541,7 +543,7 @@ const DashboardPage: React.FC = () => {
             return (
                 <div className="space-y-4">
                     {uploadedReceipts.map(receipt => (
-                        <div key={receipt.id} className="p-4 rounded-lg shadow-md bg-white dark:bg-slate-800">
+                        <div key={receipt.id} className="p-4 rounded-lg shadow-md bg-white dark:bg-slate-800 cursor-pointer" onClick={() => setSelectedReceipt(receipt)}>
                             <div className="flex items-center justify-between">
                                 <div>
                                     <p className="font-semibold text-blue-800 dark:text-blue-300">Receipt from {receipt.customerName}</p>
@@ -781,6 +783,11 @@ const DashboardPage: React.FC = () => {
                     customerName={selectedJobForPayment.customerName}
                     isLoading={isRequestingPayment}
                 />
+            )}
+            {selectedReceipt && (
+                <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setSelectedReceipt(null)}>
+                    <img src={selectedReceipt.fileUrl} alt="Receipt Preview" className="max-h-[90vh] max-w-[90vw] object-contain" />
+                </div>
             )}
             <SupportButton />
             <Footer />
