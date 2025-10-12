@@ -21,6 +21,7 @@ import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, A
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 import Tour from './Tour';
+import SupportButton from './SupportButton';
 
 const DashboardPage: React.FC = () => {
     const { user } = useAuth();
@@ -452,6 +453,13 @@ const DashboardPage: React.FC = () => {
                                 <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Description:</strong> {job.jobDescription || 'N/A'}</p>
                                 <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Pickup Time:</strong> {job.pickupTime ? new Date(job.pickupTime).toLocaleString() : 'N/A'}</p>
                                 <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Contact:</strong> {job.customerContact || 'N/A'}</p>
+                                {job.status === 'pending' && (
+                                    <div className="pt-2">
+                                        <button onClick={() => handleRequestPayment(job.id, job.customerName)} className="w-full mt-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                            Request Payment
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </div>
@@ -459,14 +467,6 @@ const DashboardPage: React.FC = () => {
                         {job.status === 'pending' && (
                              <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 dark:text-green-500 hover:bg-green-100 dark:hover:bg-green-900/40 hover:text-green-700 dark:hover:text-green-400 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
                                 <CheckIcon className="w-5 h-5" />
-                            </button>
-                        )}
-                        {job.jobType === 'Remote' && job.status === 'pending' && (
-                            <button onClick={() => handleRequestPayment(job.id, job.customerName)} className="p-2 text-blue-600 dark:text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/40 hover:text-blue-700 dark:hover:text-blue-400 rounded-full transition-colors" aria-label={`Request payment for ${job.fileName}`}>
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                    <path d="M8.433 7.418c.158-.103.346-.195.574-.277a6.993 6.993 0 014.226 0c.228.082.416.174.574.277a1 1 0 01.567 1.706c-.158.103-.346.195-.574.277a6.993 6.993 0 01-4.226 0c-.228-.082-.416-.174-.574-.277a1 1 0 01-.567-1.706z" />
-                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm0 2a10 10 0 100-20 10 10 0 000 20z" clipRule="evenodd" />
-                                </svg>
                             </button>
                         )}
                         <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
@@ -757,6 +757,7 @@ const DashboardPage: React.FC = () => {
                 }}
                 steps={tourSteps}
             />
+            <SupportButton />
             <Footer />
         </div>
     );

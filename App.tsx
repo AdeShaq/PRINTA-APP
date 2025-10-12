@@ -5,7 +5,6 @@ import { AppRouter } from './router';
 import { AuthProvider } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
 import SplashScreen from './components/SplashScreen';
-import SupportButton from './components/SupportButton';
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -43,7 +42,6 @@ function App() {
         />
         <div className="min-h-screen font-sans antialiased bg-slate-50 dark:bg-slate-900">
           <AppRouter />
-          <SupportButton />
         </div>
       </AuthProvider>
     </ThemeProvider>
