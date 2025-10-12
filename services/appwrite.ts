@@ -247,7 +247,7 @@ export const deleteMultipleJobs = async (jobs: PrintJob[]): Promise<void> => {
 
 // --- PAYMENT FUNCTIONS ---
 
-export const requestPayment = async (jobId: string, printerId: string, customerName: string, amount: number) => {
+export const requestPayment = async (jobId: string, printerId: string, customerName: string, customerId: string, amount: number) => {
     return databases.createDocument(
         APPWRITE_DATABASE_ID,
         RECEIPTS_COLLECTION_ID,
@@ -256,6 +256,7 @@ export const requestPayment = async (jobId: string, printerId: string, customerN
             jobId,
             printerId,
             customerName,
+            customerId,
             amount,
             status: 'requested',
         }

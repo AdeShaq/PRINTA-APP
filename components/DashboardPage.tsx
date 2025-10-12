@@ -16,6 +16,7 @@ import {
     requestPayment,
     confirmPayment
 } from '../services/appwrite';
+import { getCustomerId } from '../services/history';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, VolumeUpIcon, XIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
@@ -405,8 +406,9 @@ const DashboardPage: React.FC = () => {
     const submitPaymentRequest = async (amount: number) => {
         if (!user || !selectedJobForPayment) return;
         setIsRequestingPayment(true);
+        const customerId = getCustomerId();
         try {
-            await requestPayment(selectedJobForPayment.id, user.uid, selectedJobForPayment.customerName, amount);
+            await requestPayment(selectedJobForPayment.id, user.uid, selectedJobForPayment.customerName, customerId, amount);
             toast.success(`Payment request sent to ${selectedJobForPayment.customerName}.`);
             setIsPaymentModalOpen(false);
         } catch (error) {

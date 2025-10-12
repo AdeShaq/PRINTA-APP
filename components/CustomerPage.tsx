@@ -7,6 +7,7 @@ import type { Printer } from '../types';
 import { ArrowLeftIcon, CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon, PhoneIcon } from './icons';
 import { findBank } from '../services/bankInfo';
 import { client, getReceiptsCollectionId } from '../services/appwrite';
+import { getCustomerId } from '../services/history';
 import Footer from './Footer';
 import PillNav from './PillNav';
 import ThemeToggleButton from './ThemeToggleButton';
@@ -56,7 +57,7 @@ const CustomerPage: React.FC = () => {
                 return;
             }
 
-            toast.success('Reminder set! We recommend setting a personal alarm as well.', { duration: 5000 });
+            toast.success('Reminder set! We recommend setting a personal alarm as well.', { duration: 3000 });
 
             if ('Notification' in window && Notification.permission === 'granted') {
                 new Notification('Print Job Reminder', {
@@ -143,10 +144,11 @@ const CustomerPage: React.FC = () => {
 
     useEffect(() => {
         if (!printer) return;
+        const customerId = getCustomerId();
 
         const unsubscribe = client.subscribe(getReceiptsCollectionId(), response => {
             const payload = response.payload as any;
-            if (payload.printerId === printer.uid && payload.customerName === customerName) {
+            if (payload.printerId === printer.uid && payload.customerId === customerId) {
                 if (payload.status === 'requested') {
                     toast((t) => (
                         <div onClick={() => {
@@ -182,7 +184,7 @@ const CustomerPage: React.FC = () => {
         return () => {
             unsubscribe();
         };
-    }, [printer, customerName, navigate]);
+    }, [printer, navigate]);
 
     const handleFileCopy = () => {
         if (!printer) return;
