@@ -6,6 +6,7 @@ import { addScannedPrinter, addFileToHistory } from '../services/history';
 import type { Printer } from '../types';
 import { ArrowLeftIcon, CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon, PhoneIcon } from './icons';
 import { findBank } from '../services/bankInfo';
+import { client, getReceiptsCollectionId } from '../services/appwrite';
 import Footer from './Footer';
 import PillNav from './PillNav';
 import ThemeToggleButton from './ThemeToggleButton';
@@ -139,6 +140,49 @@ const CustomerPage: React.FC = () => {
             setLoading(false);
         }
     }, [printerId, location.search]);
+
+    useEffect(() => {
+        if (!printer) return;
+
+        const unsubscribe = client.subscribe(getReceiptsCollectionId(), response => {
+            const payload = response.payload as any;
+            if (payload.printerId === printer.uid && payload.customerName === customerName) {
+                if (payload.status === 'requested') {
+                    toast((t) => (
+                        <div onClick={() => {
+                            toast.dismiss(t.id);
+                            navigate(`/payment/${payload.$id}`, { state: { receiptId: payload.$id, printerName: printer.fullName } });
+                        }}>
+                            <p className="font-bold">Payment Request</p>
+                            <p>Click here to upload your payment receipt.</p>
+                        </div>
+                    ), {
+                        duration: Infinity, // Sticky notification
+                    });
+
+                    if (Notification.permission === 'granted') {
+                        new Notification('Payment Request', {
+                            body: `A payment request has been made by ${printer.fullName}. Click to upload your receipt.`,
+                            tag: `payment-request-${payload.$id}`
+                        });
+                    }
+                } else if (payload.status === 'confirmed') {
+                    toast.success(`Payment confirmed by ${printer.fullName}!`, {
+                        duration: 8000,
+                    });
+                    if (Notification.permission === 'granted') {
+                        new Notification('Payment Confirmed', {
+                            body: `Your payment has been confirmed by ${printer.fullName}. Your job will be attended to shortly.`
+                        });
+                    }
+                }
+            }
+        });
+
+        return () => {
+            unsubscribe();
+        };
+    }, [printer, customerName, navigate]);
 
     const handleFileCopy = () => {
         if (!printer) return;

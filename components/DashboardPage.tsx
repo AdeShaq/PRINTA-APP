@@ -11,7 +11,10 @@ import {
     updateJobStatus,
     updateMultipleJobsStatuses,
     getJobsCollectionId,
-    updateUserTourStatus
+    getReceiptsCollectionId,
+    updateUserTourStatus,
+    requestPayment,
+    confirmPayment
 } from '../services/appwrite';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, VolumeUpIcon, XIcon } from './icons';
@@ -31,9 +34,10 @@ const DashboardPage: React.FC = () => {
     const [sortBy, setSortBy] = useState('date-desc');
     const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
     const [retryCount, setRetryCount] = useState(0);
-    const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('pending');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed' | 'payments'>('pending');
     const [isTourOpen, setIsTourOpen] = useState(false);
     const [soundReady, setSoundReady] = useState(false);
+    const [receipts, setReceipts] = useState<any[]>([]);
     const audioContextRef = useRef<AudioContext | null>(null);
 
     // Refs for tour
@@ -163,6 +167,32 @@ const DashboardPage: React.FC = () => {
                        setJobs(currentJobs => currentJobs.filter(job => job.id !== eventDoc.id));
                     }
                 });
+
+                const unsubscribeReceipts = client.subscribe(getReceiptsCollectionId(), response => {
+                    const payload = response.payload as any;
+                    const eventDoc = { id: payload.$id, ...payload };
+
+                    if (eventDoc.printerId !== user.uid) {
+                        return;
+                    }
+
+                    if (response.events.some(e => e.includes('.create'))) {
+                        setReceipts(currentReceipts => [eventDoc, ...currentReceipts]);
+                        playNotificationSound();
+                        toast.success(`New receipt from ${eventDoc.customerName}`, {
+                            duration: 8000,
+                            icon: '💰',
+                        });
+                    }
+                    if (response.events.some(e => e.includes('.update'))) {
+                        setReceipts(currentReceipts => currentReceipts.map(receipt => receipt.id === eventDoc.id ? eventDoc : receipt));
+                    }
+                });
+
+                return () => {
+                    unsubscribe();
+                    unsubscribeReceipts();
+                };
 
             } catch (err: any) {
                 setError(err.message || 'An unknown error occurred.');
@@ -358,6 +388,16 @@ const DashboardPage: React.FC = () => {
         }
     };
 
+    const handleRequestPayment = async (jobId: string, customerName: string) => {
+        if (!user) return;
+        try {
+            await requestPayment(jobId, user.uid, customerName);
+            toast.success(`Payment requested from ${customerName}.`);
+        } catch (error) {
+            toast.error('Could not request payment.');
+        }
+    };
+
     const getTimeRemaining = (expiryDate: string): string => {
         const diff = new Date(expiryDate).getTime() - new Date().getTime();
         if (diff <= 0) return "Expired";
@@ -421,6 +461,14 @@ const DashboardPage: React.FC = () => {
                                 <CheckIcon className="w-5 h-5" />
                             </button>
                         )}
+                        {job.jobType === 'Remote' && job.status === 'pending' && (
+                            <button onClick={() => handleRequestPayment(job.id, job.customerName)} className="p-2 text-blue-600 dark:text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/40 hover:text-blue-700 dark:hover:text-blue-400 rounded-full transition-colors" aria-label={`Request payment for ${job.fileName}`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path d="M8.433 7.418c.158-.103.346-.195.574-.277a6.993 6.993 0 014.226 0c.228.082.416.174.574.277a1 1 0 01.567 1.706c-.158.103-.346.195-.574.277a6.993 6.993 0 01-4.226 0c-.228-.082-.416-.174-.574-.277a1 1 0 01-.567-1.706z" />
+                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm0 2a10 10 0 100-20 10 10 0 000 20z" clipRule="evenodd" />
+                                </svg>
+                            </button>
+                        )}
                         <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
                         <button onClick={() => handlePrintFile(job.fileUrl, job.fileName)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
                         <button onClick={() => handleShare(job)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Share ${job.fileName}`}><ShareIcon className="w-5 h-5" /></button>
@@ -431,11 +479,12 @@ const DashboardPage: React.FC = () => {
         )
     };
 
-    const StatusFilter = ({ currentFilter, setFilter, counts }: { currentFilter: 'all' | 'pending' | 'completed'; setFilter: (filter: 'all' | 'pending' | 'completed') => void; counts: any }) => {
-        const filters: Array<{ id: 'all' | 'pending' | 'completed'; label: string }> = [
+    const StatusFilter = ({ currentFilter, setFilter, counts }: { currentFilter: 'all' | 'pending' | 'completed' | 'payments'; setFilter: (filter: 'all' | 'pending' | 'completed' | 'payments') => void; counts: any }) => {
+        const filters: Array<{ id: 'all' | 'pending' | 'completed' | 'payments'; label: string }> = [
             { id: 'pending', label: 'Pending' },
             { id: 'completed', label: 'Completed' },
             { id: 'all', label: 'All Jobs' },
+            { id: 'payments', label: 'Remote Payments' },
         ];
         return (
             <div className="border-b border-gray-200 dark:border-slate-700">
@@ -469,7 +518,34 @@ const DashboardPage: React.FC = () => {
     
     const renderContent = () => {
         if (loading) {
-            return <p className="text-center text-gray-500 dark:text-gray-400">Loading jobs...</p>;
+            return <p className="text-center text-gray-500 dark:text-gray-400">Loading...</p>;
+        }
+
+        if (statusFilter === 'payments') {
+            return (
+                <div className="space-y-4">
+                    {receipts.map(receipt => (
+                        <div key={receipt.id} className="p-4 rounded-lg shadow-md bg-white dark:bg-slate-800">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="font-semibold text-blue-800 dark:text-blue-300">Receipt from {receipt.customerName}</p>
+                                    <p className="text-sm text-gray-600 dark:text-gray-400">Job ID: {receipt.jobId}</p>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <a href={receipt.fileUrl} target="_blank" rel="noopener noreferrer" className="p-2 text-blue-600 dark:text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-full transition-colors">
+                                        <DownloadIcon className="w-5 h-5" />
+                                    </a>
+                                    {receipt.status !== 'confirmed' && (
+                                        <button onClick={() => confirmPayment(receipt.id)} className="p-2 text-green-600 dark:text-green-500 hover:bg-green-100 dark:hover:bg-green-900/40 rounded-full transition-colors">
+                                            <CheckIcon className="w-5 h-5" />
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
         }
 
         if (error) {
@@ -576,7 +652,18 @@ const DashboardPage: React.FC = () => {
         )
     }
 
-    const tourSteps = [ /* ... tour steps ... */ ];
+    const tourSteps = [
+        { target: welcomeRef, content: 'Welcome to your Dashboard! This is where you can manage all your print jobs.' },
+        { target: qrCodeButtonRef, content: 'Click here to display your unique QR code. Customers can scan this to send you files directly.' },
+        { target: editProfileButtonRef, content: 'You can update your profile information, including payment details, at any time.' },
+        { target: statusFilterRef, content: 'Filter your jobs by status to keep things organized. You can view pending, completed, or all jobs.' },
+        { target: searchBarRef, content: 'Quickly find a specific job by searching for the customer\'s name or the filename.' },
+        { target: sortDropdownRef, content: 'Sort your jobs by date or filename to find what you need faster.' },
+        { target: jobCardRef, content: 'Each new job appears as a card with all the details you need.' },
+        { target: jobCardActionsRef, content: 'From here, you can complete, download, print, or delete a job.' },
+        { target: selectAllRef, content: 'You can select multiple jobs to perform bulk actions, like marking several as complete or deleting them.' },
+        { target: bulkActionsRef, content: 'Once you have jobs selected, these bulk action buttons will appear.' },
+    ];
 
     return (
         <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col" onClick={handlePageInteraction}>
@@ -659,7 +746,17 @@ const DashboardPage: React.FC = () => {
             </main>
             {isQrModalOpen && printer && <QRCodeModal printer={printer} onClose={() => setIsQrModalOpen(false)} />}
             {isProfileModalOpen && printer && <ProfileModal printer={printer} onClose={() => setIsProfileModalOpen(false)} onProfileUpdate={setPrinter} />}
-            <Tour isOpen={isTourOpen} onClose={() => { /* ... */ }} steps={tourSteps} />
+            <Tour
+                isOpen={isTourOpen}
+                onClose={() => {
+                    setIsTourOpen(false);
+                    if (user) {
+                        updateUserTourStatus(user.uid, true);
+                        setPrinter(p => p ? { ...p, hasSeenTour: true } : null);
+                    }
+                }}
+                steps={tourSteps}
+            />
             <Footer />
         </div>
     );
