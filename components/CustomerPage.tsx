@@ -151,10 +151,10 @@ const CustomerPage: React.FC = () => {
                     toast((t) => (
                         <div onClick={() => {
                             toast.dismiss(t.id);
-                            navigate(`/payment/${payload.$id}`, { state: { receiptId: payload.$id, printerName: printer.fullName } });
+                            navigate(`/payment/${payload.$id}`, { state: { receiptId: payload.$id, printerName: printer.fullName, amount: payload.amount } });
                         }}>
-                            <p className="font-bold">Payment Request</p>
-                            <p>Click here to upload your payment receipt.</p>
+                            <p className="font-bold">Payment Request from {printer.fullName}</p>
+                            <p>Amount: {payload.amount} NGN. Click to upload receipt.</p>
                         </div>
                     ), {
                         duration: Infinity, // Sticky notification
@@ -162,7 +162,7 @@ const CustomerPage: React.FC = () => {
 
                     if (Notification.permission === 'granted') {
                         new Notification('Payment Request', {
-                            body: `A payment request has been made by ${printer.fullName}. Click to upload your receipt.`,
+                            body: `A payment of ${payload.amount} NGN has been requested by ${printer.fullName}. Click to upload your receipt.`,
                             tag: `payment-request-${payload.$id}`
                         });
                     }

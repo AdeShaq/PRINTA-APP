@@ -22,6 +22,7 @@ import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 import Tour from './Tour';
 import SupportButton from './SupportButton';
+import RequestPaymentModal from './RequestPaymentModal';
 
 const DashboardPage: React.FC = () => {
     const { user } = useAuth();
@@ -39,6 +40,9 @@ const DashboardPage: React.FC = () => {
     const [isTourOpen, setIsTourOpen] = useState(false);
     const [soundReady, setSoundReady] = useState(false);
     const [receipts, setReceipts] = useState<any[]>([]);
+    const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+    const [selectedJobForPayment, setSelectedJobForPayment] = useState<PrintJob | null>(null);
+    const [isRequestingPayment, setIsRequestingPayment] = useState(false);
     const audioContextRef = useRef<AudioContext | null>(null);
 
     // Refs for tour
@@ -391,13 +395,22 @@ const DashboardPage: React.FC = () => {
         }
     };
 
-    const handleRequestPayment = async (jobId: string, customerName: string) => {
-        if (!user) return;
+    const handleRequestPayment = (job: PrintJob) => {
+        setSelectedJobForPayment(job);
+        setIsPaymentModalOpen(true);
+    };
+
+    const submitPaymentRequest = async (amount: number) => {
+        if (!user || !selectedJobForPayment) return;
+        setIsRequestingPayment(true);
         try {
-            await requestPayment(jobId, user.uid, customerName);
-            toast.success(`Payment requested from ${customerName}.`);
+            await requestPayment(selectedJobForPayment.id, user.uid, selectedJobForPayment.customerName, amount);
+            toast.success(`Payment request sent to ${selectedJobForPayment.customerName}.`);
+            setIsPaymentModalOpen(false);
         } catch (error) {
-            toast.error('Could not request payment.');
+            toast.error('Could not request payment. Please check your Appwrite setup.');
+        } finally {
+            setIsRequestingPayment(false);
         }
     };
 
@@ -457,7 +470,7 @@ const DashboardPage: React.FC = () => {
                                 <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Contact:</strong> {job.customerContact || 'N/A'}</p>
                                 {job.status === 'pending' && (
                                     <div className="pt-2">
-                                        <button onClick={() => handleRequestPayment(job.id, job.customerName)} className="w-full mt-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                        <button onClick={() => handleRequestPayment(job)} className="w-full mt-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                                             Request Payment
                                         </button>
                                     </div>
@@ -760,6 +773,15 @@ const DashboardPage: React.FC = () => {
                 }}
                 steps={tourSteps}
             />
+            {isPaymentModalOpen && selectedJobForPayment && (
+                <RequestPaymentModal
+                    isOpen={isPaymentModalOpen}
+                    onClose={() => setIsPaymentModalOpen(false)}
+                    onSubmit={submitPaymentRequest}
+                    customerName={selectedJobForPayment.customerName}
+                    isLoading={isRequestingPayment}
+                />
+            )}
             <SupportButton />
             <Footer />
         </div>

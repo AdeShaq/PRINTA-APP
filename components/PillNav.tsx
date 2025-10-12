@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { UserIcon, FileTextIcon, HistoryIcon } from './icons';
+import { UserIcon, FileTextIcon, HistoryIcon, CreditCardIcon } from './icons';
 
 interface PillNavProps {
     printerId?: string;
@@ -37,6 +37,10 @@ const PillNav: React.FC<PillNavProps> = ({ printerId }) => {
                 <button onClick={() => navigate('/history/scanned', { state: { printerId } })} className={`flex flex-col items-center justify-center text-xs w-20 h-14 rounded-full transition-colors ${getActiveClass('/history/scanned')}`}>
                     <HistoryIcon className="w-5 h-5" />
                     <span className="mt-1">Scanned</span>
+                </button>
+                <button onClick={() => navigate('/history/requests', { state: { printerId } })} className={`flex flex-col items-center justify-center text-xs w-20 h-14 rounded-full transition-colors ${getActiveClass('/history/requests')}`}>
+                    <CreditCardIcon className="w-5 h-5" />
+                    <span className="mt-1">Requests</span>
                 </button>
             </div>
         </nav>

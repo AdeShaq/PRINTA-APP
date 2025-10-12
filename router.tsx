@@ -7,6 +7,7 @@ import CodeEntryPage from './components/CodeEntryPage';
 import FileHistoryPage from './components/FileHistoryPage';
 import ScannedHistoryPage from './components/ScannedHistoryPage';
 import PaymentPage from './components/PaymentPage';
+import RequestHistoryPage from './components/RequestHistoryPage';
 import { useAuth } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
 import { LogoFull } from './components/Logo';
@@ -55,6 +56,7 @@ export const AppRouter = () => {
         <Route path="/p/:printerId" element={<ThemeProvider><CustomerPage /></ThemeProvider>} />
         <Route path="/history/files" element={<ThemeProvider><FileHistoryPage /></ThemeProvider>} />
         <Route path="/history/scanned" element={<ThemeProvider><ScannedHistoryPage /></ThemeProvider>} />
+        <Route path="/history/requests" element={<ThemeProvider><RequestHistoryPage /></ThemeProvider>} />
         <Route path="/payment/:receiptId" element={<ThemeProvider><PaymentPage /></ThemeProvider>} />
 
         {/* Handle root and any other unmatched routes */}

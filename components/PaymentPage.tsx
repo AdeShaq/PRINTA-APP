@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { uploadReceipt } from '../services/appwrite';
-import { UploadCloudIcon, SpinnerIcon, CheckCircleIcon } from './icons';
+import { UploadCloudIcon, SpinnerIcon, CheckCircleIcon, AlertTriangleIcon } from './icons';
 import toast from 'react-hot-toast';
 
 const PaymentPage: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { receiptId, printerName } = location.state || {};
+    const { receiptId, printerName, amount } = location.state || {};
     const [file, setFile] = useState<File | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadSuccess, setUploadSuccess] = useState(false);
+    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
@@ -32,6 +33,35 @@ const PaymentPage: React.FC = () => {
             toast.error('Failed to upload receipt.');
         }
     };
+
+    const ConfirmationModal = () => (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-sm text-center p-6">
+                <AlertTriangleIcon className="w-12 h-12 mx-auto text-amber-500" />
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-4">Confirm Upload</h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
+                    You are about to upload this receipt for the amount of {amount} NGN. This action cannot be undone.
+                </p>
+                <div className="mt-6 flex justify-center gap-3">
+                    <button
+                        onClick={() => setIsConfirmModalOpen(false)}
+                        className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 rounded-md"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        onClick={() => {
+                            setIsConfirmModalOpen(false);
+                            handleUpload();
+                        }}
+                        className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm"
+                    >
+                        Yes, Submit
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
 
     if (!receiptId) {
         return (
@@ -55,10 +85,11 @@ const PaymentPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
+            {isConfirmModalOpen && <ConfirmationModal />}
             <div className="w-full max-w-md p-8 space-y-6 bg-white dark:bg-slate-800 rounded-lg shadow-lg">
                 <h1 className="text-2xl font-bold text-center">Upload Payment Receipt</h1>
                 <p className="text-center text-slate-600 dark:text-slate-400">
-                    Please upload a screenshot or photo of your payment receipt for {printerName}.
+                    Please upload a screenshot or photo of your payment of <span className="font-bold text-blue-600">{amount} NGN</span> for {printerName}.
                 </p>
                 <div className="flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-slate-600 border-dashed rounded-md">
                     <div className="space-y-1 text-center">
@@ -79,7 +110,7 @@ const PaymentPage: React.FC = () => {
                     </div>
                 )}
                 <button
-                    onClick={handleUpload}
+                    onClick={() => setIsConfirmModalOpen(true)}
                     disabled={!file || isUploading}
                     className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400"
                 >
