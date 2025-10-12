@@ -6,11 +6,14 @@ import { HistoryIcon, ArrowLeftIcon } from './icons';
 import { useNavigate } from 'react-router-dom';
 import PillNav from './PillNav';
 import Footer from './Footer';
+import { useLocation } from 'react-router-dom';
 
 const RequestHistoryPage: React.FC = () => {
     const [requests, setRequests] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
+    const location = useLocation();
+    const { printerId } = location.state || {};
     const customerId = getCustomerId();
 
     useEffect(() => {
@@ -88,7 +91,7 @@ const RequestHistoryPage: React.FC = () => {
                     </div>
                 )}
             </main>
-            <PillNav />
+            <PillNav printerId={printerId} />
             <Footer />
         </div>
     );

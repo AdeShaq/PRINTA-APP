@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { uploadReceipt } from '../services/appwrite';
-import { UploadCloudIcon, SpinnerIcon, CheckCircleIcon, AlertTriangleIcon } from './icons';
+import { UploadCloudIcon, SpinnerIcon, CheckCircleIcon, AlertTriangleIcon, CopyIcon } from './icons';
 import toast from 'react-hot-toast';
 
 const PaymentPage: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { receiptId, printerName, amount } = location.state || {};
+    const { receiptId, printerName, amount, accountNumber } = location.state || {};
     const [file, setFile] = useState<File | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -91,6 +91,19 @@ const PaymentPage: React.FC = () => {
                 <p className="text-center text-slate-600 dark:text-slate-400">
                     Please upload a screenshot or photo of your payment of <span className="font-bold text-blue-600">{amount} NGN</span> for {printerName}.
                 </p>
+                <div className="mt-6 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-700 rounded-lg p-4 text-center">
+                    <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Account Details</p>
+                    <p className="font-semibold text-blue-900 dark:text-blue-300 mt-2">{printerName}</p>
+                    <div className="flex justify-center items-center gap-2 mt-1">
+                        <p className="text-xl sm:text-2xl text-slate-700 dark:text-slate-200 tracking-wider font-mono">{accountNumber}</p>
+                        <button onClick={() => {
+                            navigator.clipboard.writeText(accountNumber);
+                            toast.success('Account number copied!');
+                        }} className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md transition-colors">
+                            <CopyIcon className="w-5 h-5" />
+                        </button>
+                    </div>
+                </div>
                 <div className="flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-slate-600 border-dashed rounded-md">
                     <div className="space-y-1 text-center">
                         <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400 dark:text-slate-500" />

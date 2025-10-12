@@ -17,7 +17,7 @@ const RequestPaymentModal: React.FC<RequestPaymentModalProps> = ({ isOpen, onClo
         e.preventDefault();
         const numericAmount = parseFloat(amount);
         if (!isNaN(numericAmount) && numericAmount > 0) {
-            onSubmit(numericAmount);
+            onSubmit(numericAmount + platformCharge);
         }
     };
 
