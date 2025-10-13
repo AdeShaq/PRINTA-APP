@@ -406,9 +406,8 @@ const DashboardPage: React.FC = () => {
     const submitPaymentRequest = async (amount: number) => {
         if (!user || !selectedJobForPayment) return;
         setIsRequestingPayment(true);
-        const customerId = getCustomerId();
         try {
-            await requestPayment(selectedJobForPayment.id, user.uid, selectedJobForPayment.customerName, customerId, amount);
+            await requestPayment(selectedJobForPayment.id, user.uid, selectedJobForPayment.customerName, selectedJobForPayment.customerId, amount);
             toast.success(`Payment request sent to ${selectedJobForPayment.customerName}.`);
             setIsPaymentModalOpen(false);
         } catch (error) {

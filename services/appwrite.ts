@@ -1,5 +1,6 @@
 import { Client, Account, Databases, Storage, ID, Query, Permission, Role } from 'appwrite';
 import type { Printer, PrintJob } from '../types';
+import { getCustomerId } from './history';
 
 // --- INITIALIZATION ---
 const APPWRITE_ENDPOINT = 'https://fra.cloud.appwrite.io/v1'; // Your Appwrite Endpoint
@@ -153,6 +154,7 @@ export const listJobs = async (printerId: string): Promise<PrintJob[]> => {
         jobDescription: doc.jobDescription,
         pickupTime: doc.pickupTime,
         customerContact: doc.customerContact,
+        customerId: doc.customerId,
     }));
 };
 
@@ -186,6 +188,7 @@ export const createJobDocument = (
     const fileId = fileResponse.$id;
     const fileUrl = storage.getFileView(UPLOADS_BUCKET_ID, fileId).toString();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const customerId = getCustomerId();
 
     const data = {
         printerId,
@@ -199,6 +202,7 @@ export const createJobDocument = (
         jobDescription: jobDetails.jobDescription,
         pickupTime: jobDetails.pickupTime,
         customerContact: jobDetails.customerContact,
+        customerId,
     };
 
     return databases.createDocument(
