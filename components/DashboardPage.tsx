@@ -407,11 +407,11 @@ const DashboardPage: React.FC = () => {
         if (!user || !selectedJobForPayment) return;
         setIsRequestingPayment(true);
         try {
-            await requestPayment(selectedJobForPayment.id, user.uid, selectedJobForPayment.customerName, selectedJobForPayment.customerId, amount);
-            toast.success(`Payment request sent to ${selectedJobForPayment.customerName}.`);
+            await requestPayment(selectedJobForPayment.id, user.uid, selectedJobForPayment.customerName, selectedJobForPayment.customerId, amount, user.fullName);
+            toast.success(`Payment request sent to ${selectedJobForPayment.customerName}.`, { duration: 2000 });
             setIsPaymentModalOpen(false);
         } catch (error) {
-            toast.error('Could not request payment. Please check your Appwrite setup.');
+            toast.error('Could not request payment. Please check your Appwrite setup.', { duration: 2000 });
         } finally {
             setIsRequestingPayment(false);
         }

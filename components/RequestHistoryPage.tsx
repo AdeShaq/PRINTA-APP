@@ -76,15 +76,23 @@ const RequestHistoryPage: React.FC = () => {
                                 <div className="flex justify-between items-start">
                                     <div>
                                         <p className="font-bold text-slate-800 dark:text-slate-100">
-                                            Amount: {request.amount} NGN
+                                            {request.printerName}
                                         </p>
                                         <p className="text-sm text-slate-500 dark:text-slate-400">
-                                            Status: {getStatusChip(request.status)}
+                                            Amount: {request.amount} NGN
                                         </p>
                                     </div>
-                                    <p className="text-xs text-slate-400 dark:text-slate-500">
-                                        {new Date(request.$createdAt).toLocaleDateString()}
-                                    </p>
+                                    <div className="text-right">
+                                        <p className="text-xs text-slate-400 dark:text-slate-500">
+                                            {new Date(request.$createdAt).toLocaleString()}
+                                        </p>
+                                        {getStatusChip(request.status)}
+                                        {request.confirmedAt && (
+                                            <p className="text-xs text-green-500">
+                                                Confirmed: {new Date(request.confirmedAt).toLocaleDateString()}
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         ))}

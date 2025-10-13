@@ -57,7 +57,7 @@ const CustomerPage: React.FC = () => {
                 return;
             }
 
-            toast.success('Reminder set! We recommend setting a personal alarm as well.', { duration: 3000 });
+            toast.success('Reminder set! We recommend setting a personal alarm as well.', { duration: 2000 });
 
             if ('Notification' in window && Notification.permission === 'granted') {
                 new Notification('Print Job Reminder', {
@@ -189,13 +189,13 @@ const CustomerPage: React.FC = () => {
     const handleFileCopy = () => {
         if (!printer) return;
         navigator.clipboard.writeText(printer.accountNumber);
-        toast.success('Account number copied to clipboard.', { duration: 3000 });
+        toast.success('Account number copied to clipboard.', { duration: 2000 });
     };
     
     const handleBankRedirect = () => {
         if (!printer) return;
         navigator.clipboard.writeText(printer.accountNumber).catch(err => console.error('Failed to copy:', err));
-        toast.success('Account number copied to clipboard.', { duration: 3000 });
+        toast.success('Account number copied to clipboard.', { duration: 2000 });
 
         const bankDetails = findBank(printer.bankName);
         if (!bankDetails) {

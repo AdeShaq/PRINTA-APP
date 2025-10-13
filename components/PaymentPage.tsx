@@ -26,11 +26,11 @@ const PaymentPage: React.FC = () => {
             await uploadReceipt(receiptId, file);
             setIsUploading(false);
             setUploadSuccess(true);
-            toast.success('Receipt uploaded successfully!');
+            toast.success('Receipt uploaded successfully!', { duration: 2000 });
             setTimeout(() => navigate(`/p/${printerId}`), 2000);
         } catch (error) {
             setIsUploading(false);
-            toast.error('Failed to upload receipt.');
+            toast.error('Failed to upload receipt.', { duration: 2000 });
         }
     };
 

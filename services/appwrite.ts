@@ -251,7 +251,7 @@ export const deleteMultipleJobs = async (jobs: PrintJob[]): Promise<void> => {
 
 // --- PAYMENT FUNCTIONS ---
 
-export const requestPayment = async (jobId: string, printerId: string, customerName: string, customerId: string, amount: number) => {
+export const requestPayment = async (jobId: string, printerId: string, customerName: string, customerId: string, amount: number, printerName: string) => {
     return databases.createDocument(
         APPWRITE_DATABASE_ID,
         RECEIPTS_COLLECTION_ID,
@@ -263,6 +263,7 @@ export const requestPayment = async (jobId: string, printerId: string, customerN
             customerId,
             amount,
             status: 'requested',
+            printerName,
         }
     );
 };
@@ -298,7 +299,10 @@ export const confirmPayment = async (receiptId: string) => {
         APPWRITE_DATABASE_ID,
         RECEIPTS_COLLECTION_ID,
         receiptId,
-        { status: 'confirmed' }
+        {
+            status: 'confirmed',
+            confirmedAt: new Date().toISOString(),
+        }
     );
 };
 
