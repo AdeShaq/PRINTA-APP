@@ -163,7 +163,7 @@ const DashboardPage: React.FC = () => {
                         playNotificationSound();
                         const toastMessage = `New ${eventDoc.jobType === 'Remote' ? 'remote ' : ''}job from ${eventDoc.customerName}: "${eventDoc.fileName}"`;
                         toast.success(toastMessage, {
-                            duration: 8000,
+                            duration: 2000,
                             icon: '🔔',
                         });
                     }
@@ -191,7 +191,7 @@ const DashboardPage: React.FC = () => {
                         if (eventDoc.status === 'uploaded') {
                             playNotificationSound();
                             toast.success(`New receipt from ${eventDoc.customerName}`, {
-                                duration: 8000,
+                                duration: 2000,
                                 icon: '💰',
                             });
                         }
@@ -227,6 +227,48 @@ const DashboardPage: React.FC = () => {
             payments: receipts.filter(r => r.status === 'uploaded').length,
         };
     }, [jobs, receipts]);
+
+    const notificationTimeoutIds = useRef<NodeJS.Timeout[]>([]);
+
+    useEffect(() => {
+        // Clear previous timeouts
+        notificationTimeoutIds.current.forEach(timeoutId => clearTimeout(timeoutId));
+        notificationTimeoutIds.current = [];
+
+        jobs.forEach(job => {
+            if (job.jobType === 'Remote' && job.pickupTime) {
+                const pickupDate = new Date(job.pickupTime);
+                const now = new Date();
+
+                if (pickupDate > now) {
+                    const timeToPickup = pickupDate.getTime() - now.getTime();
+                    const timeoutId = setTimeout(() => {
+                        const showNotification = () => {
+                            new Notification('Pickup Time Reminder', {
+                                body: `A job for ${job.customerName} is scheduled for pickup now.`,
+                                tag: `pickup-reminder-${job.id}`
+                            });
+                        };
+
+                        if (Notification.permission === 'granted') {
+                            showNotification();
+                        } else if (Notification.permission !== 'denied') {
+                            Notification.requestPermission().then(permission => {
+                                if (permission === 'granted') {
+                                    showNotification();
+                                }
+                            });
+                        }
+                    }, timeToPickup);
+                    notificationTimeoutIds.current.push(timeoutId);
+                }
+            }
+        });
+
+        return () => {
+            notificationTimeoutIds.current.forEach(timeoutId => clearTimeout(timeoutId));
+        };
+    }, [jobs]);
 
     const filteredAndSortedJobs = useMemo(() => {
         return jobs

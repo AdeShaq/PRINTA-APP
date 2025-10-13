@@ -162,15 +162,25 @@ const CustomerPage: React.FC = () => {
                         duration: Infinity, // Sticky notification
                     });
 
-                    if (Notification.permission === 'granted') {
+                    const showNotification = () => {
                         new Notification('Payment Request', {
                             body: `A payment of ${payload.amount} NGN has been requested by ${printer.fullName}. Click to upload your receipt.`,
                             tag: `payment-request-${payload.$id}`
                         });
+                    };
+
+                    if (Notification.permission === 'granted') {
+                        showNotification();
+                    } else if (Notification.permission !== 'denied') {
+                        Notification.requestPermission().then(permission => {
+                            if (permission === 'granted') {
+                                showNotification();
+                            }
+                        });
                     }
                 } else if (payload.status === 'confirmed') {
                     toast.success(`Payment confirmed by ${printer.fullName}!`, {
-                        duration: 8000,
+                        duration: 2000,
                     });
                     if (Notification.permission === 'granted') {
                         new Notification('Payment Confirmed', {
