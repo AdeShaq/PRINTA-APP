@@ -22,7 +22,7 @@ const RequestHistoryPage: React.FC = () => {
                 const response = await databases.listDocuments(
                     '68bdcbba00286717ec0c', // Your database ID
                     'receipts', // Your receipts collection ID
-                    [Query.equal('customerName', customerId)]
+                    [Query.equal('customerId', customerId)]
                 );
                 setRequests(response.documents);
             } catch (error) {

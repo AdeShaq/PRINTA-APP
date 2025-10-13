@@ -189,13 +189,13 @@ const CustomerPage: React.FC = () => {
     const handleFileCopy = () => {
         if (!printer) return;
         navigator.clipboard.writeText(printer.accountNumber);
-        toast.success('Account number copied to clipboard.');
+        toast.success('Account number copied to clipboard.', { duration: 3000 });
     };
     
     const handleBankRedirect = () => {
         if (!printer) return;
         navigator.clipboard.writeText(printer.accountNumber).catch(err => console.error('Failed to copy:', err));
-        toast.success('Account number copied to clipboard.');
+        toast.success('Account number copied to clipboard.', { duration: 3000 });
 
         const bankDetails = findBank(printer.bankName);
         if (!bankDetails) {
