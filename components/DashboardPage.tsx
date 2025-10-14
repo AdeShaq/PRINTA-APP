@@ -246,7 +246,9 @@ const DashboardPage: React.FC = () => {
                         const showNotification = () => {
                             new Notification('Pickup Time Reminder', {
                                 body: `A job for ${job.customerName} is scheduled for pickup now.`,
-                                tag: `pickup-reminder-${job.id}`
+                                tag: `pickup-reminder-${job.id}`,
+                                silent: false,
+                                vibrate: [200, 100, 200]
                             });
                         };
 

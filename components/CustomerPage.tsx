@@ -64,7 +64,9 @@ const CustomerPage: React.FC = () => {
                 if ('Notification' in window && Notification.permission === 'granted') {
                     new Notification('Print Job Reminder', {
                         body: "It's a good idea to set an alarm on your device for your pickup time.",
-                        tag: 'set-alarm-reminder'
+                    tag: 'set-alarm-reminder',
+                    silent: false,
+                    vibrate: [200, 100, 200]
                     });
 
                     const timeToPickup = pickupDate.getTime() - now.getTime();
@@ -77,7 +79,9 @@ const CustomerPage: React.FC = () => {
                     (window as any).pickupNotificationTimeout = setTimeout(() => {
                         new Notification('Time to Pick Up Your Order!', {
                             body: `Your print job is scheduled for pickup now from ${printer?.fullName}.`,
-                            tag: 'pickup-time-notification'
+                            tag: 'pickup-time-notification',
+                            silent: false,
+                            vibrate: [200, 100, 200]
                         });
                     }, timeToPickup);
                 }
@@ -172,7 +176,9 @@ const CustomerPage: React.FC = () => {
                     const showNotification = () => {
                         new Notification('Payment Request', {
                             body: `A payment of ${payload.amount} NGN has been requested by ${printer.fullName}. Click to upload your receipt.`,
-                            tag: `payment-request-${payload.$id}`
+                            tag: `payment-request-${payload.$id}`,
+                            silent: false,
+                            vibrate: [200, 100, 200]
                         });
                     };
 
@@ -191,7 +197,9 @@ const CustomerPage: React.FC = () => {
                     });
                     if (Notification.permission === 'granted') {
                         new Notification('Payment Confirmed', {
-                            body: `Your payment has been confirmed by ${printer.fullName}. Your job will be attended to shortly.`
+                            body: `Your payment has been confirmed by ${printer.fullName}. Your job will be attended to shortly.`,
+                            silent: false,
+                            vibrate: [200, 100, 200]
                         });
                     }
                 }
