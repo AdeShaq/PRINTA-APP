@@ -5,6 +5,7 @@ import { LogoFull } from './Logo';
 import Footer from './Footer';
 import { Banks } from '../services/bankInfo';
 import { EyeIcon, EyeOffIcon } from './icons';
+import ForgotPasswordModal from './ForgotPasswordModal';
 
 const pitchPhrases = [
     "The most seamless printing experience.",
@@ -79,6 +80,7 @@ const PasswordInput: React.FC<{
 
 const AuthPage: React.FC = () => {
     const [view, setView] = useState<'initial' | 'signIn' | 'signUp'>('initial');
+    const [isForgotPasswordModalOpen, setIsForgotPasswordModalOpen] = useState(false);
     const { signIn, signUp } = useAuth();
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
@@ -179,6 +181,15 @@ const AuthPage: React.FC = () => {
                     required
                     className={commonInputClass}
                 />
+                <div className="text-sm text-right">
+                    <button
+                        type="button"
+                        onClick={() => setIsForgotPasswordModalOpen(true)}
+                        className="font-medium text-blue-600 hover:text-blue-500"
+                    >
+                        Forgot Password?
+                    </button>
+                </div>
                 {error && <p className="text-sm text-red-600">{error}</p>}
                 <div>
                     <button type="submit" disabled={loading} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400">
@@ -270,6 +281,11 @@ const AuthPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col">
+            {isForgotPasswordModalOpen && (
+                <ForgotPasswordModal
+                    onClose={() => setIsForgotPasswordModalOpen(false)}
+                />
+            )}
             <main className="flex-grow flex flex-col justify-center items-center p-4">
                 {view === 'initial' && renderInitial()}
                 {view === 'signIn' && renderSignIn()}

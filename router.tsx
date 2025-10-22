@@ -8,6 +8,7 @@ import FileHistoryPage from './components/FileHistoryPage';
 import ScannedHistoryPage from './components/ScannedHistoryPage';
 import PaymentPage from './components/PaymentPage';
 import RequestHistoryPage from './components/RequestHistoryPage';
+import ResetPasswordPage from './components/ResetPasswordPage';
 import { useAuth } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
 import { LogoFull } from './components/Logo';
@@ -47,6 +48,7 @@ export const AppRouter = () => {
       <Routes>
         <Route element={<PublicRoute />}>
           <Route path="/auth" element={<AuthPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />

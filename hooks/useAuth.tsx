@@ -9,6 +9,8 @@ interface AuthContextType {
   signIn: (email: string, pass: string) => Promise<Printer>;
   signUp: (printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour' | 'printerCode'>, email: string, pass: string) => Promise<Printer>;
   signOut: () => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (userId: string, secret: string, password_new: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -17,6 +19,8 @@ const AuthContext = createContext<AuthContextType>({
   signIn: async () => { throw new Error('signIn function not implemented'); },
   signUp: async () => { throw new Error('signUp function not implemented'); },
   signOut: async () => { throw new Error('signOut function not implemented'); },
+  sendPasswordReset: async () => { throw new Error('sendPasswordReset function not implemented'); },
+  updatePassword: async () => { throw new Error('updatePassword function not implemented'); },
 });
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -88,7 +92,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUser(null);
   };
 
-  const value = { user, loading, signIn, signUp, signOut };
+  const sendPasswordReset = async (email: string) => {
+      await account.createRecovery(email, window.location.origin + '/reset-password');
+  };
+
+  const updatePassword = async (userId: string, secret: string, password_new: string) => {
+      await account.updateRecovery(userId, secret, password_new, password_new);
+  };
+
+  const value = { user, loading, signIn, signUp, signOut, sendPasswordReset, updatePassword };
 
   return (
     <AuthContext.Provider value={value}>

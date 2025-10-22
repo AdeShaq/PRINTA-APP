@@ -223,6 +223,28 @@ export const updateJobStatus = async (jobId: string, status: 'pending' | 'comple
     );
 };
 
+export const executeVerification = async (payload: object) => {
+    const result = await functions.createExecution(
+        'verifyUserDetails', // functionId
+        JSON.stringify(payload), // body
+        false, // async
+        '/', // path
+        'POST' // method
+    );
+
+    if (result.stderr) {
+        throw new Error(result.stderr);
+    }
+
+    const response = JSON.parse(result.response);
+
+    if (!response.success) {
+        throw new Error(response.error || 'Verification failed.');
+    }
+
+    return response;
+};
+
 
 export const updateMultipleJobsStatuses = async (jobIds: string[], status: 'pending' | 'completed'): Promise<void> => {
     if (jobIds.length === 0) return;

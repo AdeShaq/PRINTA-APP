@@ -50,34 +50,45 @@ const CustomerPage: React.FC = () => {
 
     useEffect(() => {
         const scheduleNotifications = () => {
-            const pickupDate = new Date(pickupTime);
-            const now = new Date();
+            try {
+                const pickupDate = new Date(pickupTime);
+                const now = new Date();
 
-            if (pickupDate <= now) {
-                return;
-            }
-
-            toast.success('Reminder set! We recommend setting a personal alarm as well.', { duration: 2000 });
-
-            if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification('Print Job Reminder', {
-                    body: "It's a good idea to set an alarm on your device for your pickup time.",
-                    tag: 'set-alarm-reminder'
-                });
-
-                const timeToPickup = pickupDate.getTime() - now.getTime();
-
-                const existingTimeoutId = (window as any).pickupNotificationTimeout;
-                if (existingTimeoutId) {
-                    clearTimeout(existingTimeoutId);
+                // Check if the date is valid
+                if (isNaN(pickupDate.getTime()) || pickupDate <= now) {
+                    return;
                 }
 
-                (window as any).pickupNotificationTimeout = setTimeout(() => {
-                    new Notification('Time to Pick Up Your Order!', {
-                        body: `Your print job is scheduled for pickup now from ${printer?.fullName}.`,
-                        tag: 'pickup-time-notification'
+                toast.success('Reminder set! We recommend setting a personal alarm as well.', { duration: 2000 });
+
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    new Notification('Print Job Reminder', {
+                        body: "It's a good idea to set an alarm on your device for your pickup time.",
+                    tag: 'set-alarm-reminder',
+                    silent: false,
+                    vibrate: [200, 100, 200]
                     });
-                }, timeToPickup);
+
+                    const timeToPickup = pickupDate.getTime() - now.getTime();
+
+                    const existingTimeoutId = (window as any).pickupNotificationTimeout;
+                    if (existingTimeoutId) {
+                        clearTimeout(existingTimeoutId);
+                    }
+
+                    (window as any).pickupNotificationTimeout = setTimeout(() => {
+                        new Notification('Time to Pick Up Your Order!', {
+                            body: `Your print job is scheduled for pickup now from ${printer?.fullName}.`,
+                            tag: 'pickup-time-notification',
+                            silent: false,
+                            vibrate: [200, 100, 200]
+                        });
+                    }, timeToPickup);
+                }
+            } catch (error) {
+                console.error('Error scheduling notification:', error);
+                // Optionally, inform the user that the reminder could not be set
+                toast.error('Could not set reminder. Please check the pickup time.', { duration: 2000 });
             }
         };
 
@@ -162,19 +173,33 @@ const CustomerPage: React.FC = () => {
                         duration: Infinity, // Sticky notification
                     });
 
-                    if (Notification.permission === 'granted') {
+                    const showNotification = () => {
                         new Notification('Payment Request', {
                             body: `A payment of ${payload.amount} NGN has been requested by ${printer.fullName}. Click to upload your receipt.`,
-                            tag: `payment-request-${payload.$id}`
+                            tag: `payment-request-${payload.$id}`,
+                            silent: false,
+                            vibrate: [200, 100, 200]
+                        });
+                    };
+
+                    if (Notification.permission === 'granted') {
+                        showNotification();
+                    } else if (Notification.permission !== 'denied') {
+                        Notification.requestPermission().then(permission => {
+                            if (permission === 'granted') {
+                                showNotification();
+                            }
                         });
                     }
                 } else if (payload.status === 'confirmed') {
                     toast.success(`Payment confirmed by ${printer.fullName}!`, {
-                        duration: 8000,
+                        duration: 2000,
                     });
                     if (Notification.permission === 'granted') {
                         new Notification('Payment Confirmed', {
-                            body: `Your payment has been confirmed by ${printer.fullName}. Your job will be attended to shortly.`
+                            body: `Your payment has been confirmed by ${printer.fullName}. Your job will be attended to shortly.`,
+                            silent: false,
+                            vibrate: [200, 100, 200]
                         });
                     }
                 }
