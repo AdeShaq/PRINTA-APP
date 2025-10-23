@@ -237,6 +237,10 @@ export const executeVerification = async (payload: object) => {
         throw new Error(result.stderr);
     }
 
+    if (!result.response) {
+        throw new Error('No response from server. Please try again.');
+    }
+
     const response = JSON.parse(result.response);
 
     if (!response.success) {
