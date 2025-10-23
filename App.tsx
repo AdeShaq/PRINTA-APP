@@ -26,15 +26,14 @@ function App() {
         <Toaster
           position="top-center"
           toastOptions={{
+            duration: 2000,
             success: {
-              duration: 2000,
               style: {
                 background: '#F0FDF4',
                 color: '#166534',
               },
             },
             error: {
-              duration: 2000,
               style: {
                 background: '#FEF2F2',
                 color: '#991B1B',
