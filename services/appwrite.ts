@@ -1,4 +1,4 @@
-import { Client, Account, Databases, Storage, ID, Query, Permission, Role } from 'appwrite';
+import { Client, Account, Databases, Storage, ID, Functions } from 'appwrite';
 import type { Printer, PrintJob } from '../types';
 import { getCustomerId } from './history';
 
@@ -16,6 +16,7 @@ client.setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
 export const account = new Account(client);
 export const databases = new Databases(client);
 export const storage = new Storage(client);
+const functions = new Functions(client);
 
 // --- PRINTER FUNCTIONS ---
 
