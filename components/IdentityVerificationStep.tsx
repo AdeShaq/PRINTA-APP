@@ -1,0 +1,192 @@
+import React, { useState, useRef, useEffect } from 'react';
+import QRCode from 'qrcode';
+import { uploadFileToStorage, updateJobVerificationData } from '../services/appwrite';
+import { SpinnerIcon } from './icons';
+import toast from 'react-hot-toast';
+
+interface IdentityVerificationStepProps {
+    jobIds: string[];
+    customerName: string;
+    onComplete: () => void;
+}
+
+const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ jobIds, customerName, onComplete }) => {
+    const [step, setStep] = useState<'camera' | 'uploading' | 'generated'>('camera');
+    const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
+    const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const [stream, setStream] = useState<MediaStream | null>(null);
+
+    useEffect(() => {
+        startCamera();
+        return () => stopCamera();
+    }, []);
+
+    const startCamera = async () => {
+        try {
+            const mediaStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user' },
+                audio: false
+            });
+            setStream(mediaStream);
+            if (videoRef.current) {
+                videoRef.current.srcObject = mediaStream;
+            }
+        } catch (err) {
+            console.error("Error accessing camera:", err);
+            toast.error("Could not access camera. Please allow camera permissions.");
+        }
+    };
+
+    const stopCamera = () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            setStream(null);
+        }
+    };
+
+    const takePhoto = () => {
+        if (videoRef.current && canvasRef.current) {
+            const video = videoRef.current;
+            const canvas = canvasRef.current;
+            const context = canvas.getContext('2d');
+
+            if (context) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                canvas.toBlob((blob) => {
+                    if (blob) {
+                        setPhotoBlob(blob);
+                        stopCamera();
+                    }
+                }, 'image/jpeg', 0.8);
+            }
+        }
+    };
+
+    const retakePhoto = () => {
+        setPhotoBlob(null);
+        startCamera();
+    };
+
+    const handleConfirmAndGenerate = async () => {
+        if (!photoBlob) return;
+
+        setStep('uploading');
+        try {
+            // 1. Upload Photo
+            const file = new File([photoBlob], `verification_${jobIds[0]}_${Date.now()}.jpg`, { type: 'image/jpeg' });
+            const uploadResponse = await uploadFileToStorage(file); // Should verify this returns { $id: ... } or similar
+
+            // 2. Update Jobs
+            await Promise.all(jobIds.map(id => updateJobVerificationData(id, uploadResponse.$id)));
+
+            // 3. Generate QR
+            // The QR should verify the user. We can embed the Job ID and Customer Info.
+            const verificationPayload = JSON.stringify({
+                type: 'remote_verification',
+                jobIds: jobIds,
+                customerName: customerName,
+                timestamp: Date.now()
+            });
+
+            const qrUrl = await QRCode.toDataURL(verificationPayload, { width: 300 });
+            setQrCodeUrl(qrUrl);
+            setStep('generated');
+            toast.success("Identity Pass Generated!");
+            onComplete();
+        } catch (error) {
+            console.error("Verification generation failed:", error);
+            toast.error("Failed to generate pass. Please try again.");
+            setStep('camera');
+        }
+    };
+
+    return (
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in duration-300">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+                Identity Verification Pass
+            </h3>
+
+            {step === 'camera' && !photoBlob && (
+                <div className="flex flex-col items-center space-y-4">
+                    <div className="relative w-full max-w-sm aspect-[3/4] bg-black rounded-lg overflow-hidden shadow-inner">
+                        <video
+                            ref={videoRef}
+                            autoPlay
+                            playsInline
+                            muted
+                            className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none border-2 border-white/30 rounded-lg m-4">
+                            <span className="text-white/50 text-sm font-medium bg-black/20 px-3 py-1 rounded-full backdrop-blur-sm">Align face here</span>
+                        </div>
+                    </div>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 text-center">
+                        Please take a clear photo of yourself to verify this remote job.
+                    </p>
+                    <button
+                        onClick={takePhoto}
+                        className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-md transition-colors flex items-center justify-center gap-2"
+                    >
+                        <div className="w-5 h-5 border-2 border-white rounded-full"></div>
+                        Snap Photo
+                    </button>
+                    <canvas ref={canvasRef} className="hidden" />
+                </div>
+            )}
+
+            {step === 'camera' && photoBlob && (
+                <div className="flex flex-col items-center space-y-4">
+                    <div className="relative w-full max-w-sm aspect-[3/4] bg-black rounded-lg overflow-hidden shadow-inner">
+                        <img
+                            src={URL.createObjectURL(photoBlob)}
+                            alt="Verification Preview"
+                            className="w-full h-full object-cover"
+                        />
+                    </div>
+                    <div className="flex gap-3 w-full">
+                        <button
+                            onClick={retakePhoto}
+                            className="flex-1 py-2.5 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+                        >
+                            Retake
+                        </button>
+                        <button
+                            onClick={handleConfirmAndGenerate}
+                            className="flex-1 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg shadow-md transition-colors"
+                        >
+                            Generate Pass
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {step === 'uploading' && (
+                <div className="flex flex-col items-center justify-center py-12 space-y-4">
+                    <SpinnerIcon className="w-10 h-10 text-blue-600 animate-spin" />
+                    <p className="text-slate-600 dark:text-slate-300 font-medium">Securing your identity...</p>
+                </div>
+            )}
+
+            {step === 'generated' && (
+                <div className="flex flex-col items-center space-y-6 pt-2">
+                    <div className="bg-white p-4 rounded-xl shadow-lg border border-slate-100">
+                        <img src={qrCodeUrl} alt="Identity QR Code" className="w-64 h-64" />
+                    </div>
+                    <div className="text-center space-y-2">
+                        <p className="text-emerald-600 dark:text-emerald-400 font-bold text-lg">Verification Ready</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+                            Show this QR code to the printer when you pick up your job.
+                        </p>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default IdentityVerificationStep;

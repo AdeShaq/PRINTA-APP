@@ -11,13 +11,14 @@ import { getCustomerId } from '../services/history';
 import Footer from './Footer';
 import PillNav from './PillNav';
 import ThemeToggleButton from './ThemeToggleButton';
+import IdentityVerificationStep from './IdentityVerificationStep';
 
 interface UploadableFile {
-  id: string;
-  file: File;
-  status: 'pending' | 'uploading' | 'success' | 'error';
-  errorMessage?: string;
-  progress: number;
+    id: string;
+    file: File;
+    status: 'pending' | 'uploading' | 'success' | 'error';
+    errorMessage?: string;
+    progress: number;
 }
 
 const CustomerPage: React.FC = () => {
@@ -30,10 +31,11 @@ const CustomerPage: React.FC = () => {
     const [jobDescription, setJobDescription] = useState('');
     const [pickupTime, setPickupTime] = useState('');
     const [customerContact, setCustomerContact] = useState('');
-    
+    const [createdJobIds, setCreatedJobIds] = useState<string[]>([]);
+
     const [uploadableFiles, setUploadableFiles] = useState<UploadableFile[]>([]);
     const [isUploading, setIsUploading] = useState(false);
-    
+
     const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
     const [selectedFile, setSelectedFile] = useState<UploadableFile | null>(null);
 
@@ -41,7 +43,7 @@ const CustomerPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [isConfigError, setIsConfigError] = useState(false);
     const [bankRedirectInfo, setBankRedirectInfo] = useState<string | null>(null);
-    
+
     const [totalBytes, setTotalBytes] = useState(0);
     const [uploadedBytes, setUploadedBytes] = useState(0);
 
@@ -64,9 +66,9 @@ const CustomerPage: React.FC = () => {
                 if ('Notification' in window && Notification.permission === 'granted') {
                     new Notification('Print Job Reminder', {
                         body: "It's a good idea to set an alarm on your device for your pickup time.",
-                    tag: 'set-alarm-reminder',
-                    silent: false,
-                    vibrate: [200, 100, 200]
+                        tag: 'set-alarm-reminder',
+                        silent: false,
+                        vibrate: [200, 100, 200]
                     });
 
                     const timeToPickup = pickupDate.getTime() - now.getTime();
@@ -136,7 +138,7 @@ const CustomerPage: React.FC = () => {
         const fullName = searchParams.get('fullName');
         const bankName = searchParams.get('bankName');
         const accountNumber = searchParams.get('accountNumber');
-        
+
         if (printerId && fullName && bankName && accountNumber) {
             const printerData: Printer = {
                 uid: printerId, fullName, bankName, accountNumber,
@@ -216,7 +218,7 @@ const CustomerPage: React.FC = () => {
         navigator.clipboard.writeText(printer.accountNumber);
         toast.success('Account number copied to clipboard.', { duration: 2000 });
     };
-    
+
     const handleBankRedirect = () => {
         if (!printer) return;
         navigator.clipboard.writeText(printer.accountNumber).catch(err => console.error('Failed to copy:', err));
@@ -298,6 +300,7 @@ const CustomerPage: React.FC = () => {
         setError(null);
         setIsConfigError(false);
         setIsUploading(true);
+        setCreatedJobIds([]);
 
         let currentUploadedBytes = 0;
 
@@ -315,7 +318,7 @@ const CustomerPage: React.FC = () => {
                     }
                 );
 
-                await createJobDocument(
+                const job = await createJobDocument(
                     printerId,
                     customerName,
                     fileToUpload.file,
@@ -327,6 +330,9 @@ const CustomerPage: React.FC = () => {
                         customerContact: jobType === 'Remote' ? customerContact : undefined,
                     }
                 );
+
+                const newJobId = job.$id;
+                setCreatedJobIds(prev => [...prev, newJobId]);
 
                 currentUploadedBytes += fileToUpload.file.size;
                 setUploadedBytes(currentUploadedBytes);
@@ -354,7 +360,7 @@ const CustomerPage: React.FC = () => {
 
         setIsUploading(false);
     };
-    
+
     const FilePreviewModal: React.FC<{
         isOpen: boolean;
         onClose: () => void;
@@ -409,7 +415,7 @@ const CustomerPage: React.FC = () => {
             </div>
         );
     };
-    
+
     const ConfigurationError = () => (
         <div role="alert" className="text-sm text-amber-800 bg-amber-50 p-4 rounded-md border border-amber-200 mt-4">
             <h4 className="font-bold">Configuration Needed</h4>
@@ -421,7 +427,7 @@ const CustomerPage: React.FC = () => {
             </p>
         </div>
     );
-    
+
     if (loading) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-slate-500 dark:text-slate-400 animate-pulse">Loading Printer Profile...</p></div>;
     if (error && !printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600 bg-red-100 dark:bg-red-900/20 dark:text-red-400 p-4 rounded-md">{error}</p></div>;
     if (!printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
@@ -429,7 +435,7 @@ const CustomerPage: React.FC = () => {
     return (
         <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col">
             <main className="flex-grow flex items-center justify-center p-4">
-                <div className="relative w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)'}}>
+                <div className="relative w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)' }}>
                     <div className="absolute top-4 left-4">
                         <button onClick={() => navigate('/code')} className="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors" aria-label="Go back">
                             <ArrowLeftIcon className="w-6 h-6" />
@@ -483,9 +489,19 @@ const CustomerPage: React.FC = () => {
                                     <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
                                     <h3 className="mt-2 text-lg font-semibold">Upload Successful!</h3>
                                     <p className="mt-1 text-sm">Your file(s) have been sent to the printer.</p>
-                                    <button onClick={() => { setUploadableFiles([]); setTotalBytes(0); setUploadedBytes(0); }} className="mt-4 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 dark:bg-blue-900/50 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/80 rounded-md">
+                                    <button onClick={() => { setUploadableFiles([]); setTotalBytes(0); setUploadedBytes(0); setCreatedJobIds([]); }} className="mt-4 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 dark:bg-blue-900/50 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/80 rounded-md">
                                         Send More Files
                                     </button>
+
+                                    {jobType === 'Remote' && createdJobIds.length > 0 && (
+                                        <div className="mt-8 text-left border-t border-slate-200 dark:border-slate-700 pt-6">
+                                            <IdentityVerificationStep
+                                                jobIds={createdJobIds}
+                                                customerName={customerName}
+                                                onComplete={() => { }}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
                             ) : (
                                 <div className="space-y-4">
@@ -498,7 +514,7 @@ const CustomerPage: React.FC = () => {
                                         <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700 dark:text-slate-300">File(s) to Print</label>
                                         <div className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-slate-600 border-dashed rounded-md ${!customerName ? 'opacity-50 cursor-not-allowed' : ''}`}>
                                             <div className="space-y-1 text-center">
-                                                <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400 dark:text-slate-500"/>
+                                                <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400 dark:text-slate-500" />
                                                 <div className="flex text-sm text-gray-600 dark:text-slate-400">
                                                     <label htmlFor="file-upload" className={`relative rounded-md font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500 ${!customerName ? 'cursor-not-allowed' : 'cursor-pointer bg-white dark:bg-slate-800'}`}>
                                                         <span>Select file(s)</span>
@@ -538,7 +554,7 @@ const CustomerPage: React.FC = () => {
                                         </div>
                                     )}
 
-                                    { isUploading && (
+                                    {isUploading && (
                                         <div className="my-4" aria-live="polite">
                                             <div className="flex justify-between mb-1 gap-4">
                                                 <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Overall Progress</span>

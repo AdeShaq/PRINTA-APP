@@ -156,6 +156,9 @@ export const listJobs = async (printerId: string): Promise<PrintJob[]> => {
         pickupTime: doc.pickupTime,
         customerContact: doc.customerContact,
         customerId: doc.customerId,
+        verificationStatus: doc.verificationStatus,
+        customerPhotoId: doc.customerPhotoId,
+        customerPhotoUrl: doc.customerPhotoUrl,
     }));
 };
 
@@ -221,6 +224,20 @@ export const updateJobStatus = async (jobId: string, status: 'pending' | 'comple
         JOBS_COLLECTION_ID,
         jobId,
         { status }
+    );
+};
+
+export const updateJobVerificationData = async (jobId: string, photoId: string): Promise<void> => {
+    const photoUrl = storage.getFileView(UPLOADS_BUCKET_ID, photoId).toString();
+    await databases.updateDocument(
+        APPWRITE_DATABASE_ID,
+        JOBS_COLLECTION_ID,
+        jobId,
+        {
+            verificationStatus: 'ready_to_scan',
+            customerPhotoId: photoId,
+            customerPhotoUrl: photoUrl
+        }
     );
 };
 

@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import Header from './Header';
 import Footer from './Footer';
 import { useAuth } from '../hooks/useAuth';
-import { 
+import {
     client,
     listJobs,
     deleteJob,
@@ -23,7 +23,9 @@ import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 import Tour from './Tour';
 import SupportButton from './SupportButton';
+
 import RequestPaymentModal from './RequestPaymentModal';
+import VerificationScannerModal from './VerificationScannerModal';
 
 const DashboardPage: React.FC = () => {
     const { user } = useAuth();
@@ -46,6 +48,9 @@ const DashboardPage: React.FC = () => {
     const [isRequestingPayment, setIsRequestingPayment] = useState(false);
     const [selectedReceipt, setSelectedReceipt] = useState<any | null>(null);
     const audioContextRef = useRef<AudioContext | null>(null);
+
+    const [isVerificationModalOpen, setIsVerificationModalOpen] = useState(false);
+    const [verificationJob, setVerificationJob] = useState<PrintJob | null>(null);
 
     // Refs for tour
     const welcomeRef = useRef(null);
@@ -135,7 +140,7 @@ const DashboardPage: React.FC = () => {
 
     useEffect(() => {
         if (!user) return;
-        
+
         let unsubscribe: (() => void) | undefined;
 
         const setup = async () => {
@@ -171,7 +176,7 @@ const DashboardPage: React.FC = () => {
                         setJobs(currentJobs => currentJobs.map(job => job.id === eventDoc.id ? eventDoc : job));
                     }
                     if (response.events.some(e => e.includes('.delete'))) {
-                       setJobs(currentJobs => currentJobs.filter(job => job.id !== eventDoc.id));
+                        setJobs(currentJobs => currentJobs.filter(job => job.id !== eventDoc.id));
                     }
                 });
 
@@ -211,14 +216,14 @@ const DashboardPage: React.FC = () => {
         };
 
         setup();
-        
+
         return () => {
             if (unsubscribe) {
                 unsubscribe();
             }
         };
     }, [user, retryCount]);
-    
+
     const jobCounts = useMemo(() => {
         return {
             all: jobs.length,
@@ -277,7 +282,7 @@ const DashboardPage: React.FC = () => {
             .filter(job => {
                 const matchesSearch = job.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                     job.fileName.toLowerCase().includes(searchTerm.toLowerCase());
-                
+
                 const matchesStatus = statusFilter === 'all' || job.status === statusFilter;
 
                 return matchesSearch && matchesStatus;
@@ -309,10 +314,10 @@ const DashboardPage: React.FC = () => {
             setSelectedJobs(filteredAndSortedJobs.map(job => job.id));
         }
     };
-    
+
     const handleMarkAsComplete = async (jobId: string) => {
         const originalJobs = [...jobs];
-        setJobs(prevJobs => prevJobs.map(j => j.id === jobId ? {...j, status: 'completed'} : j));
+        setJobs(prevJobs => prevJobs.map(j => j.id === jobId ? { ...j, status: 'completed' } : j));
         try {
             await updateJobStatus(jobId, 'completed');
         } catch (error) {
@@ -325,16 +330,16 @@ const DashboardPage: React.FC = () => {
         if (selectedJobs.length === 0) return;
         const jobsToUpdate = jobs.filter(job => selectedJobs.includes(job.id) && job.status === 'pending');
         if (jobsToUpdate.length === 0) return;
-        
+
         const idsToUpdate = jobsToUpdate.map(j => j.id);
         const originalJobs = [...jobs];
         setJobs(prevJobs => prevJobs.map(job => idsToUpdate.includes(job.id) ? { ...job, status: 'completed' } : job));
         setSelectedJobs([]);
         try {
-          await updateMultipleJobsStatuses(idsToUpdate, 'completed');
+            await updateMultipleJobsStatuses(idsToUpdate, 'completed');
         } catch (error) {
-          setJobs(originalJobs);
-          toast.error('Could not update all job statuses.');
+            setJobs(originalJobs);
+            toast.error('Could not update all job statuses.');
         }
     };
 
@@ -346,10 +351,10 @@ const DashboardPage: React.FC = () => {
             setJobs(prevJobs => prevJobs.filter(job => !selectedJobs.includes(job.id)));
             setSelectedJobs([]);
             try {
-              await deleteMultipleJobs(jobsToDelete);
+                await deleteMultipleJobs(jobsToDelete);
             } catch (error) {
-              setJobs(originalJobs);
-              toast.error('Could not delete all selected jobs.');
+                setJobs(originalJobs);
+                toast.error('Could not delete all selected jobs.');
             }
         }
     };
@@ -360,14 +365,14 @@ const DashboardPage: React.FC = () => {
             setJobs(prevJobs => prevJobs.filter(j => j.id !== job.id));
             setSelectedJobs(prev => prev.filter(id => id !== job.id));
             try {
-              await deleteJob(job);
+                await deleteJob(job);
             } catch (error) {
-              setJobs(originalJobs);
-              toast.error('Could not delete job.');
+                setJobs(originalJobs);
+                toast.error('Could not delete job.');
             }
         }
     };
-    
+
     const handleDownload = async (fileUrl: string, fileName: string) => {
         try {
             toast.loading('Downloading file...', { id: 'download-toast' });
@@ -390,7 +395,7 @@ const DashboardPage: React.FC = () => {
             window.open(fileUrl, '_blank');
         }
     };
-    
+
     const handlePrintFile = (fileUrl: string, fileName: string) => {
         const isImage = /\.(jpg|jpeg|png|gif)$/i.test(fileName);
 
@@ -423,7 +428,7 @@ const DashboardPage: React.FC = () => {
             handleDownload(fileUrl, fileName);
         }
     };
-    
+
     const handleShare = async (job: PrintJob) => {
         if (navigator.share) {
             try {
@@ -476,7 +481,7 @@ const DashboardPage: React.FC = () => {
         return (
             <div ref={isFirst ? jobCardRef : null} className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-all ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700 border' : 'bg-white dark:bg-slate-800'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
                 <div className="flex-shrink-0 pt-1 sm:pt-0">
-                    <input 
+                    <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => onSelect(job.id)}
@@ -503,12 +508,12 @@ const DashboardPage: React.FC = () => {
                         </div>
                         <p className="text-sm text-gray-600 dark:text-gray-400">From: <span className="font-medium">{job.customerName}</span></p>
                         <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
-                          <p className="text-xs text-gray-400 dark:text-gray-500">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
-                          {job.status === 'pending' && job.expiresAt && (
-                              <p className="text-xs text-amber-600 font-medium">
-                                  {getTimeRemaining(job.expiresAt)}
-                              </p>
-                          )}
+                            <p className="text-xs text-gray-400 dark:text-gray-500">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
+                            {job.status === 'pending' && job.expiresAt && (
+                                <p className="text-xs text-amber-600 font-medium">
+                                    {getTimeRemaining(job.expiresAt)}
+                                </p>
+                            )}
                         </div>
                         {job.jobType === 'Remote' && (
                             <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2 text-sm">
@@ -516,9 +521,15 @@ const DashboardPage: React.FC = () => {
                                 <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Pickup Time:</strong> {job.pickupTime ? new Date(job.pickupTime).toLocaleString() : 'N/A'}</p>
                                 <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Contact:</strong> {job.customerContact || 'N/A'}</p>
                                 {job.status === 'pending' && (
-                                    <div className="pt-2">
-                                        <button onClick={() => handleRequestPayment(job)} className="w-full mt-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                    <div className="pt-2 flex flex-col gap-2">
+                                        <button onClick={() => handleRequestPayment(job)} className="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                                             Request Payment
+                                        </button>
+                                        <button
+                                            onClick={() => { setVerificationJob(job); setIsVerificationModalOpen(true); }}
+                                            className="w-full px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 border border-transparent rounded-md shadow-sm hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                        >
+                                            Verify Customer
                                         </button>
                                     </div>
                                 )}
@@ -527,7 +538,7 @@ const DashboardPage: React.FC = () => {
                     </div>
                     <div ref={isFirst ? jobCardActionsRef : null} className="flex items-center space-x-1 sm:space-x-2 justify-end">
                         {job.status === 'pending' && (
-                             <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 dark:text-green-500 hover:bg-green-100 dark:hover:bg-green-900/40 hover:text-green-700 dark:hover:text-green-400 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
+                            <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 dark:text-green-500 hover:bg-green-100 dark:hover:bg-green-900/40 hover:text-green-700 dark:hover:text-green-400 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
                                 <CheckIcon className="w-5 h-5" />
                             </button>
                         )}
@@ -577,7 +588,7 @@ const DashboardPage: React.FC = () => {
             </div>
         );
     };
-    
+
     const renderContent = () => {
         if (loading) {
             return <p className="text-center text-gray-500 dark:text-gray-400">Loading...</p>;
@@ -640,16 +651,16 @@ const DashboardPage: React.FC = () => {
                 </div>
             );
         }
-        
+
         if (jobs.length === 0) {
             return (
-                 <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-lg shadow">
+                <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-lg shadow">
                     <h3 className="text-lg font-medium text-gray-900 dark:text-white">No new jobs yet</h3>
                     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">New file requests will appear here in real-time.</p>
                 </div>
             )
         }
-        
+
         return (
             <>
                 <div className="flex flex-col sm:flex-row items-center justify-between mb-4 px-1 gap-4">
@@ -694,20 +705,20 @@ const DashboardPage: React.FC = () => {
                 {filteredAndSortedJobs.length > 0 ? (
                     <div className="space-y-4">
                         {filteredAndSortedJobs.map((job, index) =>
-                            <JobCard 
-                                key={job.id} 
-                                job={job} 
-                                isSelected={selectedJobs.includes(job.id)} 
+                            <JobCard
+                                key={job.id}
+                                job={job}
+                                isSelected={selectedJobs.includes(job.id)}
                                 onSelect={handleSelectJob}
                                 isFirst={index === 0}
                             />
                         )}
                     </div>
                 ) : (
-                     <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-lg shadow">
+                    <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-lg shadow">
                         <h3 className="text-lg font-medium text-gray-900 dark:text-white">No Matching Jobs</h3>
                         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                           {searchTerm ? `Your search for "${searchTerm}" did not match any jobs.` : `There are no ${statusFilter} jobs.`}
+                            {searchTerm ? `Your search for "${searchTerm}" did not match any jobs.` : `There are no ${statusFilter} jobs.`}
                         </p>
                     </div>
                 )}
@@ -789,7 +800,7 @@ const DashboardPage: React.FC = () => {
                         />
                     </div>
                     <div ref={sortDropdownRef} className="flex-shrink-0">
-                         <select
+                        <select
                             value={sortBy}
                             onChange={(e) => setSortBy(e.target.value)}
                             className="block w-full sm:w-auto pl-3 pr-10 py-2 text-base border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-200 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
@@ -803,7 +814,7 @@ const DashboardPage: React.FC = () => {
                     </div>
                 </div>
                 <div ref={selectAllRef}>
-                {renderContent()}
+                    {renderContent()}
                 </div>
 
             </main>
@@ -827,6 +838,14 @@ const DashboardPage: React.FC = () => {
                     onSubmit={submitPaymentRequest}
                     customerName={selectedJobForPayment.customerName}
                     isLoading={isRequestingPayment}
+                />
+            )}
+            {isVerificationModalOpen && verificationJob && (
+                <VerificationScannerModal
+                    isOpen={isVerificationModalOpen}
+                    onClose={() => setIsVerificationModalOpen(false)}
+                    onVerify={() => handleMarkAsComplete(verificationJob.id)}
+                    job={verificationJob}
                 />
             )}
             {selectedReceipt && (
