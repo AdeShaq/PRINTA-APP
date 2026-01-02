@@ -121,10 +121,10 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
 
                             <div className="w-full bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-200 dark:border-slate-600">
                                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">Customer Verification Photo</p>
-                                {job.customerPhotoUrl ? (
+                                {scannedPhotoUrl ? (
                                     <div className="aspect-[3/4] w-full bg-black rounded-lg overflow-hidden">
                                         <img
-                                            src={job.customerPhotoUrl}
+                                            src={scannedPhotoUrl}
                                             alt="Customer Selfie"
                                             className="w-full h-full object-cover"
                                         />

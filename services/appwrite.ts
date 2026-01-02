@@ -9,7 +9,7 @@ const APPWRITE_DATABASE_ID = '68bdcbba00286717ec0c';
 const PRINTERS_COLLECTION_ID = 'printers';
 const JOBS_COLLECTION_ID = 'jobs';
 const RECEIPTS_COLLECTION_ID = 'receipts';
-const UPLOADS_BUCKET_ID = '68bdd25b00119d90d776';
+export const UPLOADS_BUCKET_ID = '68bdd25b00119d90d776';
 export const client = new Client();
 client.setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
 
