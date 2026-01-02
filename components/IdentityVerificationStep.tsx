@@ -76,21 +76,36 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
         if (!photoBlob) return;
 
         setStep('uploading');
+        let uploadedFileId: string | null = null;
+
         try {
             // 1. Upload Photo
-            const file = new File([photoBlob], `verification_${jobIds[0]}_${Date.now()}.jpg`, { type: 'image/jpeg' });
-            const uploadResponse = await uploadFileToStorage(file); // Should verify this returns { $id: ... } or similar
+            try {
+                const file = new File([photoBlob], `verification_${jobIds[0] || 'unknown'}_${Date.now()}.jpg`, { type: 'image/jpeg' });
+                const uploadResponse = await uploadFileToStorage(file);
+                uploadedFileId = uploadResponse.$id;
+            } catch (uploadError) {
+                console.error("Photo upload failed:", uploadError);
+                throw new Error("Could not upload photo. Please check your connection.");
+            }
 
-            // 2. Update Jobs
-            await Promise.all(jobIds.map(id => updateJobVerificationData(id, uploadResponse.$id)));
+            // 2. Update Jobs (Best Effort)
+            try {
+                if (uploadedFileId) {
+                    await Promise.all(jobIds.map(id => updateJobVerificationData(id, uploadedFileId!)));
+                }
+            } catch (dbError) {
+                console.warn("Could not update job documents with verification data (likely permission issue), but proceeding with QR generation.", dbError);
+                // We proceed because we can embed the photoId in the QR code as a fallback.
+            }
 
             // 3. Generate QR
-            // The QR should verify the user. We can embed the Job ID and Customer Info.
             const verificationPayload = JSON.stringify({
                 type: 'remote_verification',
                 jobIds: jobIds,
                 customerName: customerName,
-                timestamp: Date.now()
+                timestamp: Date.now(),
+                photoId: uploadedFileId // Fallback if DB update failed
             });
 
             const qrUrl = await QRCode.toDataURL(verificationPayload, { width: 300 });
@@ -98,9 +113,10 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
             setStep('generated');
             toast.success("Identity Pass Generated!");
             onComplete();
-        } catch (error) {
+
+        } catch (error: any) {
             console.error("Verification generation failed:", error);
-            toast.error("Failed to generate pass. Please try again.");
+            toast.error(error.message || "Failed to generate pass. Please try again.");
             setStep('camera');
         }
     };

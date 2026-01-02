@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { PrintJob } from '../types';
+import { storage, UPLOADS_BUCKET_ID } from '../services/appwrite';
 import { CheckCircleIcon, AlertTriangleIcon, UserIcon } from './icons';
 import toast from 'react-hot-toast';
 
@@ -14,6 +15,7 @@ interface VerificationScannerModalProps {
 const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isOpen, onClose, onVerify, job }) => {
     const [scanResult, setScanResult] = useState<'pending' | 'success' | 'error'>('pending');
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [scannedPhotoUrl, setScannedPhotoUrl] = useState<string | null>(null);
     const scannerRef = useRef<Html5QrcodeScanner | null>(null);
 
     useEffect(() => {
@@ -50,6 +52,15 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                     if (scannerRef.current) {
                         scannerRef.current.clear();
                     }
+
+                    // Fallback logic: If job doesn't have photoUrl (DB update failed), check QR payload
+                    if (!job.customerPhotoUrl && data.photoId) {
+                        const fallbackUrl = storage.getFileView(UPLOADS_BUCKET_ID, data.photoId).toString();
+                        setScannedPhotoUrl(fallbackUrl);
+                    } else {
+                        setScannedPhotoUrl(job.customerPhotoUrl || null);
+                    }
+
                     setScanResult('success');
                     toast.success("QR Code Matched!");
                 } else {
