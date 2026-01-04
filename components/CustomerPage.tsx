@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { getPrinter, uploadFileToStorage, createJobDocument } from '../services/appwrite';
 import { addScannedPrinter, addFileToHistory } from '../services/history';
 import type { Printer } from '../types';
-import { ArrowLeftIcon, CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon, PhoneIcon } from './icons';
+import { ArrowLeftIcon, CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon, PhoneIcon, VolumeUpIcon, XIcon } from './icons';
 import { findBank } from '../services/bankInfo';
 import { client, getReceiptsCollectionId } from '../services/appwrite';
 import { getCustomerId } from '../services/history';
@@ -25,6 +25,8 @@ const CustomerPage: React.FC = () => {
     const { printerId } = useParams<{ printerId: string }>();
     const location = useLocation();
     const navigate = useNavigate();
+    const [soundReady, setSoundReady] = useState(false);
+    const audioContextRef = React.useRef<AudioContext | null>(null);
     const [printer, setPrinter] = useState<Printer | null>(null);
     const [customerName, setCustomerName] = useState('');
     const [jobType, setJobType] = useState<'On-Site' | 'Remote'>('On-Site');
@@ -50,6 +52,62 @@ const CustomerPage: React.FC = () => {
     const uploadCompleted = useMemo(() => uploadableFiles.length > 0 && uploadableFiles.every(f => f.status === 'success'), [uploadableFiles]);
     const hasFailedFiles = useMemo(() => uploadableFiles.some(f => f.status === 'error'), [uploadableFiles]);
 
+    const handlePageInteraction = () => {
+        if (soundReady) return;
+        try {
+            const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+            if (!audioContextRef.current) {
+                audioContextRef.current = new AudioContext();
+            }
+            if (audioContextRef.current.state === 'suspended') {
+                audioContextRef.current.resume();
+            }
+            setSoundReady(true);
+        } catch (e) {
+            console.error("Web Audio API warning:", e);
+        }
+    };
+
+    const playNotificationSound = () => {
+        const audioContext = audioContextRef.current;
+        if (!audioContext) return;
+        if (audioContext.state === 'suspended') audioContext.resume();
+
+        try {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(880, audioContext.currentTime); // A5
+            oscillator.frequency.exponentialRampToValueAtTime(440, audioContext.currentTime + 0.5); // Drop to A4
+
+            gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+
+            // Double beep
+            setTimeout(() => {
+                const osc2 = audioContext.createOscillator();
+                const gain2 = audioContext.createGain();
+                osc2.connect(gain2);
+                gain2.connect(audioContext.destination);
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(880, audioContext.currentTime);
+                gain2.gain.setValueAtTime(0.5, audioContext.currentTime);
+                gain2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                osc2.start(audioContext.currentTime);
+                osc2.stop(audioContext.currentTime + 0.5);
+            }, 600);
+
+        } catch (error) {
+            console.error("Sound playback failed", error);
+        }
+    };
+
     useEffect(() => {
         const scheduleNotifications = () => {
             try {
@@ -68,8 +126,9 @@ const CustomerPage: React.FC = () => {
                         body: "It's a good idea to set an alarm on your device for your pickup time.",
                         tag: 'set-alarm-reminder',
                         silent: false,
-                        vibrate: [200, 100, 200]
-                    });
+                        vibrate: [200, 100, 200],
+                        requireInteraction: true
+                    } as any);
 
                     const timeToPickup = pickupDate.getTime() - now.getTime();
 
@@ -79,12 +138,19 @@ const CustomerPage: React.FC = () => {
                     }
 
                     (window as any).pickupNotificationTimeout = setTimeout(() => {
-                        new Notification('Time to Pick Up Your Order!', {
+                        playNotificationSound();
+                        const notification = new Notification('Time to Pick Up Your Order!', {
                             body: `Your print job is scheduled for pickup now from ${printer?.fullName}.`,
                             tag: 'pickup-time-notification',
-                            silent: false,
-                            vibrate: [200, 100, 200]
-                        });
+                            silent: false, // We handle sound manually for better reliability
+                            vibrate: [200, 100, 200],
+                            requireInteraction: true,
+                            icon: '/pwa-192x192.png' // Basic icon if available
+                        } as any);
+                        notification.onclick = () => {
+                            window.focus();
+                            notification.close();
+                        };
                     }, timeToPickup);
                 }
             } catch (error) {
@@ -273,7 +339,7 @@ const CustomerPage: React.FC = () => {
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
-            const newFiles = Array.from(e.target.files).map(file => ({
+            const newFiles = Array.from(e.target.files).map((file: File) => ({
                 id: `${file.name}-${file.lastModified}-${file.size}`,
                 file,
                 status: 'pending' as const,
@@ -433,9 +499,21 @@ const CustomerPage: React.FC = () => {
     if (!printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
 
     return (
-        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col">
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col" onClick={handlePageInteraction}>
             <main className="flex-grow flex items-center justify-center p-4">
                 <div className="relative w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)' }}>
+
+                    {!soundReady && jobType === 'Remote' && (
+                        <div className="absolute -top-14 left-0 right-0 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center justify-between z-50 animate-bounce">
+                            <div className="flex items-center gap-2">
+                                <VolumeUpIcon className="w-5 h-5" />
+                                <span className="text-sm font-medium">Tap here to enable reminder sounds</span>
+                            </div>
+                            <button onClick={(e) => { e.stopPropagation(); handlePageInteraction(); }} className="p-1 hover:bg-blue-700 rounded-full">
+                                <XIcon className="w-4 h-4" />
+                            </button>
+                        </div>
+                    )}
                     <div className="absolute top-4 left-4">
                         <button onClick={() => navigate('/code')} className="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors" aria-label="Go back">
                             <ArrowLeftIcon className="w-6 h-6" />

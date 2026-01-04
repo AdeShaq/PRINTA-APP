@@ -247,18 +247,18 @@ export const executeVerification = async (payload: object) => {
         JSON.stringify(payload), // body
         false, // async
         '/', // path
-        'POST' // method
+        'POST' as any // method - cast to any to avoid Enum import issues for now
     );
 
-    if (result.stderr) {
-        throw new Error(result.stderr);
+    if (result.errors) {
+        throw new Error(result.errors);
     }
 
-    if (!result.response) {
+    if (!result.responseBody) {
         throw new Error('No response from server. Please try again.');
     }
 
-    const response = JSON.parse(result.response);
+    const response = JSON.parse(result.responseBody);
 
     if (!response.success) {
         throw new Error(response.error || 'Verification failed.');

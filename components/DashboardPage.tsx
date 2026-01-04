@@ -253,8 +253,10 @@ const DashboardPage: React.FC = () => {
                                 body: `A job for ${job.customerName} is scheduled for pickup now.`,
                                 tag: `pickup-reminder-${job.id}`,
                                 silent: false,
-                                vibrate: [200, 100, 200]
-                            });
+                                vibrate: [200, 100, 200],
+                                requireInteraction: true
+                            } as any);
+                            playNotificationSound();
                         };
 
                         if (Notification.permission === 'granted') {
@@ -704,7 +706,7 @@ const DashboardPage: React.FC = () => {
                 </div>
                 {filteredAndSortedJobs.length > 0 ? (
                     <div className="space-y-4">
-                        {filteredAndSortedJobs.map((job, index) =>
+                        {filteredAndSortedJobs.map((job, index) => (
                             <JobCard
                                 key={job.id}
                                 job={job}
@@ -712,7 +714,7 @@ const DashboardPage: React.FC = () => {
                                 onSelect={handleSelectJob}
                                 isFirst={index === 0}
                             />
-                        )}
+                        ))}
                     </div>
                 ) : (
                     <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-lg shadow">
