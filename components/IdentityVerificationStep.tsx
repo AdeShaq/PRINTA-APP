@@ -198,6 +198,12 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
                         <img src={qrCodeUrl} alt="Identity QR Code" className="w-64 h-64" />
                     </div>
                     <div className="text-center space-y-2">
+                        {verificationCode && (
+                            <div className="bg-slate-100 dark:bg-slate-700 rounded-lg p-3 mb-2 border border-slate-200 dark:border-slate-600">
+                                <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Verification Code</p>
+                                <p className="text-3xl font-mono font-bold text-slate-900 dark:text-white tracking-[0.2em]">{verificationCode}</p>
+                            </div>
+                        )}
                         <p className="text-emerald-600 dark:text-emerald-400 font-bold text-lg">Verification Ready</p>
                         <p className="text-sm text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
                             Show this QR code to the printer when you pick up your job.

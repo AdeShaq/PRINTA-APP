@@ -133,18 +133,19 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                         <div className="space-y-4">
                             {!showManualInput ? (
                                 <>
-                                    <div id="reader" className="w-full"></div>
-                                    <p className="text-center text-sm text-slate-500">
-                                        Ask the customer to show their "Verification Pass" QR code.
-                                    </p>
-                                    <div className="flex justify-center pt-2">
+                                    <div className="flex justify-center pb-4">
                                         <button
                                             onClick={() => setShowManualInput(true)}
-                                            className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 font-medium underline"
+                                            className="w-full py-2 px-4 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
                                         >
+                                            <span className="font-mono bg-slate-200 dark:bg-slate-600 px-2 py-0.5 rounded text-sm">ABC-123</span>
                                             Enter Code Manually
                                         </button>
                                     </div>
+                                    <div id="reader" className="w-full rounded-lg overflow-hidden border-2 border-slate-100 dark:border-slate-700"></div>
+                                    <p className="text-center text-sm text-slate-500 pt-2">
+                                        or scan the customer's QR code
+                                    </p>
                                 </>
                             ) : (
                                 <div className="space-y-4">
