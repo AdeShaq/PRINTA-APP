@@ -372,9 +372,10 @@ const DashboardPage: React.FC = () => {
         try {
             await setJobVerified(verificationJob.id);
             toast.success("Customer marked as verified!");
-        } catch (error) {
+        } catch (error: any) {
+            console.error("Verification update failed:", error);
             setJobs(originalJobs);
-            toast.error('Could not update verification status.');
+            toast.error(`Verification failed: ${error.message || 'Unknown error'}`);
         }
     };
 
