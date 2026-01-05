@@ -228,12 +228,26 @@ export const updateJobStatus = async (jobId: string, status: 'pending' | 'comple
 };
 
 export const setJobVerified = async (jobId: string): Promise<void> => {
-    await databases.updateDocument(
-        APPWRITE_DATABASE_ID,
-        JOBS_COLLECTION_ID,
-        jobId,
-        { verificationStatus: 'verified' }
-    );
+    try {
+        await databases.updateDocument(
+            APPWRITE_DATABASE_ID,
+            JOBS_COLLECTION_ID,
+            jobId,
+            { verificationStatus: 'verified' }
+        );
+    } catch (error: any) {
+        // Fallback: If the user created enum values WITH quotes (common mistake), try sending it with quotes
+        if (error.message?.includes('invalid format')) {
+            await databases.updateDocument(
+                APPWRITE_DATABASE_ID,
+                JOBS_COLLECTION_ID,
+                jobId,
+                { verificationStatus: "'verified'" }
+            );
+        } else {
+            throw error;
+        }
+    }
 };
 
 export const updateJobVerificationData = async (jobId: string, photoId: string, verificationCode: string): Promise<void> => {

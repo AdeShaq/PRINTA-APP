@@ -24,7 +24,7 @@ export interface PrintJob {
   jobDescription?: string;
   pickupTime?: string;
   customerContact?: string;
-  verificationStatus?: 'pending' | 'ready_to_scan' | 'verified';
+  verificationStatus?: 'pending' | 'ready_to_scan' | 'verified' | "'pending'" | "'ready_to_scan'" | "'verified'";
   verificationCode?: string;
   customerPhotoId?: string;
   customerPhotoUrl?: string;

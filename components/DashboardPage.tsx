@@ -496,7 +496,7 @@ const DashboardPage: React.FC = () => {
         return "Expires soon";
     };
 
-    const JobCard = ({ job, isSelected, onSelect, isFirst }: { job: PrintJob; isSelected: boolean; onSelect: (id: string) => void, isFirst: boolean }) => {
+    const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void, isFirst: boolean }> = ({ job, isSelected, onSelect, isFirst }) => {
         const date = new Date(job.createdAt);
         return (
             <div ref={isFirst ? jobCardRef : null} className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-all ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700 border' : 'bg-white dark:bg-slate-800'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
@@ -542,7 +542,7 @@ const DashboardPage: React.FC = () => {
                                 <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Contact:</strong> {job.customerContact || 'N/A'}</p>
                                 {job.status === 'pending' && (
                                     <div className="pt-2 flex flex-col gap-2">
-                                        {job.verificationStatus === 'verified' ? (
+                                        {job.verificationStatus && (job.verificationStatus === 'verified' || job.verificationStatus === "'verified'") ? (
                                             <div className="w-full px-4 py-2 text-sm font-medium text-green-700 bg-green-100 border border-green-200 rounded-md shadow-sm flex items-center justify-center gap-2 cursor-default">
                                                 <CheckIcon className="w-4 h-4" />
                                                 Customer Verified
