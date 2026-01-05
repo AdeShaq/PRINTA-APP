@@ -99,8 +99,8 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
                     await Promise.all(jobIds.map(id => updateJobVerificationData(id, uploadedFileId!, code)));
                 }
             } catch (dbError) {
-                console.warn("Could not update job documents with verification data (likely permission issue), but proceeding with QR generation.", dbError);
-                // We proceed because we can embed the photoId in the QR code as a fallback.
+                console.error("Critical: Could not update job documents with verification data.", dbError);
+                throw new Error("Connection failed. Could not save verification code. Please try again.");
             }
 
             // 3. Generate QR
