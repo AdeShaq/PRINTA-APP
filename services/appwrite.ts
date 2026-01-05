@@ -227,6 +227,15 @@ export const updateJobStatus = async (jobId: string, status: 'pending' | 'comple
     );
 };
 
+export const setJobVerified = async (jobId: string): Promise<void> => {
+    await databases.updateDocument(
+        APPWRITE_DATABASE_ID,
+        JOBS_COLLECTION_ID,
+        jobId,
+        { verificationStatus: 'verified' }
+    );
+};
+
 export const updateJobVerificationData = async (jobId: string, photoId: string, verificationCode: string): Promise<void> => {
     const photoUrl = storage.getFileView(UPLOADS_BUCKET_ID, photoId).toString();
     await databases.updateDocument(

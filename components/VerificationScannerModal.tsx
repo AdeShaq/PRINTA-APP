@@ -224,7 +224,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                                 onClick={handleConfirm}
                                 className="w-full py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow-lg transition-transform active:scale-95"
                             >
-                                Verify Identity & Complete Job
+                                Confirm Verification
                             </button>
                         </div>
                     )}

@@ -14,7 +14,8 @@ import {
     getReceiptsCollectionId,
     updateUserTourStatus,
     requestPayment,
-    confirmPayment
+    confirmPayment,
+    setJobVerified
 } from '../services/appwrite';
 import { getCustomerId } from '../services/history';
 import type { PrintJob, Printer } from '../types';
@@ -361,6 +362,22 @@ const DashboardPage: React.FC = () => {
         }
     };
 
+    const handleVerificationSuccess = async () => {
+        if (!verificationJob) return;
+
+        // Optimistic update
+        const originalJobs = [...jobs];
+        setJobs(prevJobs => prevJobs.map(j => j.id === verificationJob.id ? { ...j, verificationStatus: 'verified' } : j));
+
+        try {
+            await setJobVerified(verificationJob.id);
+            toast.success("Customer marked as verified!");
+        } catch (error) {
+            setJobs(originalJobs);
+            toast.error('Could not update verification status.');
+        }
+    };
+
     const handleDelete = async (job: PrintJob) => {
         if (window.confirm('Are you sure you want to delete this print job?')) {
             const originalJobs = [...jobs];
@@ -524,14 +541,21 @@ const DashboardPage: React.FC = () => {
                                 <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Contact:</strong> {job.customerContact || 'N/A'}</p>
                                 {job.status === 'pending' && (
                                     <div className="pt-2 flex flex-col gap-2">
+                                        {job.verificationStatus === 'verified' ? (
+                                            <div className="w-full px-4 py-2 text-sm font-medium text-green-700 bg-green-100 border border-green-200 rounded-md shadow-sm flex items-center justify-center gap-2 cursor-default">
+                                                <CheckIcon className="w-4 h-4" />
+                                                Customer Verified
+                                            </div>
+                                        ) : (
+                                            <button
+                                                onClick={() => { setVerificationJob(job); setIsVerificationModalOpen(true); }}
+                                                className="w-full px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 border border-transparent rounded-md shadow-sm hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                            >
+                                                Verify Customer
+                                            </button>
+                                        )}
                                         <button onClick={() => handleRequestPayment(job)} className="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                                             Request Payment
-                                        </button>
-                                        <button
-                                            onClick={() => { setVerificationJob(job); setIsVerificationModalOpen(true); }}
-                                            className="w-full px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 border border-transparent rounded-md shadow-sm hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                                        >
-                                            Verify Customer
                                         </button>
                                     </div>
                                 )}
@@ -846,7 +870,7 @@ const DashboardPage: React.FC = () => {
                 <VerificationScannerModal
                     isOpen={isVerificationModalOpen}
                     onClose={() => setIsVerificationModalOpen(false)}
-                    onVerify={() => handleMarkAsComplete(verificationJob.id)}
+                    onVerify={handleVerificationSuccess}
                     job={verificationJob}
                 />
             )}

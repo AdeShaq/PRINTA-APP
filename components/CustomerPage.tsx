@@ -6,7 +6,8 @@ import { addScannedPrinter, addFileToHistory } from '../services/history';
 import type { Printer } from '../types';
 import { ArrowLeftIcon, CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon, PhoneIcon, VolumeUpIcon, XIcon } from './icons';
 import { findBank } from '../services/bankInfo';
-import { client, getReceiptsCollectionId } from '../services/appwrite';
+import { client, getReceiptsCollectionId, databases, APPWRITE_DATABASE_ID, JOBS_COLLECTION_ID } from '../services/appwrite';
+import { Query } from 'appwrite';
 import { getCustomerId } from '../services/history';
 import Footer from './Footer';
 import PillNav from './PillNav';
@@ -220,6 +221,63 @@ const CustomerPage: React.FC = () => {
             setLoading(false);
         }
     }, [printerId, location.search]);
+
+    // Restore session and check for pending remote jobs
+    useEffect(() => {
+        if (!printerId) return;
+        const sessionKey = `printa_session_${printerId}`;
+        const storedSession = localStorage.getItem(sessionKey);
+
+        if (storedSession) {
+            try {
+                const { name, jobIds } = JSON.parse(storedSession);
+                if (name) setCustomerName(name);
+
+                if (jobIds && Array.isArray(jobIds) && jobIds.length > 0) {
+                    const checkJobs = async () => {
+                        try {
+                            const params = [
+                                Query.equal('$id', jobIds),
+                                Query.equal('status', 'pending'),
+                                Query.equal('jobType', 'Remote')
+                            ];
+
+                            const result = await databases.listDocuments(
+                                APPWRITE_DATABASE_ID,
+                                JOBS_COLLECTION_ID,
+                                params
+                            );
+
+                            if (result.documents.length > 0) {
+                                // We have pending remote jobs, restore the view
+                                setCreatedJobIds(result.documents.map(doc => doc.$id));
+                                setJobType('Remote'); // Force remote to show verification step
+                                toast.success("Restored your active session.", { icon: '🔄' });
+                            }
+                        } catch (e) {
+                            console.error("Failed to restore session", e);
+                        }
+                    };
+                    checkJobs();
+                }
+            } catch (e) {
+                console.error("Error parsing session", e);
+            }
+        }
+    }, [printerId]);
+
+    // Save session on new job creation
+    useEffect(() => {
+        if (printerId && createdJobIds.length > 0 && customerName && jobType === 'Remote') {
+            const sessionKey = `printa_session_${printerId}`;
+            const sessionData = {
+                name: customerName,
+                jobIds: createdJobIds,
+                timestamp: new Date().getTime()
+            };
+            localStorage.setItem(sessionKey, JSON.stringify(sessionData));
+        }
+    }, [createdJobIds, customerName, printerId, jobType]);
 
     useEffect(() => {
         if (!printer) return;
@@ -562,7 +620,7 @@ const CustomerPage: React.FC = () => {
                     </div>
                     <div className="flex-grow overflow-y-auto px-6 sm:px-8 pb-8">
                         <div className="mt-8">
-                            {uploadCompleted ? (
+                            {(uploadCompleted || (jobType === 'Remote' && createdJobIds.length > 0)) ? (
                                 <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-300 rounded-lg border border-green-200 dark:border-green-800/30">
                                     <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
                                     <h3 className="mt-2 text-lg font-semibold">Upload Successful!</h3>

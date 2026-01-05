@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { uploadFileToStorage, updateJobVerificationData } from '../services/appwrite';
-import { SpinnerIcon } from './icons';
-import toast from 'react-hot-toast';
+import { SpinnerIcon, AlertTriangleIcon } from './icons';
+import toast, { Toast } from 'react-hot-toast';
 
 interface IdentityVerificationStepProps {
     jobIds: string[];
@@ -23,6 +23,58 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
         startCamera();
         return () => stopCamera();
     }, []);
+
+    // Screenshot Reminder Toast
+    useEffect(() => {
+        if (step === 'generated') {
+            const toastId = toast.custom((t: Toast) => (
+                <div
+                    className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-md w-full bg-white dark:bg-slate-800 shadow-lg rounded-lg pointer-events-auto flex ring-1 ring-black ring-opacity-5`}
+                >
+                    <div className="flex-1 w-0 p-4">
+                        <div className="flex items-start">
+                            <div className="flex-shrink-0 pt-0.5">
+                                <AlertTriangleIcon className="h-10 w-10 text-amber-500" />
+                            </div>
+                            <div className="ml-3 flex-1">
+                                <p className="text-sm font-medium text-slate-900 dark:text-white">
+                                    Save this Pass!
+                                </p>
+                                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                    Screenshot this now. If your browser cache clears, you might lose this code.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex border-l border-gray-200 dark:border-slate-700">
+                        <button
+                            onClick={() => toast.dismiss(t.id)}
+                            className="w-full border border-transparent rounded-none rounded-r-lg p-4 flex items-center justify-center text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                            I've saved it
+                        </button>
+                    </div>
+                </div>
+            ), {
+                duration: Infinity, // Persistent
+                position: 'top-center',
+            });
+
+            const handleKeyDown = (e: KeyboardEvent) => {
+                if (e.key === 'PrintScreen') {
+                    toast.dismiss(toastId);
+                    toast.success("Screenshot detected! Pass saved.");
+                }
+            };
+
+            window.addEventListener('keyup', handleKeyDown);
+
+            return () => {
+                toast.dismiss(toastId);
+                window.removeEventListener('keyup', handleKeyDown);
+            };
+        }
+    }, [step]);
 
     const startCamera = async () => {
         try {
