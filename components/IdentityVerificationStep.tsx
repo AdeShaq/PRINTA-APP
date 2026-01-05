@@ -95,8 +95,10 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
                 if (uploadedFileId) {
                     // Generate a 6-character alphanumeric code
                     const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-                    setVerificationCode(code);
                     await Promise.all(jobIds.map(id => updateJobVerificationData(id, uploadedFileId!, code)));
+
+                    // Only show the code if the DB update succeeded
+                    setVerificationCode(code);
                 }
             } catch (dbError) {
                 console.error("Critical: Could not update job documents with verification data.", dbError);

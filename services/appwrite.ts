@@ -234,7 +234,7 @@ export const updateJobVerificationData = async (jobId: string, photoId: string, 
         JOBS_COLLECTION_ID,
         jobId,
         {
-            verificationStatus: 'ready_to_scan',
+            // Removed verificationStatus to prevent Enum mismatches
             verificationCode: verificationCode,
             customerPhotoId: photoId,
             customerPhotoUrl: photoUrl
