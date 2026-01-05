@@ -17,6 +17,7 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [stream, setStream] = useState<MediaStream | null>(null);
+    const [verificationCode, setVerificationCode] = useState<string | null>(null);
 
     useEffect(() => {
         startCamera();

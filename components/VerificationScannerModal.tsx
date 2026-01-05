@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { PrintJob } from '../types';
-import { storage, UPLOADS_BUCKET_ID } from '../services/appwrite';
+import { storage, UPLOADS_BUCKET_ID, databases, APPWRITE_DATABASE_ID, JOBS_COLLECTION_ID } from '../services/appwrite';
 import { CheckCircleIcon, AlertTriangleIcon, UserIcon } from './icons';
 import toast from 'react-hot-toast';
 
@@ -47,18 +47,30 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
         };
     }, [isOpen, scanResult, showManualInput]);
 
-    const handleManualVerify = () => {
+    const handleManualVerify = async () => {
         const code = manualInputRef.current?.value.trim().toUpperCase();
         if (!code) return;
 
-        if (job.verificationCode && code === job.verificationCode) {
-            setScanResult('success');
-            setScannedPhotoUrl(job.customerPhotoUrl || null);
-            setErrorMessage(null);
-            toast.success("Code Verified!");
-        } else {
-            setErrorMessage("Incorrect verification code.");
-            toast.error("Incorrect code.");
+        try {
+            // Fetch fresh job data to ensure we have the latest verification code
+            const freshJob = await databases.getDocument(
+                APPWRITE_DATABASE_ID,
+                JOBS_COLLECTION_ID,
+                job.id
+            );
+
+            if (freshJob.verificationCode && code === freshJob.verificationCode) {
+                setScanResult('success');
+                setScannedPhotoUrl(freshJob.customerPhotoUrl || null);
+                setErrorMessage(null);
+                toast.success("Code Verified!");
+            } else {
+                setErrorMessage("Incorrect verification code.");
+                toast.error("Incorrect code.");
+            }
+        } catch (err) {
+            console.error("Error verifying code:", err);
+            toast.error("Could not verify code. Please try again.");
         }
     };
 
