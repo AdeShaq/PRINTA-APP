@@ -100,9 +100,11 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
                     // Only show the code if the DB update succeeded
                     setVerificationCode(code);
                 }
-            } catch (dbError) {
+            } catch (dbError: any) {
                 console.error("Critical: Could not update job documents with verification data.", dbError);
-                throw new Error("Connection failed. Could not save verification code. Please try again.");
+                // Extract specific error if available (e.g., AppwriteException)
+                const errorMsg = dbError?.message || "Connection failed. Could not save verification code.";
+                throw new Error(errorMsg);
             }
 
             // 3. Generate QR
