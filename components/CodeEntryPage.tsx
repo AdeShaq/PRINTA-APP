@@ -77,6 +77,18 @@ const CodeEntryPage: React.FC = () => {
                         {error && <p className="mt-3 text-sm text-red-600 animate-pulse">{error}</p>}
                     </form>
                 </div>
+
+                <div className="mt-12 text-center bg-transparent w-full">
+                    <p className="text-sm italic font-medium text-slate-900 dark:text-white inline-block mr-2">
+                        Or are you a printer?
+                    </p>
+                    <button
+                        onClick={() => navigate('/auth')}
+                        className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold italic hover:underline"
+                    >
+                        Sign in
+                    </button>
+                </div>
             </main>
             <PillNav />
             <Footer />

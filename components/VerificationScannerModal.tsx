@@ -14,6 +14,9 @@ interface VerificationScannerModalProps {
 
 const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isOpen, onClose, onVerify, job }) => {
     const [scanResult, setScanResult] = useState<'pending' | 'success' | 'error'>('pending');
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [scannedPhotoUrl, setScannedPhotoUrl] = useState<string | null>(null);
+    const scannerRef = useRef<Html5QrcodeScanner | null>(null);
     const [showManualInput, setShowManualInput] = useState(false);
     const manualInputRef = useRef<HTMLInputElement>(null);
 
