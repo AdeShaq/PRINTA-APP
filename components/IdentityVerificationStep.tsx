@@ -92,7 +92,10 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
             // 2. Update Jobs (Best Effort)
             try {
                 if (uploadedFileId) {
-                    await Promise.all(jobIds.map(id => updateJobVerificationData(id, uploadedFileId!)));
+                    // Generate a 6-character alphanumeric code
+                    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+                    setVerificationCode(code);
+                    await Promise.all(jobIds.map(id => updateJobVerificationData(id, uploadedFileId!, code)));
                 }
             } catch (dbError) {
                 console.warn("Could not update job documents with verification data (likely permission issue), but proceeding with QR generation.", dbError);

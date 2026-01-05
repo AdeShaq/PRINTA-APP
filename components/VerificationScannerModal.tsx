@@ -14,12 +14,11 @@ interface VerificationScannerModalProps {
 
 const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isOpen, onClose, onVerify, job }) => {
     const [scanResult, setScanResult] = useState<'pending' | 'success' | 'error'>('pending');
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
-    const [scannedPhotoUrl, setScannedPhotoUrl] = useState<string | null>(null);
-    const scannerRef = useRef<Html5QrcodeScanner | null>(null);
+    const [showManualInput, setShowManualInput] = useState(false);
+    const manualInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        if (isOpen && scanResult === 'pending') {
+        if (isOpen && scanResult === 'pending' && !showManualInput) {
             // Small delay to ensure DOM is ready
             const timer = setTimeout(() => {
                 const scanner = new Html5QrcodeScanner(
@@ -33,6 +32,9 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
             }, 100);
 
             return () => clearTimeout(timer);
+        } else if (showManualInput && scannerRef.current) {
+            scannerRef.current.clear().catch(console.error);
+            scannerRef.current = null;
         }
 
         return () => {
@@ -40,7 +42,22 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                 scannerRef.current.clear().catch(console.error);
             }
         };
-    }, [isOpen, scanResult]);
+    }, [isOpen, scanResult, showManualInput]);
+
+    const handleManualVerify = () => {
+        const code = manualInputRef.current?.value.trim().toUpperCase();
+        if (!code) return;
+
+        if (job.verificationCode && code === job.verificationCode) {
+            setScanResult('success');
+            setScannedPhotoUrl(job.customerPhotoUrl || null);
+            setErrorMessage(null);
+            toast.success("Code Verified!");
+        } else {
+            setErrorMessage("Incorrect verification code.");
+            toast.error("Incorrect code.");
+        }
+    };
 
     const onScanSuccess = (decodedText: string, decodedResult: any) => {
         try {
@@ -99,16 +116,62 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                 <div className="p-6 flex-grow overflow-y-auto">
                     {scanResult === 'pending' && (
                         <div className="space-y-4">
-                            <div id="reader" className="w-full"></div>
+                            {!showManualInput ? (
+                                <>
+                                    <div id="reader" className="w-full"></div>
+                                    <p className="text-center text-sm text-slate-500">
+                                        Ask the customer to show their "Verification Pass" QR code.
+                                    </p>
+                                    <div className="flex justify-center pt-2">
+                                        <button
+                                            onClick={() => setShowManualInput(true)}
+                                            className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 font-medium underline"
+                                        >
+                                            Enter Code Manually
+                                        </button>
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="space-y-4">
+                                    <div className="text-center">
+                                        <h4 className="text-lg font-medium text-slate-800 dark:text-slate-200">Enter Verification Code</h4>
+                                        <p className="text-sm text-slate-500 mb-4">Enter the 6-character code shown below the customer's QR code.</p>
+                                    </div>
+
+                                    <input
+                                        type="text"
+                                        ref={manualInputRef}
+                                        maxLength={6}
+                                        placeholder="e.g. A7X92B"
+                                        className="w-full text-center text-2xl font-mono tracking-widest p-3 border rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-white uppercase focus:ring-2 focus:ring-blue-500 outline-none"
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') handleManualVerify();
+                                        }}
+                                    />
+
+                                    <div className="flex flex-col gap-3">
+                                        <button
+                                            onClick={handleManualVerify}
+                                            className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow transition-colors"
+                                        >
+                                            Verify Code
+                                        </button>
+                                        <button
+                                            onClick={() => setShowManualInput(false)}
+                                            className="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
+                                        >
+                                            Back to Scanner
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
                             {errorMessage && (
                                 <div className="p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2">
                                     <AlertTriangleIcon className="w-5 h-5" />
                                     <span>{errorMessage}</span>
                                 </div>
                             )}
-                            <p className="text-center text-sm text-slate-500">
-                                Ask the customer to show their "Verification Pass" QR code.
-                            </p>
                         </div>
                     )}
 

@@ -227,7 +227,7 @@ export const updateJobStatus = async (jobId: string, status: 'pending' | 'comple
     );
 };
 
-export const updateJobVerificationData = async (jobId: string, photoId: string): Promise<void> => {
+export const updateJobVerificationData = async (jobId: string, photoId: string, verificationCode: string): Promise<void> => {
     const photoUrl = storage.getFileView(UPLOADS_BUCKET_ID, photoId).toString();
     await databases.updateDocument(
         APPWRITE_DATABASE_ID,
@@ -235,6 +235,7 @@ export const updateJobVerificationData = async (jobId: string, photoId: string):
         jobId,
         {
             verificationStatus: 'ready_to_scan',
+            verificationCode: verificationCode,
             customerPhotoId: photoId,
             customerPhotoUrl: photoUrl
         }
