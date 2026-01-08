@@ -8,6 +8,7 @@ export interface Printer {
   accountNumber: string;
   hasSeenTour: boolean;
   printerCode?: string; // Optional for existing users
+  status?: 'pending' | 'verified' | 'suspended';
 }
 
 export interface PrintJob {

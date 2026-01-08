@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate, Navigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Header from './Header';
 import Footer from './Footer';
@@ -15,11 +16,13 @@ import {
     updateUserTourStatus,
     requestPayment,
     confirmPayment,
-    setJobVerified
+    setJobVerified,
+    updateJobVerificationData,
+    submitAppeal
 } from '../services/appwrite';
 import { getCustomerId } from '../services/history';
 import type { PrintJob, Printer } from '../types';
-import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, VolumeUpIcon, XIcon } from './icons';
+import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, VolumeUpIcon, XIcon, CheckCircleIcon, LogOutIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
 import ProfileModal from './ProfileModal';
 import Tour from './Tour';
@@ -29,10 +32,10 @@ import RequestPaymentModal from './RequestPaymentModal';
 import VerificationScannerModal from './VerificationScannerModal';
 
 const DashboardPage: React.FC = () => {
-    const { user } = useAuth();
+    const { user, loading, signOut } = useAuth();
     const [jobs, setJobs] = useState<PrintJob[]>([]);
     const [printer, setPrinter] = useState<Printer | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [dashboardLoading, setDashboardLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isQrModalOpen, setIsQrModalOpen] = useState(false);
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -68,7 +71,7 @@ const DashboardPage: React.FC = () => {
     const handleRetry = () => {
         setRetryCount(c => c + 1);
         setError(null);
-        setLoading(true);
+        setDashboardLoading(true);
     };
 
     const cleanupExpiredJobs = async (jobs: PrintJob[]) => {
@@ -145,7 +148,7 @@ const DashboardPage: React.FC = () => {
         let unsubscribe: (() => void) | undefined;
 
         const setup = async () => {
-            setLoading(true);
+            setDashboardLoading(true);
             try {
                 setPrinter(user);
                 if (user.hasSeenTour === false) {
@@ -212,7 +215,7 @@ const DashboardPage: React.FC = () => {
             } catch (err: any) {
                 setError(err.message || 'An unknown error occurred.');
             } finally {
-                setLoading(false);
+                setDashboardLoading(false);
             }
         };
 
@@ -617,8 +620,83 @@ const DashboardPage: React.FC = () => {
     };
 
     const renderContent = () => {
-        if (loading) {
-            return <p className="text-center text-gray-500 dark:text-gray-400">Loading...</p>;
+        const [appealMessage, setAppealMessage] = useState('');
+        const [submittingAppeal, setSubmittingAppeal] = useState(false);
+
+        if (dashboardLoading) {
+            return <div className="min-h-screen flex items-center justify-center dark:bg-slate-900 dark:text-white">Loading...</div>;
+        }
+
+        if (!user) {
+            return <Navigate to="/login" replace />;
+        }
+
+        // --- SUSPRNSION LOCK ---
+        if (user.status === 'suspended') {
+            const handleAppeal = async () => {
+                if (!appealMessage.trim()) return toast.error("Please write a message");
+                setSubmittingAppeal(true);
+                try {
+                    await submitAppeal(user.uid, user.fullName, appealMessage);
+                    toast.success("Appeal submitted to admin.");
+                    setAppealMessage('');
+                } catch (e: any) {
+                    toast.error("Failed to submit appeal: " + e.message);
+                } finally {
+                    setSubmittingAppeal(false);
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-4">
+                    <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                        <div className="bg-red-600 p-6 flex flex-col items-center text-center">
+                            <AlertTriangleIcon className="w-16 h-16 text-white mb-2" />
+                            <h1 className="text-2xl font-bold text-white">Account Suspended</h1>
+                            <p className="text-red-100 mt-2">Your access to Printa has been revoked.</p>
+                        </div>
+                        <div className="p-8 space-y-6">
+                            <div className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
+                                <p className="mb-4">
+                                    Your account has been suspended due to a violation of our terms or a reported issue.
+                                    While suspended, you cannot receive new jobs, access your dashboard, or withdraw funds.
+                                </p>
+                                <p>
+                                    If you believe this is a mistake, you may submit an appeal below.
+                                </p>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                                    Appeal Message
+                                </label>
+                                <textarea
+                                    value={appealMessage}
+                                    onChange={e => setAppealMessage(e.target.value)}
+                                    placeholder="Explain why your account should be reactivated..."
+                                    className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 h-32 resize-none"
+                                />
+                                <button
+                                    onClick={handleAppeal}
+                                    disabled={submittingAppeal || !appealMessage.trim()}
+                                    className="mt-3 w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    {submittingAppeal ? 'Sending...' : 'Submit Appeal'}
+                                </button>
+                            </div>
+
+                            <div className="pt-6 border-t border-slate-100 dark:border-slate-700">
+                                <button
+                                    onClick={signOut}
+                                    className="w-full py-2 flex items-center justify-center gap-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-colors"
+                                >
+                                    <LogOutIcon className="w-4 h-4" /> Sign Out
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
         }
 
         if (statusFilter === 'payments') {
@@ -783,7 +861,14 @@ const DashboardPage: React.FC = () => {
                 )}
                 <div ref={welcomeRef} className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+                        <div className="flex items-center gap-2">
+                            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+                            {printer?.status === 'verified' && (
+                                <span title="Verified Printer">
+                                    <CheckCircleIcon className="w-6 h-6 text-blue-500" />
+                                </span>
+                            )}
+                        </div>
                         <p className="text-gray-600 dark:text-gray-400 mt-1">Manage all your customer tasks here.</p>
                     </div>
                     <div className="flex-shrink-0 flex items-center gap-2">

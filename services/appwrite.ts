@@ -6,9 +6,12 @@ import { getCustomerId } from './history';
 const APPWRITE_ENDPOINT = 'https://fra.cloud.appwrite.io/v1'; // Your Appwrite Endpoint
 const APPWRITE_PROJECT_ID = '68bdcae500280a7b05b9'; // Your Appwrite Project ID
 export const APPWRITE_DATABASE_ID = '68bdcbba00286717ec0c';
-const PRINTERS_COLLECTION_ID = 'printers';
+export const PRINTERS_COLLECTION_ID = 'printers';
 export const JOBS_COLLECTION_ID = 'jobs';
-const RECEIPTS_COLLECTION_ID = 'receipts';
+export const RECEIPTS_COLLECTION_ID = 'receipts';
+export const ADMIN_LOGS_COLLECTION_ID = 'admin_logs';
+export const ADMIN_BROADCASTS_COLLECTION_ID = 'admin_broadcasts';
+export const ADMIN_ACCESS_CODES_COLLECTION_ID = 'admin_access_codes';
 export const UPLOADS_BUCKET_ID = '68bdd25b00119d90d776';
 export const client = new Client();
 client.setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
@@ -39,6 +42,7 @@ export const getPrinter = async (uid: string): Promise<Printer | null> => {
                 accountNumber: doc.accountNumber,
                 hasSeenTour: doc.hasSeenTour,
                 printerCode: doc.printerCode,
+                status: doc.status,
             };
         }
         return null;
@@ -82,6 +86,7 @@ export const getPrinterByCode = async (printerCode: string): Promise<Printer | n
                 accountNumber: doc.accountNumber,
                 hasSeenTour: doc.hasSeenTour,
                 printerCode: doc.printerCode,
+                status: doc.status,
             };
         }
         return null;
@@ -378,3 +383,18 @@ export const confirmPayment = async (receiptId: string) => {
 // --- REALTIME ---
 export const getJobsCollectionId = () => `databases.${APPWRITE_DATABASE_ID}.collections.${JOBS_COLLECTION_ID}.documents`;
 export const getReceiptsCollectionId = () => `databases.${APPWRITE_DATABASE_ID}.collections.${RECEIPTS_COLLECTION_ID}.documents`;
+
+export const submitAppeal = async (printerId: string, printerName: string, appealMessage: string) => {
+    return databases.createDocument(
+        APPWRITE_DATABASE_ID,
+        ADMIN_LOGS_COLLECTION_ID,
+        ID.unique(),
+        {
+            adminName: printerName, // Using adminName field to store printerName for visibility
+            actionType: 'APPEAL',
+            targetId: printerId,
+            details: `Appeal Message: ${appealMessage}`,
+            timestamp: new Date().toISOString()
+        }
+    );
+};

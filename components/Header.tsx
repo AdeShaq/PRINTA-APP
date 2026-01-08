@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth';
 import { LogoNavbar } from './Logo';
 import NigerianTime from './NigerianTime';
 import ThemeToggleButton from './ThemeToggleButton';
+import { NotificationCenter } from './NotificationCenter';
 
 const Header: React.FC = () => {
     const { user, signOut } = useAuth();
@@ -16,6 +17,7 @@ const Header: React.FC = () => {
                         <ThemeToggleButton />
                         {user && (
                             <>
+                                <NotificationCenter />
                                 <NigerianTime />
                                 <button
                                     onClick={signOut}

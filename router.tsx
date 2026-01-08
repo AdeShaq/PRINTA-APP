@@ -15,13 +15,13 @@ import { LogoFull } from './components/Logo';
 import { SpinnerIcon } from './components/icons';
 
 const LoadingSplash: React.FC = () => (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center">
-      <LogoFull className="w-full max-w-sm" />
-      <div className="mt-8 flex items-center gap-3 text-slate-500 dark:text-slate-400">
-          <SpinnerIcon className="w-5 h-5" />
-          <span>Connecting securely...</span>
-      </div>
+  <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center">
+    <LogoFull className="w-full max-w-sm" />
+    <div className="mt-8 flex items-center gap-3 text-slate-500 dark:text-slate-400">
+      <SpinnerIcon className="w-5 h-5" />
+      <span>Connecting securely...</span>
     </div>
+  </div>
 );
 
 const ProtectedRoute: React.FC = () => {
@@ -37,18 +37,56 @@ const PublicRoute: React.FC = () => {
 };
 
 const RootRedirect: React.FC = () => {
-    const { user } = useAuth();
-    // If user is logged in, default to dashboard. Otherwise, default to code entry page.
-    return <Navigate to={user ? "/dashboard" : "/code"} replace />;
+  const { user } = useAuth();
+  // If user is logged in, default to dashboard. Otherwise, default to code entry page.
+  return <Navigate to={user ? "/dashboard" : "/code"} replace />;
 };
+
+import { AdminProvider } from './contexts/AdminContext';
+import AdminLogin from './components/admin/AdminLogin';
+import AdminLayout from './components/admin/AdminLayout';
+import AdminDashboard from './components/admin/AdminDashboard';
+import VendorManager from './components/admin/VendorManager';
+import SystemHealthPage from './components/admin/SystemHealthPage';
+import StorageManager from './components/admin/StorageManager';
+import BroadcastManager from './components/admin/BroadcastManager';
+import AuditLogViewer from './components/admin/AuditLogViewer';
+import DataExportPage from './components/admin/DataExportPage';
+import AccessControlManager from './components/admin/AccessControlManager';
+
+// ... (existing imports)
 
 export const AppRouter = () => {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Admin Routes */}
+        <Route path="/admin/login" element={
+          <AdminProvider>
+            <AdminLogin />
+          </AdminProvider>
+        } />
+
+        <Route path="/admin" element={
+          <AdminProvider>
+            <AdminLayout />
+          </AdminProvider>
+        }>
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="vendors" element={<VendorManager />} />
+          <Route path="health" element={<SystemHealthPage />} />
+          <Route path="storage" element={<StorageManager />} />
+          <Route path="broadcasts" element={<BroadcastManager />} />
+          <Route path="logs" element={<AuditLogViewer />} />
+          <Route path="export" element={<DataExportPage />} />
+          <Route path="access" element={<AccessControlManager />} />
+          {/* Future Admin Routes will go here */}
+          <Route index element={<Navigate to="/admin/dashboard" replace />} />
+        </Route>
+
         <Route element={<PublicRoute />}>
           <Route path="/auth" element={<AuthPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />

@@ -31,7 +31,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ printer, onClose, onProfile
     try {
       const updateData: Partial<Omit<Printer, 'uid' | 'email'>> = { ...formData };
       await updatePrinter(printer.uid, updateData);
-      
+
       const updatedPrinter: Printer = { ...printer, ...updateData };
       onProfileUpdate(updatedPrinter);
 
@@ -49,10 +49,19 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ printer, onClose, onProfile
     <div className="fixed inset-0 bg-black bg-opacity-60 dark:bg-opacity-80 flex justify-center items-center z-50 p-4" onClick={onClose}>
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl relative max-w-md w-full" onClick={(e) => e.stopPropagation()}>
         <div className="p-6 md:p-8 border-b border-gray-200 dark:border-slate-800">
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Edit Profile</h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Update your business and payment details.</p>
+          <h2 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+            Edit Profile
+            {printer.status === 'verified' && (
+              <span title="Verified Printer">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-blue-500" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+              </span>
+            )}
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Update your business and payment details.</p>
         </div>
-        
+
         <form onSubmit={handleSubmit} className="space-y-4 px-6 md:px-8 py-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -82,9 +91,9 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ printer, onClose, onProfile
               <input type="text" pattern="\d*" name="accountNumber" value={formData.accountNumber} onChange={handleChange} required className={commonInputClass} />
             </div>
           </div>
-          
+
           {error && <p className="text-sm text-red-600 dark:text-red-500">{error}</p>}
-          
+
           <div className="flex justify-end gap-3 pt-4">
             <button type="button" onClick={onClose} disabled={loading} className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 border border-slate-200 rounded-md hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-50 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600 dark:hover:bg-slate-600">
               Cancel

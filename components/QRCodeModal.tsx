@@ -24,45 +24,43 @@ const PrintableQRCode = forwardRef<HTMLDivElement, { printer: Printer, qrCodeDat
                 color: '#000000',
             }}
         >
-            <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-                <LogoNavbar className="h-10 w-auto" />
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}>
+                <LogoNavbar className="h-12 w-auto" />
             </div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center', marginBottom: '16px' }}>{printer.fullName}</h2>
-            <div style={{ display: 'flex', justifyContent: 'center', padding: '16px', backgroundColor: '#ffffff', borderRadius: '0.375rem' }}>
+            <h2 style={{ fontSize: '1.75rem', fontWeight: 'bold', textAlign: 'center', marginBottom: '24px', color: '#0f172a' }}>{printer.fullName}</h2>
+            <p style={{ fontSize: '1.5rem', fontWeight: '900', textAlign: 'center', marginBottom: '8px', color: '#3B82F6', letterSpacing: '0.05em' }}>SCAN</p>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
                 {qrCodeDataUrl ? (
-                    <img src={qrCodeDataUrl} alt="QR Code" style={{ width: '256px', height: '256px' }} />
+                    <img src={qrCodeDataUrl} alt="QR Code" style={{ width: '280px', height: '280px' }} />
                 ) : (
-                    <div style={{ width: '256px', height: '256px', backgroundColor: '#f0f0f0' }}></div>
+                    <div style={{ width: '280px', height: '280px', backgroundColor: '#f0f0f0' }}></div>
                 )}
             </div>
             {printer.printerCode && (
-                <div style={{ textAlign: 'center', margin: '16px 0' }}>
-                    <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: '8px' }}>Or share your unique code:</p>
+                <div style={{ textAlign: 'center', margin: '24px 0' }}>
+                    <p style={{ fontSize: '1rem', color: '#475569', marginBottom: '12px' }}>Or use printer's unique code on the site below:</p>
                     <div
                         style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            backgroundColor: '#f1f5f9',
-                            padding: '8px 12px',
-                            borderRadius: '0.5rem',
+                            display: 'inline-block',
+                            backgroundColor: '#F1F5F9',
+                            padding: '12px 32px',
+                            borderRadius: '12px',
+                            border: '1px solid #E2E8F0'
                         }}
                     >
-                        <span style={{ fontFamily: 'monospace', fontSize: '1.125rem', fontWeight: 'bold', letterSpacing: '0.1em' }}>
-                            {printer.printerCode}
+                        <span style={{ fontFamily: 'monospace', fontSize: '1.5rem', fontWeight: 'bold', letterSpacing: '0.15em', color: '#0F172A' }}>
+                            {printer.printerCode.split('-').pop()}
                         </span>
                     </div>
                 </div>
             )}
-            <div style={{ textAlign: 'center', backgroundColor: '#eff6ff', padding: '12px', borderRadius: '0.5rem' }}>
-                <p style={{ fontWeight: '600', color: '#1e3a8a' }}>{printer.bankName}</p>
-                <p style={{ fontSize: '1.125rem', letterSpacing: '0.05em', color: '#334155', margin: '4px 0' }}>{printer.accountNumber}</p>
-                {printer.businessAddress && (
-                    <p style={{ fontSize: '0.875rem', color: '#4b5563', marginTop: '8px' }}>{printer.businessAddress}</p>
-                )}
+            <div style={{ textAlign: 'center', backgroundColor: '#EFF6FF', padding: '20px', borderRadius: '12px', marginTop: '24px' }}>
+                <p style={{ fontWeight: 'bold', color: '#1E40AF', fontSize: '1.125rem', marginBottom: '4px', textTransform: 'capitalize' }}>{printer.bankName || 'Bank Name'}</p>
+                <p style={{ fontSize: '1.5rem', fontWeight: '500', color: '#334155', letterSpacing: '0.05em', marginBottom: '8px' }}>{printer.accountNumber || '0000000000'}</p>
+                <p style={{ fontSize: '1rem', color: '#64748B' }}>Lagos</p>
             </div>
-            <div style={{ marginTop: '16px', textAlign: 'center' }}>
-                <p style={{ fontSize: '0.875rem', fontWeight: '500', color: '#475569', wordBreak: 'break-all' }}>
+            <div style={{ marginTop: '32px', textAlign: 'center' }}>
+                <p style={{ fontSize: '0.875rem', color: '#475569', fontWeight: '500' }}>
                     https://printa-app.vercel.app/code
                 </p>
             </div>
@@ -89,7 +87,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
             setTimeout(() => setCopied(false), 2500);
         });
     };
-    
+
     const queryParams = new URLSearchParams({
         fullName: printer.fullName,
         bankName: printer.bankName,
@@ -189,7 +187,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     iframe.contentWindow?.focus();
                     iframe.contentWindow?.print();
                     setTimeout(() => {
-                       document.body.removeChild(iframe);
+                        document.body.removeChild(iframe);
                     }, 500);
                 };
             }
@@ -204,7 +202,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
             </div>
 
             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-6 md:p-8 relative max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
-                 <div data-id="print-card" className="bg-white dark:bg-slate-900/50 p-4 font-sans rounded-lg">
+                <div data-id="print-card" className="bg-white dark:bg-slate-900/50 p-4 font-sans rounded-lg">
                     <div className="flex justify-center mb-4">
                         <LogoNavbar className="h-10 w-auto" />
                     </div>
@@ -214,14 +212,14 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     </div>
                     {printer.printerCode && (
                         <div className="text-center my-4">
-                        <p data-id="no-print-text" className="text-sm text-slate-500 dark:text-slate-400">Or share your unique code:</p>
+                            <p data-id="no-print-text" className="text-sm text-slate-500 dark:text-slate-400">Or share your unique code:</p>
                             <div
                                 className="mt-2 inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-700 p-2 rounded-lg cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
                                 onClick={handleCopyCode}
                                 title="Click to copy"
                             >
                                 <span data-id="printer-code" className="font-mono text-lg font-bold text-slate-800 dark:text-slate-200 tracking-widest">
-                                    {printer.printerCode}
+                                    {printer.printerCode.split('-').pop()}
                                 </span>
                                 <div className="w-5 h-5">
                                     {copied ? (
@@ -254,16 +252,16 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                 <div className="mt-6 flex flex-col sm:flex-row gap-3 no-print">
                     <button onClick={handlePrint} className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-blue-700 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 disabled:opacity-50"
                         disabled={!qrCodeDataUrl}>
-                        <PrintIcon className="w-5 h-5"/> Print
+                        <PrintIcon className="w-5 h-5" /> Print
                     </button>
                     <button onClick={handleDownload} className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                         disabled={!qrCodeDataUrl}>
-                        <DownloadIcon className="w-5 h-5"/> Download
+                        <DownloadIcon className="w-5 h-5" /> Download
                     </button>
                 </div>
 
                 <button onClick={onClose} aria-label="Close modal" className="absolute top-2 right-2 p-1 text-gray-400 hover:text-gray-600 rounded-full bg-gray-100 hover:bg-gray-200 no-print dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-400 dark:hover:text-white">
-                     <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
         </div>

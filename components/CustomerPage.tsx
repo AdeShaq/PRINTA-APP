@@ -305,7 +305,7 @@ const CustomerPage: React.FC = () => {
                             tag: `payment-request-${payload.$id}`,
                             silent: false,
                             vibrate: [200, 100, 200]
-                        });
+                        } as any);
                     };
 
                     if (Notification.permission === 'granted') {
@@ -326,7 +326,7 @@ const CustomerPage: React.FC = () => {
                             body: `Your payment has been confirmed by ${printer.fullName}. Your job will be attended to shortly.`,
                             silent: false,
                             vibrate: [200, 100, 200]
-                        });
+                        } as any);
                     }
                 }
             }
@@ -554,7 +554,29 @@ const CustomerPage: React.FC = () => {
 
     if (loading) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-slate-500 dark:text-slate-400 animate-pulse">Loading Printer Profile...</p></div>;
     if (error && !printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600 bg-red-100 dark:bg-red-900/20 dark:text-red-400 p-4 rounded-md">{error}</p></div>;
-    if (!printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600">Could not load printer profile.</p></div>;
+    if (!printer) return <div className="min-h-screen flex items-center justify-center dark:bg-slate-900 dark:text-white">Loading...</div>;
+
+    // --- SUSPRNSION LOCK ---
+    if (printer.status === 'suspended') {
+        return (
+            <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-4">
+                <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-xl shadow-lg p-8 text-center border border-slate-200 dark:border-slate-700">
+                    <div className="mx-auto w-16 h-16 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center mb-4">
+                        <AlertTriangleIcon className="w-8 h-8 text-slate-500 dark:text-slate-400" />
+                    </div>
+                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Service Unavailable</h1>
+                    <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
+                        We apologize, but <strong>{printer.fullName}</strong> is currently unable to accept new print jobs.
+                        <br /><br />
+                        Please check back later or try finding another <strong>PRINTA verified vendor.</strong>
+                    </p>
+                    <a href="/" className="inline-block px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-medium transition-colors">
+                        Find a Printer
+                    </a>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col" onClick={handlePageInteraction}>
@@ -581,7 +603,14 @@ const CustomerPage: React.FC = () => {
                         <ThemeToggleButton />
                     </div>
                     <div className="p-6 sm:p-8 shrink-0">
-                        <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800 dark:text-white pt-8">{printer.fullName}</h1>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800 dark:text-white pt-8 flex items-center justify-center gap-2">
+                            {printer.fullName}
+                            {printer.status === 'verified' && (
+                                <span title="Verified Printer">
+                                    <CheckCircleIcon className="w-6 h-6 text-blue-500" />
+                                </span>
+                            )}
+                        </h1>
                         <p className="text-center text-slate-500 dark:text-slate-400 mt-1">Send your files for printing.</p>
 
                         <div className="mt-6 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-700 rounded-lg p-4">
