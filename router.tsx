@@ -75,7 +75,7 @@ export const AppRouter = () => {
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="vendors" element={<VendorManager />} />
           <Route path="health" element={<SystemHealthPage />} />
-          <Route path="storage" element={<StorageManager />} />
+          {/* <Route path="storage" element={<StorageManager />} /> */}
           <Route path="broadcasts" element={<BroadcastManager />} />
           <Route path="logs" element={<AuditLogViewer />} />
           <Route path="export" element={<DataExportPage />} />

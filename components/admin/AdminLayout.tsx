@@ -29,7 +29,7 @@ const AdminLayout: React.FC = () => {
         { path: '/admin/dashboard', label: 'Dashboard', icon: RefreshCwIcon, permission: 'dashboard' },
         { path: '/admin/vendors', label: 'Vendors & KYC', icon: UserIcon, permission: 'vendors' },
         { path: '/admin/health', label: 'System Health', icon: AlertTriangleIcon, permission: 'health' },
-        { path: '/admin/storage', label: 'Storage', icon: UploadCloudIcon, permission: 'storage' },
+        // { path: '/admin/storage', label: 'Storage', icon: UploadCloudIcon, permission: 'storage' },
         { path: '/admin/broadcasts', label: 'Megaphone', icon: ShareIcon, permission: 'broadcasts' },
         { path: '/admin/logs', label: 'Audit Logs', icon: HistoryIcon, permission: 'logs' },
         { path: '/admin/export', label: 'Data Export', icon: DownloadIcon, permission: 'export' },

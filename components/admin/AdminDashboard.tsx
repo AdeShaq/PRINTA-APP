@@ -95,19 +95,7 @@ const AdminDashboard: React.FC = () => {
                     </p>
                 </div>
 
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 relative overflow-hidden group hover:border-purple-400 transition-colors">
-                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                        <ActivityIcon className="w-24 h-24 text-purple-600" />
-                    </div>
-                    <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider relative z-10">Storage Utilization</h3>
-                    <p className="mt-2 text-4xl font-bold text-purple-600 dark:text-purple-400 relative z-10">
-                        {loading ? <SpinnerIcon className="w-8 h-8 opacity-50" /> : (stats?.totalFiles ?? '--')} <span className="text-lg text-slate-400 font-normal">Files</span>
-                    </p>
-                    <p className="mt-4 text-xs text-purple-600 font-medium relative z-10 flex items-center">
-                        <span className="w-2 h-2 rounded-full bg-purple-500 mr-2"></span>
-                        ~{stats?.storageUsedGB ?? 0} MB Est. Usage
-                    </p>
-                </div>
+
             </div>
 
             {/* Additional Widgets Row */}
