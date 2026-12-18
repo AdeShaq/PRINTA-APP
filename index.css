@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+@media print {
+  body {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Legal pages: readable long-form text without a typography plugin. */
+.legal h2 { @apply mt-8 mb-3 text-xl font-bold text-slate-800; }
+.legal h3 { @apply mt-5 mb-2 text-base font-semibold text-slate-800; }
+.legal p { @apply mb-3 text-slate-700 leading-relaxed; }
+.legal ul { @apply mb-3 list-disc pl-6 text-slate-700 space-y-1; }
+.legal table { @apply mb-4 w-full text-sm border border-slate-200; }
+.legal th { @apply bg-slate-50 text-left font-semibold p-2 border border-slate-200 align-top; }
+.legal td { @apply p-2 border border-slate-200 align-top text-slate-700; }
+.legal a { @apply text-blue-600 underline; }

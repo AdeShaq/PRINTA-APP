@@ -4,9 +4,10 @@ import { AppRouter } from './router';
 import { AuthProvider } from './hooks/useAuth';
 import SplashScreen from './components/SplashScreen';
 import { Toaster } from 'react-hot-toast';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => !/^#\/(p|privacy|terms|reset-password|verify-email)\b/.test(window.location.hash));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -20,6 +21,7 @@ function App() {
   }
 
   return (
+    <ErrorBoundary>
     <AuthProvider>
       <div className="min-h-screen bg-gray-50 font-sans antialiased">
         <Toaster
@@ -42,6 +44,7 @@ function App() {
         <AppRouter />
       </div>
     </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

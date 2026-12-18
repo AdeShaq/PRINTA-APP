@@ -11,7 +11,7 @@
     ],
     "skipLibCheck": true,
     "types": [
-      "node"
+      "vite/client"
     ],
     "moduleResolution": "bundler",
     "isolatedModules": true,
@@ -24,6 +24,25 @@
       ]
     },
     "allowImportingTsExtensions": true,
-    "noEmit": true
-  }
+    "noEmit": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": [
+    "*.ts",
+    "*.tsx",
+    "components",
+    "pages",
+    "hooks",
+    "services",
+    "shared",
+    "tests"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "functions",
+    "scripts"
+  ]
 }

@@ -1,28 +1,59 @@
+/** A printer's own profile (private row, readable only by them). */
 export interface Printer {
   uid: string;
-  fullName: string;
   email: string;
+  fullName: string;
   phoneNumber: string;
   businessAddress: string;
   bankName: string;
   accountNumber: string;
-  address?: string;
+  accountName: string;
+  priceBw: number | null;
+  priceColor: number | null;
+  acceptingJobs: boolean;
+  verified: boolean;
 }
 
+/** What customers see on the upload page (public row). */
+export interface PublicProfile {
+  uid: string;
+  fullName: string;
+  businessAddress: string;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  priceBw: number | null;
+  priceColor: number | null;
+  acceptingJobs: boolean;
+  verified: boolean;
+  bankDetailsUpdatedAt: string | null;
+}
+
+export type JobStatus = 'pending' | 'completed';
+export type ColorMode = 'bw' | 'color';
+
 export interface PrintJob {
-  id: string; // Changed to string for Appwrite document ID ($id)
+  id: string;
+  createdAt: string;
+  expiresAt: string;
+  printerId: string;
   customerName: string;
   fileName: string;
-  fileUrl: string;
   fileId: string;
-  createdAt: string; // Appwrite returns ISO string timestamps in $createdAt
-  expiresAt: string; // ISO string for when the job and file should be auto-deleted
-  printerId: string;
-  status: 'pending' | 'completed';
-  saved?: boolean;
+  fileSize: number | null;
+  mimeType: string | null;
+  status: JobStatus;
+  paid: boolean;
+  saved: boolean;
+  reference: string | null;
+  copies: number;
+  colorMode: ColorMode;
+  notes: string | null;
 }
 
 export interface User {
   uid: string;
-  email: string | null;
+  email: string;
+  name: string;
+  emailVerified: boolean;
 }
