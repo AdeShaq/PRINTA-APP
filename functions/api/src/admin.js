@@ -1,4 +1,4 @@
-// admin-api: the admin portal's only door to data. Every action checks the
+// admin scope: the admin portal's only door to data. Every action checks the
 // caller is an admin with the right permission, and the server (not the
 // browser) writes the audit log.
 //

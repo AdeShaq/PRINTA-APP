@@ -19,13 +19,12 @@ export const DEFAULTS = Object.freeze({
   ADMIN_BROADCASTS_TABLE_ID: 'admin_broadcasts',
   ADMIN_ACCESS_CODES_TABLE_ID: 'admin_access_codes',
   UPLOADS_BUCKET_ID: '68bdd25b00119d90d776',
-  FN_CUSTOMER_API: 'customer-api',
-  FN_PRINTER_API: 'printer-api',
-  FN_ADMIN_API: 'admin-api',
+  /** One function serves customer, printer and admin requests ({ scope, action }). */
+  FN_API: 'api',
   FN_CLEANUP: 'cleanup',
 });
 
-/** Appwrite user labels that mark admin accounts (checked server-side by admin-api). */
+/** Appwrite user labels that mark admin accounts (checked server-side by the api function). */
 export const ADMIN_LABEL = 'admin';
 export const MASTER_LABEL = 'master';
 

@@ -1,4 +1,4 @@
-// Admin portal data access. Every call goes through the admin-api Function,
+// Admin portal data access. Every call goes through the `api` Function (admin scope),
 // which checks the caller's admin session and permissions and writes the audit
 // log itself. Nothing here trusts the browser: there are no passwords or admin
 // flags in this code, and admin "sessions" are real Appwrite sessions.
@@ -59,7 +59,7 @@ export interface SystemHealth {
 }
 
 const adminApi = <T = any>(action: string, payload: Record<string, unknown> = {}) =>
-    callFunction<T>(DEFAULTS.FN_ADMIN_API, { action, ...payload });
+    callFunction<T>(DEFAULTS.FN_API, { scope: 'admin', action, ...payload });
 
 // --- AUTH ---
 

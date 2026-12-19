@@ -1,4 +1,4 @@
-// customer-api: everything a customer's browser may change, checked server-side.
+// customer scope: everything a customer's browser may change, checked server-side.
 //
 // Customers do not create accounts: the browser holds an anonymous Appwrite
 // session, so every upload belongs to that session and only it can use it.

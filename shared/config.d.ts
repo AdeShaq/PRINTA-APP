@@ -11,9 +11,7 @@ export const DEFAULTS: Readonly<{
   ADMIN_BROADCASTS_TABLE_ID: string;
   ADMIN_ACCESS_CODES_TABLE_ID: string;
   UPLOADS_BUCKET_ID: string;
-  FN_CUSTOMER_API: string;
-  FN_PRINTER_API: string;
-  FN_ADMIN_API: string;
+  FN_API: string;
   FN_CLEANUP: string;
 }>;
 export const ADMIN_LABEL: string;

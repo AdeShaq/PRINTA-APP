@@ -4,9 +4,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 vi.mock('node-appwrite', async () => await import('./fake-appwrite.js'));
 
 const { store, resetStore, installFetch } = await import('./fake-appwrite.js');
-const { default: customerApi } = await import('../functions/customer-api/src/main.js');
-const { default: printerApi } = await import('../functions/printer-api/src/main.js');
-const { default: adminApi, _codeHashForTests: codeHash } = await import('../functions/admin-api/src/main.js');
+const { default: api } = await import('../functions/api/src/main.js');
+const { _codeHashForTests: codeHash } = await import('../functions/api/src/admin.js');
+// Each scope is reached through the single routed entry point, as in production.
+const scoped = (scope) => (ctx) => { ctx.req.bodyJson = { ...ctx.req.bodyJson, scope }; return api(ctx); };
+const customerApi = scoped('customer');
+const printerApi = scoped('printer');
+const adminApi = scoped('admin');
 const { default: cleanup } = await import('../functions/cleanup/src/main.js');
 const { DEFAULTS } = await import('../shared/config.js');
 
@@ -59,7 +63,7 @@ beforeEach(() => {
   };
 });
 
-describe('customer-api submitJob', () => {
+describe('customer submitJob', () => {
   const job = { action: 'submitJob', printerId: 'printer1', customerName: 'Chidi', jobType: 'On-Site', acceptedTerms: true };
 
   it('creates a job only the printer and the customer can read, and hands the file to the printer', async () => {
@@ -112,7 +116,7 @@ describe('customer-api submitJob', () => {
   });
 });
 
-describe('customer-api verification and receipts', () => {
+describe('customer verification and receipts', () => {
   beforeEach(() => {
     store.rows[T.jobs] = { job1: { $id: 'job1', printerId: 'printer1', customerId: 'cust1', customerName: 'Chidi' } };
   });
@@ -144,7 +148,7 @@ describe('customer-api verification and receipts', () => {
   });
 });
 
-describe('printer-api', () => {
+describe('printer scope', () => {
   const profile = { fullName: 'Ada Prints', phoneNumber: '0803 123 4567', businessAddress: '12 Allen Ave, Ikeja', bankName: 'OPay', accountNumber: '0123456789' };
 
   it('a printer cannot change their own status or code', async () => {
@@ -183,7 +187,7 @@ describe('printer-api', () => {
   });
 });
 
-describe('admin-api', () => {
+describe('admin scope', () => {
   beforeEach(() => {
     store.rows[T.codes] = {
       code1: { $id: 'code1', assigneeName: 'Tolu', role: 'viewer', permissions: '["dashboard"]', isActive: true, code: '****56', codeHash: codeHash('123456') },
@@ -239,6 +243,13 @@ describe('admin-api', () => {
     expect(r.status).toBe(200);
     expect(store.rows[T.pub].printer1.status).toBe('suspended');
     expect(rows(T.logs).some((l) => l.actionType === 'SUSPEND_PRINTER' && l.adminName === 'Boss')).toBe(true);
+  });
+});
+
+describe('api routing', () => {
+  it('rejects requests without a known scope', async () => {
+    expect((await call(api, { action: 'stats' })).status).toBe(400);
+    expect((await call(api, { scope: '__proto__', action: 'stats' })).status).toBe(400);
   });
 });
 

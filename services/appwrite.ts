@@ -2,7 +2,7 @@
 //
 // Security model (see SECURITY.md):
 //  - Browsers never write profiles, jobs or receipts directly. Writes go through
-//    the customer-api / printer-api / admin-api Functions, which validate input
+//    the `api` Function (customer, printer and admin scopes), which validate input
 //    server-side. The only direct writes are a printer updating status and
 //    verification on their own jobs, and deleting them (row permissions allow nothing else).
 //  - Uploaded files are private. Customers upload under an anonymous session;
@@ -71,8 +71,8 @@ export async function callFunction<T = any>(functionId: string, payload: Record<
     return data as T;
 }
 
-const customerApi = <T = any>(action: string, payload: Record<string, unknown> = {}) => callFunction<T>(DEFAULTS.FN_CUSTOMER_API, { action, ...payload });
-const printerApi = <T = any>(action: string, payload: Record<string, unknown> = {}) => callFunction<T>(DEFAULTS.FN_PRINTER_API, { action, ...payload });
+const customerApi = <T = any>(action: string, payload: Record<string, unknown> = {}) => callFunction<T>(DEFAULTS.FN_API, { scope: 'customer', action, ...payload });
+const printerApi = <T = any>(action: string, payload: Record<string, unknown> = {}) => callFunction<T>(DEFAULTS.FN_API, { scope: 'printer', action, ...payload });
 
 // --- Customer session ---------------------------------------------------------------
 

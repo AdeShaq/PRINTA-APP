@@ -1,4 +1,4 @@
-// printer-api: everything a signed-in printer may change that needs server checks.
+// printer scope: everything a signed-in printer may change that needs server checks.
 //
 // Printer profiles are written only here (browsers cannot write them directly),
 // so every field is validated and fields only admins control (status) or the
