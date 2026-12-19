@@ -142,7 +142,7 @@ async function deleteIdleAnonymousUsers({ users }, now, log) {
 
 // --- one-off migration ---------------------------------------------------------
 
-async function migrate({ tables, storage }, log) {
+async function migrate({ tables, storage }, log, { codes = true } = {}) {
   const result = { printers: 0, publicProfiles: 0, jobs: 0, receipts: 0, accessCodes: 0 };
 
   // Printers: one private row per printer with the user ID as row ID, readable
@@ -199,8 +199,11 @@ async function migrate({ tables, storage }, log) {
   }
 
   // Access codes: keep only a keyed hash of each code, never the code itself.
+  // Pass {"codes": false} to leave access codes alone (old app versions compare them in clear).
   const pepper = process.env.ADMIN_CODE_PEPPER;
-  if (pepper) {
+  if (!codes) {
+    log('access codes skipped');
+  } else if (pepper) {
     for await (const row of allRows(tables, ids.accessCodes, [])) {
       if (row.codeHash || !/^\d{6}$/.test(String(row.code))) continue;
       await tables.updateRow({
@@ -228,8 +231,9 @@ export default async ({ req, res, log, error }) => {
   }
   const now = Date.now();
   try {
-    if (body(req).mode === 'migrate') {
-      const migrated = await migrate(svc, log);
+    const input = body(req);
+    if (input.mode === 'migrate') {
+      const migrated = await migrate(svc, log, { codes: input.codes !== false });
       log(`migrate: ${JSON.stringify(migrated)}`);
       return res.json({ ok: true, migrated });
     }
