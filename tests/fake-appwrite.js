@@ -92,7 +92,10 @@ export class Storage {
     return f;
   }
   async deleteFile({ fileId }) { if (!store.files[fileId]) throw notFound(); delete store.files[fileId]; return {}; }
-  async listFiles() { return { total: Object.keys(store.files).length, files: Object.values(store.files) }; }
+  async listFiles({ queries = [] } = {}) {
+    const files = Object.values(store.files).filter((f) => queries.filter((x) => FILTERS.includes(x.m)).every((x) => matches(f, x)));
+    return { total: files.length, files };
+  }
 }
 
 const q = (m) => (a, v) => ({ m, a, v });

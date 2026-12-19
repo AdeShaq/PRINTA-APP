@@ -55,10 +55,14 @@ export function callerId(req) {
 
 /** Parse the JSON body, tolerating runtimes that already parsed it. */
 export function body(req) {
-  if (req.bodyJson && typeof req.bodyJson === 'object') return req.bodyJson;
-  if (typeof req.body === 'object' && req.body !== null) return req.body;
+  // Never touch req.bodyJson: in the Appwrite runtime it is a getter that throws
+  // on an empty body (scheduled runs send none).
+  const raw = req.bodyText ?? req.body;
+  if (raw && typeof raw === 'object') return raw;
+  if (typeof raw !== 'string' || raw.trim() === '') return {};
   try {
-    return req.body ? JSON.parse(req.body) : {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
     return {};
   }

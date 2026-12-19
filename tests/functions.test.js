@@ -7,7 +7,7 @@ const { store, resetStore, installFetch } = await import('./fake-appwrite.js');
 const { default: api } = await import('../functions/api/src/main.js');
 const { _codeHashForTests: codeHash } = await import('../functions/api/src/admin.js');
 // Each scope is reached through the single routed entry point, as in production.
-const scoped = (scope) => (ctx) => { ctx.req.bodyJson = { ...ctx.req.bodyJson, scope }; return api(ctx); };
+const scoped = (scope) => (ctx) => { ctx.req.bodyText = JSON.stringify({ ...JSON.parse(ctx.req.bodyText || '{}'), scope }); return api(ctx); };
 const customerApi = scoped('customer');
 const printerApi = scoped('printer');
 const adminApi = scoped('admin');
@@ -38,7 +38,9 @@ async function call(handler, body, { user = null, ip = '1.2.3.4' } = {}) {
   const req = {
     method: 'POST',
     headers: { 'x-appwrite-key': 'dynamic-key', ...(user ? { 'x-appwrite-user-id': user } : {}), 'x-forwarded-for': ip },
-    bodyJson: body,
+    // Like the Appwrite runtime: raw text, plus a bodyJson getter that throws on an empty body.
+    bodyText: body === undefined ? '' : JSON.stringify(body),
+    get bodyJson() { return JSON.parse(this.bodyText); },
   };
   await handler({ req, res, log: () => {}, error: () => {} });
   return result;
@@ -257,6 +259,23 @@ describe('cleanup', () => {
   it('refuses runs by app users but allows the console', async () => {
     expect((await call(cleanup, {}, { user: 'cust1' })).status).toBe(403);
     expect((await call(cleanup, {}, { user: 'consoleAccountId' })).status).toBe(200);
+  });
+
+  it('runs on a schedule, which sends an empty body', async () => {
+    const r = await call(cleanup, undefined);
+    expect(r.status).toBe(200);
+    expect(r.body.ok).toBe(true);
+  });
+
+  it('deletes old unreferenced files but keeps files in use', async () => {
+    addFile('orphan', 'cust1', { ageMs: 3 * 60 * 60 * 1000 });
+    addFile('fresh', 'cust1');
+    addFile('inuse', 'cust1', { ageMs: 3 * 60 * 60 * 1000 });
+    store.rows[T.receipts] = { r1: { $id: 'r1', fileId: 'inuse', printerId: 'printer1', customerId: 'cust1' } };
+    expect((await call(cleanup, undefined)).status).toBe(200);
+    expect(store.files.orphan).toBeUndefined();
+    expect(store.files.fresh).toBeDefined();
+    expect(store.files.inuse).toBeDefined();
   });
 
   it('migrates legacy printers to private + public rows', async () => {
