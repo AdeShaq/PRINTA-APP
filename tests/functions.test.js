@@ -254,8 +254,9 @@ describe('api routing', () => {
 });
 
 describe('cleanup', () => {
-  it('refuses user-triggered runs', async () => {
+  it('refuses runs by app users but allows the console', async () => {
     expect((await call(cleanup, {}, { user: 'cust1' })).status).toBe(403);
+    expect((await call(cleanup, {}, { user: 'consoleAccountId' })).status).toBe(200);
   });
 
   it('migrates legacy printers to private + public rows', async () => {

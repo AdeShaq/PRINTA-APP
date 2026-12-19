@@ -220,14 +220,20 @@ async function migrate({ tables, storage }, log, { codes = true } = {}) {
 }
 
 export default async ({ req, res, log, error }) => {
-  // Only schedules and the console may run this.
-  if (req.headers['x-appwrite-user-id']) return fail(res, 403, 'Forbidden.');
   let svc;
   try {
     svc = services(req);
   } catch (err) {
     error(err.message);
     return fail(res, 500, 'Not configured.');
+  }
+  // Only schedules and the Appwrite console may run this. The function grants no
+  // execute permission, so app users cannot call it; refuse them anyway if they try.
+  // (Console runs carry the console account's ID, which is not a project user.)
+  const caller = req.headers['x-appwrite-user-id'];
+  if (caller) {
+    const isProjectUser = await svc.users.get({ userId: caller }).then(() => true, () => false);
+    if (isProjectUser) return fail(res, 403, 'Forbidden.');
   }
   const now = Date.now();
   try {
