@@ -33,13 +33,13 @@ const TermsPage: React.FC = () => (
             <li>You must be at least 18 and able to enter a binding contract, and you must give accurate, current information.</li>
             <li>The bank account you list must belong to you or your business, and the account name you enter must match it exactly.</li>
             <li>Keep your password secret and tell us at once at {v(LEGAL.supportEmail)} if you think your account has been accessed without permission. You are responsible for activity on your account.</li>
-            <li>Customers can only send you files after you confirm your email address.</li>
+            <li>We may mark accounts as verified, or suspend accounts that put customers at risk. You can appeal a suspension from your dashboard.</li>
         </ul>
 
         <h2>4. Printers' duties towards Customers' files</h2>
         <p>Customers' files can contain sensitive personal data. As a Printer you agree to:</p>
         <ul>
-            <li>use Customers' files only to complete the job they asked for, and keep them confidential;</li>
+            <li>use Customers' files, identity photos and receipts only to complete, hand over and get paid for the job they asked for, and keep them confidential;</li>
             <li>not copy, share, sell or keep files for any other purpose, and delete any copies you download or print-spool once the job is done;</li>
             <li>keep the device you use for {LEGAL.productName} locked and up to date, and not let others use your account;</li>
             <li>comply with the Nigeria Data Protection Act 2023 for any copies of Customers' data you keep outside the Service;</li>
@@ -49,8 +49,9 @@ const TermsPage: React.FC = () => (
         <h2>5. Customers</h2>
         <ul>
             <li>Only send files you have the right to print. You are responsible for your Content.</li>
-            <li>Check that your bank shows the account name displayed on the Printer's page before you pay, and pay only that account.</li>
-            <li>Files are deleted automatically {RETENTION.JOB_HOURS} hours after upload (up to {RETENTION.SAVED_JOB_DAYS} days if the Printer keeps the job for a reprint). Keep your own copies.</li>
+            <li>Pay only the account shown on the Printer's page, and check that your bank shows the account name displayed there before you confirm.</li>
+            <li>Files and identity photos are deleted automatically {RETENTION.JOB_HOURS} hours after upload, and receipt images after {RETENTION.RECEIPT_FILE_DAYS} days. Keep your own copies.</li>
+            <li>For remote jobs, only take an identity photo of yourself, and share your pickup pass only with the Printer.</li>
         </ul>
 
         <h2>6. Acceptable use</h2>
@@ -84,7 +85,7 @@ const TermsPage: React.FC = () => (
         <h2>10. Disclaimer</h2>
         <p>
             To the extent the law allows, the Service is provided "as is" and "as available", without warranties of any kind, whether express or implied,
-            including fitness for a particular purpose. We do not verify Printers' identities or bank details beyond email confirmation, and we are not
+            including fitness for a particular purpose. A "verified" badge means we reviewed the Printer's account; it is not a guarantee. We do not verify bank details, and we are not
             responsible for the quality of any printing or for any payment made to a Printer.
         </p>
 
@@ -104,8 +105,8 @@ const TermsPage: React.FC = () => (
 
         <h2>13. Ending the agreement</h2>
         <p>
-            Printers can delete their account at any time from <em>Edit profile → Delete my account</em>; this deletes their profile, jobs and all Customers'
-            files immediately. We may suspend or close an account that breaks these terms or puts others at risk. Sections 7 (our rights), 10, 11, 12 and 15
+            Printers can delete their account at any time from <em>Edit profile → Delete my account</em>; this deletes their profile, jobs, payment
+            requests and all Customers' files immediately. We may suspend or close an account that breaks these terms or puts others at risk. Sections 7 (our rights), 10, 11, 12 and 15
             survive termination.
         </p>
 

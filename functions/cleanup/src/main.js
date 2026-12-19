@@ -166,7 +166,7 @@ async function migrate({ tables, storage }, log) {
     await tables.upsertRow({
       databaseId: ids.db, tableId: ids.publicProfiles, rowId: row.uid,
       data: {
-        fullName: data.fullName, businessAddress: data.businessAddress, bankName: data.bankName,
+        fullName: data.fullName, businessAddress: data.businessAddress, phoneNumber: data.phoneNumber, bankName: data.bankName,
         accountNumber: data.accountNumber, accountName: data.accountName, printerCode: data.printerCode,
         status: data.status, bankDetailsUpdatedAt: pub?.bankDetailsUpdatedAt || null,
       },

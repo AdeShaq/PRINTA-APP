@@ -9,6 +9,10 @@ export interface Printer {
   hasSeenTour: boolean;
   printerCode?: string; // Optional for existing users
   status?: 'pending' | 'verified' | 'suspended';
+  /** Name on the bank account, shown to customers so they can check it before paying. */
+  accountName?: string;
+  /** When the payment details last changed (customers are warned about recent changes). */
+  bankDetailsUpdatedAt?: string | null;
 }
 
 export interface PrintJob {
@@ -29,6 +33,8 @@ export interface PrintJob {
   verificationCode?: string;
   customerPhotoId?: string;
   customerPhotoUrl?: string;
+  customerId?: string;
+  mimeType?: string;
 }
 
 export interface User {

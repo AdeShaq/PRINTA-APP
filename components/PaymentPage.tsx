@@ -1,13 +1,47 @@
-import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { uploadReceipt } from '../services/appwrite';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { uploadReceipt, getReceipt, getPublicPrinter, ensureCustomerSession, ApiError } from '../services/appwrite';
+import { checkFileBeforeUpload } from '../shared/validation.js';
 import { UploadCloudIcon, SpinnerIcon, CheckCircleIcon, AlertTriangleIcon, CopyIcon } from './icons';
 import toast from 'react-hot-toast';
 
 const PaymentPage: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { receiptId, printerName, amount, accountNumber, printerId } = location.state || {};
+    const params = useParams<{ receiptId: string }>();
+    const state = location.state || {};
+    const receiptId: string | undefined = state.receiptId || params.receiptId;
+    // Details come from navigation state when opened from a notification; otherwise load them.
+    const [details, setDetails] = useState<{ printerName?: string; amount?: number; accountNumber?: string; accountName?: string; printerId?: string; status?: string }>(
+        { printerName: state.printerName, amount: state.amount, accountNumber: state.accountNumber, printerId: state.printerId },
+    );
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const { printerName, amount, accountNumber, printerId } = details;
+
+    useEffect(() => {
+        if (!receiptId) return;
+        let cancelled = false;
+        (async () => {
+            try {
+                await ensureCustomerSession();
+                const receipt: any = await getReceipt(receiptId);
+                const printer = await getPublicPrinter(receipt.printerId);
+                if (cancelled) return;
+                // Always use the server's account details, even if the link carried others.
+                setDetails({
+                    printerName: printer?.fullName || receipt.printerName,
+                    amount: receipt.amount,
+                    accountNumber: printer?.accountNumber,
+                    accountName: printer?.accountName,
+                    printerId: receipt.printerId,
+                    status: receipt.status,
+                });
+            } catch {
+                if (!cancelled) setLoadError('This payment request could not be found. It may have expired.');
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [receiptId]);
     const [file, setFile] = useState<File | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -15,7 +49,13 @@ const PaymentPage: React.FC = () => {
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
-            setFile(e.target.files[0]);
+            const picked = e.target.files[0];
+            const problem = checkFileBeforeUpload(picked);
+            if (problem) {
+                toast.error(problem);
+                return;
+            }
+            setFile(picked);
         }
     };
 
@@ -30,7 +70,7 @@ const PaymentPage: React.FC = () => {
             setTimeout(() => navigate(`/p/${printerId}`), 2000);
         } catch (error) {
             setIsUploading(false);
-            toast.error('Failed to upload receipt.', { duration: 2000 });
+            toast.error(error instanceof ApiError ? error.message : 'Failed to upload receipt.', { duration: 3000 });
         }
     };
 
@@ -65,10 +105,10 @@ const PaymentPage: React.FC = () => {
         </div>
     );
 
-    if (!receiptId) {
+    if (!receiptId || loadError) {
         return (
             <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
-                <p className="text-red-600">Invalid payment request.</p>
+                <p className="text-red-600">{loadError || 'Invalid payment request.'}</p>
             </div>
         );
     }
@@ -98,13 +138,15 @@ const PaymentPage: React.FC = () => {
                     <p className="font-semibold text-blue-900 dark:text-blue-300 mt-2">{printerName}</p>
                     <div className="flex justify-center items-center gap-2 mt-1">
                         <p className="text-xl sm:text-2xl text-slate-700 dark:text-slate-200 tracking-wider font-mono">{accountNumber}</p>
-                        <button onClick={() => {
-                            navigator.clipboard.writeText(accountNumber);
+                        <button aria-label="Copy account number" onClick={() => {
+                            if (accountNumber) navigator.clipboard.writeText(accountNumber);
                             toast.success('Account number copied!', { duration: 2000 });
                         }} className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md transition-colors">
                             <CopyIcon className="w-5 h-5" />
                         </button>
                     </div>
+                    {details.accountName && <p className="text-sm text-slate-700 dark:text-slate-300 mt-1">Account name: <strong>{details.accountName}</strong></p>}
+                    {details.status === 'confirmed' && <p className="mt-2 text-sm font-medium text-green-700">This payment has already been confirmed.</p>}
                 </div>
                 <div className="flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-slate-600 border-dashed rounded-md">
                     <div className="space-y-1 text-center">
@@ -112,11 +154,11 @@ const PaymentPage: React.FC = () => {
                         <div className="flex text-sm text-gray-600 dark:text-slate-400">
                             <label htmlFor="file-upload" className="relative cursor-pointer bg-white dark:bg-slate-800 rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
                                 <span>Select a file</span>
-                                <input id="file-upload" name="file-upload" type="file" className="sr-only" onChange={handleFileChange} accept="image/*" />
+                                <input id="file-upload" name="file-upload" type="file" className="sr-only" onChange={handleFileChange} accept="image/jpeg,image/png,image/webp,application/pdf" />
                             </label>
                             <p className="pl-1">or drag and drop</p>
                         </div>
-                        <p className="text-xs text-gray-500 dark:text-slate-500">PNG, JPG, GIF up to 10MB</p>
+                        <p className="text-xs text-gray-500 dark:text-slate-500">PNG, JPG, WEBP or PDF, up to 25MB</p>
                     </div>
                 </div>
                 {file && (

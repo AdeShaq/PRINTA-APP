@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { databases } from '../services/appwrite';
-import { getCustomerId } from '../services/history';
-import { Query } from 'appwrite';
+import { ensureCustomerSession, listCustomerReceipts } from '../services/appwrite';
 import { HistoryIcon, ArrowLeftIcon } from './icons';
 import { useNavigate } from 'react-router-dom';
 import PillNav from './PillNav';
@@ -14,16 +12,13 @@ const RequestHistoryPage: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { printerId } = location.state || {};
-    const customerId = getCustomerId();
 
     useEffect(() => {
         const fetchHistory = async () => {
             try {
-                const response = await databases.listDocuments(
-                    '68bdcbba00286717ec0c', // Your database ID
-                    'receipts', // Your receipts collection ID
-                    [Query.equal('customerId', customerId)]
-                );
+                // Row permissions only return payment requests addressed to this browser's session.
+                const customerId = await ensureCustomerSession();
+                const response = await listCustomerReceipts(customerId);
                 setRequests(response.documents);
             } catch (error) {
                 console.error('Failed to fetch request history:', error);
@@ -32,7 +27,7 @@ const RequestHistoryPage: React.FC = () => {
             }
         };
         fetchHistory();
-    }, [customerId]);
+    }, []);
 
     const getStatusChip = (status: string) => {
         switch (status) {

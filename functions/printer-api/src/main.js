@@ -6,7 +6,8 @@
 //
 // Two rows per printer, both with the printer's user ID as row ID:
 //   printers/{uid}        private: email, phone, terms acceptance (owner can read)
-//   printer_public/{uid}  public: what customers see on the upload page (anyone can read)
+//   printer_public/{uid}  public: what customers see on the upload page (anyone can read):
+//                         business name, address, phone, bank, account number/name, code, status
 //
 // Actions (POST body { action, ... }):
 //   saveProfile     create or update the profile           { profile, acceptTerms? }
@@ -102,6 +103,8 @@ async function saveProfile({ res, log, input, svc, uid, user }) {
   });
   const newPub = await writePublic(tables, uid, {
     fullName: p.fullName,
+    // Business phone: customers with remote jobs call the shop from the upload page.
+    phoneNumber: p.phoneNumber,
     businessAddress: p.businessAddress,
     bankName: p.bankName,
     accountNumber: p.accountNumber,

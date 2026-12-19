@@ -39,7 +39,7 @@ const AdminLogin: React.FC = () => {
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
                         <label htmlFor="name" className="block text-sm font-medium text-slate-300">
-                            Identified Name
+                            Name (staff) or email (master admin)
                         </label>
                         <div className="relative mt-1">
                             <input
@@ -49,7 +49,7 @@ const AdminLogin: React.FC = () => {
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 className="block w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10"
-                                placeholder="Enter your name"
+                                placeholder="Your name or email" autoComplete="username"
                             />
                             <button
                                 type="button"
@@ -73,7 +73,7 @@ const AdminLogin: React.FC = () => {
                                 value={code}
                                 onChange={(e) => setCode(e.target.value)}
                                 className="block w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10"
-                                placeholder="Enter your access code"
+                                placeholder="Access code or password" autoComplete="current-password"
                             />
                             <button
                                 type="button"

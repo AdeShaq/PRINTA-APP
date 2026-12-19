@@ -6,9 +6,11 @@ import { AuthProvider } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
 import { NotificationProvider } from './contexts/NotificationContext';
 import SplashScreen from './components/SplashScreen';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  // Skip the splash on deep links (QR scans, payments, legal pages) so they open immediately.
+  const [showSplash, setShowSplash] = useState(() => !/^\/(p|payment|privacy|terms|reset-password|code)\b/.test(window.location.pathname));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -22,6 +24,7 @@ function App() {
   }
 
   return (
+    <ErrorBoundary>
     <ThemeProvider>
       <AuthProvider>
         <NotificationProvider>
@@ -49,6 +52,7 @@ function App() {
         </NotificationProvider>
       </AuthProvider>
     </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 
