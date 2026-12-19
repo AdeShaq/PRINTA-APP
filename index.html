@@ -15,98 +15,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PRINTA" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Space Grotesk', 'sans-serif'],
-          },
-        },
-      },
-    }
-  </script>
-  <style>
-    html {
-      scroll-behavior: smooth;
-    }
-
-    body {
-      font-family: 'Space Grotesk', 'sans-serif';
-    }
-
-    @media print {
-      body {
-        /* Force printing of background colors and images */
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-
-      /* Hide all elements by default for printing */
-      body * {
-        visibility: hidden;
-      }
-
-      /* Make the print-section and its children visible */
-      .print-section,
-      .print-section * {
-        visibility: visible;
-      }
-
-      body {
-        display: flex;
-        justify-content: center;
-        align-items: flex-start;
-        min-height: 100vh;
-        margin: 0;
-        padding: 2rem 0;
-        box-sizing: border-box;
-      }
-
-      /* Center the QR code card on the printed page */
-      .print-section {
-        visibility: visible;
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        display: flex;
-        justify-content: center;
-      }
-
-      .print-section>div {
-        width: 350px !important;
-        box-shadow: none !important;
-        margin-top: 2cm;
-      }
-
-      /* Hide any elements explicitly marked not for printing */
-      .no-print {
-        display: none !important;
-      }
-    }
-  </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react-router-dom": "https://aistudiocdn.com/react-router-dom@^7.8.2",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.1.1/",
-    "qrcode": "https://aistudiocdn.com/qrcode@^1.5.4",
-    "react/": "https://aistudiocdn.com/react@^19.1.1/",
-    "react": "https://aistudiocdn.com/react@^19.1.1",
-    "html2canvas": "https://aistudiocdn.com/html2canvas@^1.4.1",
-    "appwrite": "https://cdn.jsdelivr.net/npm/appwrite@15.0.0/+esm"
-  }
-}
-</script>
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
 </head>
 
 <body class="bg-slate-50">
+  <noscript>PRINTA needs JavaScript to run.</noscript>
   <div id="root"></div>
   <script type="module" src="/index.tsx"></script>
 </body>

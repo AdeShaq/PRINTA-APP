@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /functions/submit-job
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /functions/save-profile
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /functions/delete-account
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /functions/cleanup
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
