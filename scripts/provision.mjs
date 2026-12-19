@@ -202,7 +202,7 @@ const FUNCTIONS = [
   // admin login must work without a session, so anyone may execute it; every scope checks the caller itself.
   { id: env('FN_API'), dir: 'api', execute: [Role.any()], timeout: 120, secrets: ['IP_HASH_SALT', 'ADMIN_CODE_PEPPER'],
     scopes: ['rows.read', 'rows.write', 'files.read', 'files.write', 'users.read', 'users.write'] },
-  { id: env('FN_CLEANUP'), dir: 'cleanup', execute: [], timeout: 900, schedule: '17 * * * *', secrets: ['ADMIN_CODE_PEPPER'],
+  { id: env('FN_CLEANUP'), dir: 'cleanup', execute: [], timeout: 900, interval: 60, secrets: ['ADMIN_CODE_PEPPER'],
     scopes: ['rows.read', 'rows.write', 'files.read', 'files.write', 'users.read', 'users.write'] },
 ];
 
@@ -228,7 +228,7 @@ async function provisionFunctions() {
   for (const key of ['IP_HASH_SALT', 'ADMIN_CODE_PEPPER']) await secretValue(key);
   for (const f of FUNCTIONS) {
     const settings = {
-      functionId: f.id, name: f.dir, runtime: 'node-22', execute: f.execute, events: [], schedule: f.schedule || '',
+      functionId: f.id, name: f.dir, runtime: 'node-22', execute: f.execute, events: [], schedule: '', interval: f.interval || 0,
       timeout: f.timeout, enabled: true, logging: true, entrypoint: 'src/main.js', commands: 'npm install --omit=dev', scopes: f.scopes,
     };
     try {
