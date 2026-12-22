@@ -62,6 +62,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await clearCurrentSession();
     await account.createEmailPasswordSession(email.trim(), pass);
     const currentUser = await account.get();
+    // An admin who signs in on the printer page is sent to the admin dashboard.
+    // A full page load lets the admin area pick up the new session.
+    if ((currentUser.labels || []).includes('admin')) {
+      window.location.assign('/admin/dashboard');
+      return new Promise<Printer>(() => {}); // keep the form busy while the page changes
+    }
     const printerProfile = await getPrinter(currentUser.$id);
     if (!printerProfile) {
       throw new Error('Sign in successful, but no printer profile was found for this account.');
