@@ -1,0 +1,11 @@
+{
+  "name": "printa-fn-api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/main.js",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "node-appwrite": "^33.1.0"
+  }
+}

@@ -17,10 +17,12 @@ import {
     requestPayment,
     confirmPayment,
     setJobVerified,
-    updateJobVerificationData,
+    fetchFileBlob,
+    listPrinterReceipts,
     submitAppeal
 } from '../services/appwrite';
-import { getCustomerId } from '../services/history';
+import { saveBlob, printBlob, shareBlob, canPrintInBrowser, mimeForName } from '../services/files';
+import PrivateImage from './PrivateImage';
 import type { PrintJob, Printer } from '../types';
 import { DownloadIcon, PrintIcon, TrashIcon, QrCodeIcon, SearchIcon, EditIcon, AlertTriangleIcon, ExternalLinkIcon, CheckIcon, ShareIcon, VolumeUpIcon, XIcon, CheckCircleIcon, LogOutIcon } from './icons';
 import QRCodeModal from './QRCodeModal';
@@ -57,16 +59,16 @@ const DashboardPage: React.FC = () => {
     const [verificationJob, setVerificationJob] = useState<PrintJob | null>(null);
 
     // Refs for tour
-    const welcomeRef = useRef(null);
-    const qrCodeButtonRef = useRef(null);
-    const editProfileButtonRef = useRef(null);
-    const statusFilterRef = useRef(null);
-    const searchBarRef = useRef(null);
-    const sortDropdownRef = useRef(null);
-    const jobCardRef = useRef(null);
-    const jobCardActionsRef = useRef(null);
-    const selectAllRef = useRef(null);
-    const bulkActionsRef = useRef(null);
+    const welcomeRef = useRef<any>(null);
+    const qrCodeButtonRef = useRef<any>(null);
+    const editProfileButtonRef = useRef<any>(null);
+    const statusFilterRef = useRef<any>(null);
+    const searchBarRef = useRef<any>(null);
+    const sortDropdownRef = useRef<any>(null);
+    const jobCardRef = useRef<any>(null);
+    const jobCardActionsRef = useRef<any>(null);
+    const selectAllRef = useRef<any>(null);
+    const bulkActionsRef = useRef<any>(null);
 
     const handleRetry = () => {
         setRetryCount(c => c + 1);
@@ -146,6 +148,7 @@ const DashboardPage: React.FC = () => {
         if (!user) return;
 
         let unsubscribe: (() => void) | undefined;
+        let unsubscribeReceipts: (() => void) | undefined;
 
         const setup = async () => {
             setDashboardLoading(true);
@@ -157,6 +160,9 @@ const DashboardPage: React.FC = () => {
 
                 const initialJobs = await listJobs(user.uid);
                 setJobs(initialJobs);
+                listPrinterReceipts(user.uid)
+                    .then((r) => setReceipts(r.documents.map((d: any) => ({ id: d.$id, ...d }))))
+                    .catch((e) => console.warn('Could not load receipts', e));
                 cleanupExpiredJobs(initialJobs);
 
                 unsubscribe = client.subscribe(getJobsCollectionId(), response => {
@@ -184,7 +190,7 @@ const DashboardPage: React.FC = () => {
                     }
                 });
 
-                const unsubscribeReceipts = client.subscribe(getReceiptsCollectionId(), response => {
+                unsubscribeReceipts = client.subscribe(getReceiptsCollectionId(), response => {
                     const payload = response.payload as any;
                     const eventDoc = { id: payload.$id, ...payload };
 
@@ -207,11 +213,6 @@ const DashboardPage: React.FC = () => {
                     }
                 });
 
-                return () => {
-                    unsubscribe();
-                    unsubscribeReceipts();
-                };
-
             } catch (err: any) {
                 setError(err.message || 'An unknown error occurred.');
             } finally {
@@ -222,9 +223,8 @@ const DashboardPage: React.FC = () => {
         setup();
 
         return () => {
-            if (unsubscribe) {
-                unsubscribe();
-            }
+            unsubscribe?.();
+            unsubscribeReceipts?.();
         };
     }, [user, retryCount]);
 
@@ -396,77 +396,71 @@ const DashboardPage: React.FC = () => {
         }
     };
 
-    const handleDownload = async (fileUrl: string, fileName: string) => {
+    // Files are private: fetch them with a short-lived token, then work on a same-origin
+    // blob. (Printing a cross-origin URL in a frame is blocked by browsers.)
+    const loadJobFile = (job: PrintJob) => fetchFileBlob(job.fileId, job.mimeType || mimeForName(job.fileName));
+
+    const handleDownload = async (job: PrintJob) => {
         try {
             toast.loading('Downloading file...', { id: 'download-toast' });
-            const response = await fetch(fileUrl);
-            if (!response.ok) {
-                throw new Error('Network response was not ok.');
-            }
-            const blob = await response.blob();
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = fileName;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(link.href);
+            saveBlob(await loadJobFile(job), job.fileName);
             toast.success('Download complete!', { id: 'download-toast' });
-        } catch (error) {
+        } catch (error: any) {
             console.error('Download failed:', error);
-            toast.error('Could not download file.', { id: 'download-toast' });
-            window.open(fileUrl, '_blank');
+            toast.error(error?.message || 'Could not download file.', { id: 'download-toast' });
         }
     };
 
-    const handlePrintFile = (fileUrl: string, fileName: string) => {
-        const isImage = /\.(jpg|jpeg|png|gif)$/i.test(fileName);
-
-        if (isImage) {
-            const printWindow = window.open('', '_blank');
-            if (printWindow) {
-                printWindow.document.write(`
-                    <html>
-                        <head>
-                            <title>Print ${fileName}</title>
-                            <style>
-                                @media print {
-                                    @page { size: auto; margin: 0mm; }
-                                    body { margin: 0; padding: 0; }
-                                    img { width: 100%; height: 100%; object-fit: contain; }
-                                }
-                            </style>
-                        </head>
-                        <body>
-                            <img src="${fileUrl}" onload="window.print(); setTimeout(() => window.close(), 100);" />
-                        </body>
-                    </html>
-                `);
-                printWindow.document.close();
-            } else {
-                toast.error("Could not open print window. Please check your browser's pop-up settings.");
+    const handlePrintFile = async (job: PrintJob) => {
+        try {
+            toast.loading('Preparing file...', { id: 'print-toast' });
+            const blob = await loadJobFile(job);
+            toast.dismiss('print-toast');
+            if (!canPrintInBrowser(job.fileName)) {
+                saveBlob(blob, job.fileName);
+                toast('This file type cannot be printed from the browser. It was downloaded: open it to print.', { icon: 'ℹ️' });
+                return;
             }
-        } else {
-            // For non-image files like PDFs, downloading is a more reliable action.
-            handleDownload(fileUrl, fileName);
+            try {
+                await printBlob(blob, job.fileName);
+            } catch {
+                saveBlob(blob, job.fileName);
+                toast('Your browser blocked printing, so the file was downloaded instead.', { icon: 'ℹ️' });
+            }
+        } catch (error: any) {
+            toast.error(error?.message || 'Could not open the file.', { id: 'print-toast' });
         }
     };
 
     const handleShare = async (job: PrintJob) => {
-        if (navigator.share) {
-            try {
-                const response = await fetch(job.fileUrl);
-                const blob = await response.blob();
-                const file = new File([blob], job.fileName, { type: blob.type });
+        try {
+            const result = await shareBlob(await loadJobFile(job), job.fileName, `Print Job: ${job.fileName}`);
+            if (result === 'unsupported') toast.error('Sharing files is not supported in this browser.');
+        } catch {
+            toast.error('Could not share the file.');
+        }
+    };
 
-                await navigator.share({ files: [file], title: `Print Job: ${job.fileName}` });
-            } catch (error: any) {
-                if (error.name !== 'AbortError') {
-                    toast.error('Could not share the file.');
-                }
-            }
-        } else {
-            toast.error('Web Share API is not supported in your browser.');
+    const openReceiptFile = async (receipt: any) => {
+        if (!receipt.fileId) {
+            toast.error('This receipt image has expired.');
+            return;
+        }
+        try {
+            const blob = await fetchFileBlob(receipt.fileId);
+            saveBlob(blob, `receipt-${receipt.customerName || receipt.id}.${blob.type.includes('pdf') ? 'pdf' : 'jpg'}`);
+        } catch (error: any) {
+            toast.error(error?.message || 'Could not open the receipt.');
+        }
+    };
+
+    const handleConfirmPayment = async (receipt: any) => {
+        try {
+            await confirmPayment(receipt.id);
+            setReceipts(current => current.map(r => r.id === receipt.id ? { ...r, status: 'confirmed' } : r));
+            toast.success('Payment confirmed.');
+        } catch (error: any) {
+            toast.error(error?.message || 'Could not confirm the payment.');
         }
     };
 
@@ -479,7 +473,7 @@ const DashboardPage: React.FC = () => {
         if (!user || !selectedJobForPayment) return;
         setIsRequestingPayment(true);
         try {
-            await requestPayment(selectedJobForPayment.id, user.uid, selectedJobForPayment.customerName, selectedJobForPayment.customerId, amount, user.fullName);
+            await requestPayment(selectedJobForPayment.id, user.uid, selectedJobForPayment.customerName, selectedJobForPayment.customerId ?? '', amount, user.fullName);
             toast.success(`Payment request sent to ${selectedJobForPayment.customerName}.`, { duration: 2000 });
             setIsPaymentModalOpen(false);
         } catch (error) {
@@ -572,8 +566,8 @@ const DashboardPage: React.FC = () => {
                                 <CheckIcon className="w-5 h-5" />
                             </button>
                         )}
-                        <button onClick={() => handleDownload(job.fileUrl, job.fileName)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handlePrintFile(job.fileUrl, job.fileName)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handleDownload(job)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
+                        <button onClick={() => handlePrintFile(job)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
                         <button onClick={() => handleShare(job)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Share ${job.fileName}`}><ShareIcon className="w-5 h-5" /></button>
                         <button onClick={() => handleDelete(job)} className="p-2 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
                     </div>
@@ -687,7 +681,7 @@ const DashboardPage: React.FC = () => {
 
                             <div className="pt-6 border-t border-slate-100 dark:border-slate-700">
                                 <button
-                                    onClick={signOut}
+                                    onClick={() => signOut()}
                                     className="w-full py-2 flex items-center justify-center gap-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-colors"
                                 >
                                     <LogOutIcon className="w-4 h-4" /> Sign Out
@@ -711,11 +705,11 @@ const DashboardPage: React.FC = () => {
                                     <p className="text-sm text-gray-600 dark:text-gray-400">Job ID: {receipt.jobId}</p>
                                 </div>
                                 <div className="flex items-center space-x-2">
-                                    <a href={receipt.fileUrl} target="_blank" rel="noopener noreferrer" className="p-2 text-blue-600 dark:text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-full transition-colors">
+                                    <button onClick={(e) => { e.stopPropagation(); openReceiptFile(receipt); }} aria-label="Download receipt" className="p-2 text-blue-600 dark:text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-full transition-colors">
                                         <DownloadIcon className="w-5 h-5" />
-                                    </a>
+                                    </button>
                                     {receipt.status !== 'confirmed' && (
-                                        <button onClick={() => confirmPayment(receipt.id)} className="p-2 text-green-600 dark:text-green-500 hover:bg-green-100 dark:hover:bg-green-900/40 rounded-full transition-colors">
+                                        <button onClick={(e) => { e.stopPropagation(); handleConfirmPayment(receipt); }} aria-label="Confirm payment" className="p-2 text-green-600 dark:text-green-500 hover:bg-green-100 dark:hover:bg-green-900/40 rounded-full transition-colors">
                                             <CheckIcon className="w-5 h-5" />
                                         </button>
                                     )}
@@ -962,7 +956,9 @@ const DashboardPage: React.FC = () => {
             )}
             {selectedReceipt && (
                 <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setSelectedReceipt(null)}>
-                    <img src={selectedReceipt.fileUrl} alt="Receipt Preview" className="max-h-[90vh] max-w-[90vw] object-contain" />
+                    {selectedReceipt.fileId
+                        ? <PrivateImage fileId={selectedReceipt.fileId} alt="Receipt Preview" className="max-h-[90vh] max-w-[90vw] object-contain" />
+                        : <p className="text-white">This receipt image has expired.</p>}
                 </div>
             )}
             <SupportButton />

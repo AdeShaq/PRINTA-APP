@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { PrintJob } from '../types';
-import { storage, UPLOADS_BUCKET_ID, databases, APPWRITE_DATABASE_ID, JOBS_COLLECTION_ID } from '../services/appwrite';
+import { databases, APPWRITE_DATABASE_ID, JOBS_COLLECTION_ID } from '../services/appwrite';
+import PrivateImage from './PrivateImage';
 import { CheckCircleIcon, AlertTriangleIcon, UserIcon } from './icons';
 import toast from 'react-hot-toast';
 
@@ -15,7 +16,7 @@ interface VerificationScannerModalProps {
 const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isOpen, onClose, onVerify, job }) => {
     const [scanResult, setScanResult] = useState<'pending' | 'success' | 'error'>('pending');
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
-    const [scannedPhotoUrl, setScannedPhotoUrl] = useState<string | null>(null);
+    const [scannedPhotoId, setScannedPhotoId] = useState<string | null>(null);
     const scannerRef = useRef<Html5QrcodeScanner | null>(null);
     const [showManualInput, setShowManualInput] = useState(false);
     const manualInputRef = useRef<HTMLInputElement>(null);
@@ -61,7 +62,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
 
             if (freshJob.verificationCode && code === freshJob.verificationCode) {
                 setScanResult('success');
-                setScannedPhotoUrl(freshJob.customerPhotoUrl || null);
+                setScannedPhotoId(freshJob.customerPhotoId || null);
                 setErrorMessage(null);
                 toast.success("Code Verified!");
             } else {
@@ -74,36 +75,34 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
         }
     };
 
-    const onScanSuccess = (decodedText: string, decodedResult: any) => {
+    const onScanSuccess = async (decodedText: string, _decodedResult: any) => {
         try {
             const data = JSON.parse(decodedText);
 
-            // Check if this QR is for this job
-            if (data.type === 'remote_verification' && data.jobIds && Array.isArray(data.jobIds)) {
-                if (data.jobIds.includes(job.id)) {
-                    if (scannerRef.current) {
-                        scannerRef.current.clear();
-                    }
-
-                    // Fallback logic: If job doesn't have photoUrl (DB update failed), check QR payload
-                    if (!job.customerPhotoUrl && data.photoId) {
-                        const fallbackUrl = storage.getFileView(UPLOADS_BUCKET_ID, data.photoId).toString();
-                        setScannedPhotoUrl(fallbackUrl);
-                    } else {
-                        setScannedPhotoUrl(job.customerPhotoUrl || null);
-                    }
-
-                    setScanResult('success');
-                    toast.success("QR Code Matched!");
-                } else {
+            // Check this pass is for this job AND carries the code the server issued for it.
+            if (data.type === 'remote_verification' && Array.isArray(data.jobIds)) {
+                if (!data.jobIds.includes(job.id)) {
                     setErrorMessage("This pass is for a different job.");
                     toast.error("Invalid QR for this job.");
+                    return;
                 }
+                if (scannerRef.current) {
+                    scannerRef.current.clear();
+                }
+                const freshJob = await databases.getDocument(APPWRITE_DATABASE_ID, JOBS_COLLECTION_ID, job.id);
+                if (!freshJob.verificationCode || data.code !== freshJob.verificationCode) {
+                    setErrorMessage("This pass's code does not match. Ask the customer for their code or a new pass.");
+                    toast.error("Code mismatch.");
+                    return;
+                }
+                setScannedPhotoId(freshJob.customerPhotoId || null);
+                setScanResult('success');
+                toast.success("QR Code Matched!");
             } else {
                 setErrorMessage("Invalid QR code format.");
             }
         } catch (e) {
-            setErrorMessage("Could not parse QR code.");
+            setErrorMessage("Could not read this QR code.");
         }
     };
 
@@ -200,13 +199,9 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
 
                             <div className="w-full bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-200 dark:border-slate-600">
                                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">Customer Verification Photo</p>
-                                {scannedPhotoUrl ? (
+                                {scannedPhotoId ? (
                                     <div className="aspect-[3/4] w-full bg-black rounded-lg overflow-hidden">
-                                        <img
-                                            src={scannedPhotoUrl}
-                                            alt="Customer Selfie"
-                                            className="w-full h-full object-cover"
-                                        />
+                                        <PrivateImage fileId={scannedPhotoId} alt="Customer Selfie" className="w-full h-full object-cover" />
                                     </div>
                                 ) : (
                                     <div className="aspect-square w-full bg-slate-200 dark:bg-slate-600 rounded-lg flex items-center justify-center">

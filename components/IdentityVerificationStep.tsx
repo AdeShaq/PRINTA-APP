@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import QRCode from 'qrcode';
-import { uploadFileToStorage, updateJobVerificationData } from '../services/appwrite';
+import { uploadFileToStorage, submitVerification, ApiError } from '../services/appwrite';
 import { SpinnerIcon, AlertTriangleIcon } from './icons';
 import toast, { Toast } from 'react-hot-toast';
 
@@ -142,30 +142,23 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
                 throw new Error("Could not upload photo. Please check your connection.");
             }
 
-            // 2. Update Jobs (Best Effort)
+            // 2. The server checks the photo, attaches it to these jobs and generates the pickup code.
+            let code: string;
             try {
-                if (uploadedFileId) {
-                    // Generate a 6-character alphanumeric code
-                    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-                    await Promise.all(jobIds.map(id => updateJobVerificationData(id, uploadedFileId!, code)));
-
-                    // Only show the code if the DB update succeeded
-                    setVerificationCode(code);
-                }
+                code = await submitVerification(jobIds, uploadedFileId!);
+                setVerificationCode(code);
             } catch (dbError: any) {
-                console.error("Critical: Could not update job documents with verification data.", dbError);
-                // Extract specific error if available (e.g., AppwriteException)
-                const errorMsg = dbError?.message || "Connection failed. Could not save verification code.";
-                throw new Error(errorMsg);
+                console.error("Could not save verification data.", dbError);
+                throw new Error(dbError instanceof ApiError ? dbError.message : "Connection failed. Could not save verification code.");
             }
 
-            // 3. Generate QR
+            // 3. Generate QR (the printer's scanner checks the code against the job)
             const verificationPayload = JSON.stringify({
                 type: 'remote_verification',
                 jobIds: jobIds,
                 customerName: customerName,
                 timestamp: Date.now(),
-                photoId: uploadedFileId // Fallback if DB update failed
+                code,
             });
 
             const qrUrl = await QRCode.toDataURL(verificationPayload, { width: 300 });

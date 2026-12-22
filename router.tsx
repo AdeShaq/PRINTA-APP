@@ -9,6 +9,8 @@ import ScannedHistoryPage from './components/ScannedHistoryPage';
 import PaymentPage from './components/PaymentPage';
 import RequestHistoryPage from './components/RequestHistoryPage';
 import ResetPasswordPage from './components/ResetPasswordPage';
+import PrivacyPage from './pages/PrivacyPage';
+import TermsPage from './pages/TermsPage';
 import { useAuth } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
 import { LogoFull } from './components/Logo';
@@ -92,6 +94,8 @@ export const AppRouter = () => {
           <Route path="/dashboard" element={<DashboardPage />} />
         </Route>
         {/* Publicly accessible pages */}
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route path="/code" element={<CodeEntryPage />} />
         <Route path="/p/:printerId" element={<ThemeProvider><CustomerPage /></ThemeProvider>} />
         <Route path="/history/files" element={<ThemeProvider><FileHistoryPage /></ThemeProvider>} />

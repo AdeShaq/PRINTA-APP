@@ -1,23 +1,35 @@
 import type { Printer } from '../types';
 
-// --- Customer ID Management ---
+// --- Customer identity ---
+//
+// The customer's identity is their anonymous Appwrite session (see
+// ensureCustomerSession in ./appwrite). That ID is what the server records on
+// jobs and receipts, and what row permissions are checked against.
+//
+// Local history (scanned printers, sent files) is stored only in this browser
+// under a separate local key, kept from earlier versions so nobody loses it.
 
-const CUSTOMER_ID_KEY = 'printa_customer_id';
+const LOCAL_HISTORY_ID_KEY = 'printa_customer_id';
+let customerSessionId: string | null = null;
 
-export const getCustomerId = (): string => {
-    let customerId = localStorage.getItem(CUSTOMER_ID_KEY);
-    if (customerId) {
-        return customerId;
-    }
+export const setCustomerSessionId = (id: string) => {
+    customerSessionId = id;
+};
 
-    const newId = `customer_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
-    localStorage.setItem(CUSTOMER_ID_KEY, newId);
-    return newId;
+/** The current customer's session ID, or '' before the session is ready. */
+export const getCustomerId = (): string => customerSessionId ?? '';
+
+const getLocalHistoryId = (): string => {
+    let id = localStorage.getItem(LOCAL_HISTORY_ID_KEY);
+    if (id) return id;
+    id = `customer_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
+    localStorage.setItem(LOCAL_HISTORY_ID_KEY, id);
+    return id;
 };
 
 // --- Scanned Printers History ---
 
-const getScannedPrintersKey = () => `printa_scanned_printers_${getCustomerId()}`;
+const getScannedPrintersKey = () => `printa_scanned_printers_${getLocalHistoryId()}`;
 
 export interface ScannedPrinterEntry {
   id: string;
@@ -60,7 +72,7 @@ export const addScannedPrinter = (printer: Printer) => {
 
 // --- File History ---
 
-const getFileHistoryKey = () => `printa_file_history_${getCustomerId()}`;
+const getFileHistoryKey = () => `printa_file_history_${getLocalHistoryId()}`;
 
 export interface FileHistoryEntry {
   fileName: string;

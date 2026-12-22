@@ -1,9 +1,10 @@
+/// <reference types="vitest/config" />
 import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
+import { readFileSync } from 'fs';
+import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.', '');
+export default defineConfig(() => {
   return {
     plugins: [
       VitePWA({
@@ -40,9 +41,20 @@ export default defineConfig(({ mode }) => {
         }
       })
     ],
-    define: {
-      'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+    // `vite preview` serves the same security headers as production (vercel.json).
+    preview: {
+      headers: Object.fromEntries(
+        JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')).headers[0].headers
+          .map((h: { key: string; value: string }) => [h.key, h.value]),
+      ),
+    },
+    build: {
+      // The QR poster (jsPDF + html2canvas) is a large chunk, loaded only when a printer opens it.
+      chunkSizeWarningLimit: 800,
+    },
+    test: {
+      include: ['tests/**/*.test.{js,ts}'],
+      environment: 'node',
     },
     resolve: {
       alias: {

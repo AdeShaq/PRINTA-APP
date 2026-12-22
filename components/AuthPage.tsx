@@ -3,7 +3,9 @@ import { useAuth } from '../hooks/useAuth';
 import type { Printer } from '../types';
 import { LogoFull } from './Logo';
 import Footer from './Footer';
-import { Banks } from '../services/bankInfo';
+import { Link } from 'react-router-dom';
+import { NIGERIAN_BANKS, validateProfile, checkPassword, LIMITS } from '../shared/validation.js';
+import { ApiError } from '../services/appwrite';
 import { EyeIcon, EyeOffIcon } from './icons';
 import ForgotPasswordModal from './ForgotPasswordModal';
 
@@ -94,6 +96,8 @@ const AuthPage: React.FC = () => {
     const [businessAddress, setBusinessAddress] = useState('');
     const [bankName, setBankName] = useState('');
     const [accountNumber, setAccountNumber] = useState('');
+    const [accountName, setAccountName] = useState('');
+    const [acceptTerms, setAcceptTerms] = useState(false);
 
     const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -116,20 +120,27 @@ const AuthPage: React.FC = () => {
             setError("Passwords do not match.");
             return;
         }
-        if (password.length < 6) {
-            setError("Password should be at least 6 characters.");
+        const passwordProblem = checkPassword(password, { email, name: fullName });
+        if (passwordProblem) {
+            setError(passwordProblem);
+            return;
+        }
+        // Check the profile before creating the account, so a typo cannot leave a half-made account.
+        const parsed = validateProfile({ fullName, phoneNumber, businessAddress, bankName, accountNumber, accountName });
+        if (!parsed.ok) {
+            setError(Object.values(parsed.errors)[0]);
+            return;
+        }
+        if (!acceptTerms) {
+            setError('Please accept the Terms of Service and Privacy Policy.');
             return;
         }
         setLoading(true);
         try {
-            const printerData: Omit<Printer, 'uid' | 'email' | 'hasSeenTour'> = {
-                fullName, phoneNumber, businessAddress, bankName, accountNumber
-            };
-            await signUp(printerData, email, password);
+            await signUp(parsed.value, email, password, acceptTerms);
             // Router will handle navigation
-        } catch (err: any)
-        {
-            setError(err.message || 'Failed to create account.');
+        } catch (err: any) {
+            setError(err instanceof ApiError ? err.message : (err.message || 'Failed to create account.'));
         } finally {
             setLoading(false);
         }
@@ -229,7 +240,7 @@ const AuthPage: React.FC = () => {
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     required
-                    placeholder="Min. 6 characters"
+                    placeholder={`Min. ${LIMITS.PASSWORD_MIN} characters`}
                     className={commonInputClass}
                 />
                 <PasswordInput
@@ -255,18 +266,27 @@ const AuthPage: React.FC = () => {
                             className={commonInputClass}
                         >
                             <option value="" disabled>Select a bank</option>
-                            {Banks.map(bank => (
-                                <option key={bank.name} value={bank.name}>
-                                    {bank.name}
+                            {NIGERIAN_BANKS.map(bank => (
+                                <option key={bank} value={bank}>
+                                    {bank}
                                 </option>
                             ))}
                         </select>
                     </div>
                     <div>
                         <label htmlFor="accountNumber" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Account Number</label>
-                        <input id="accountNumber" type="text" pattern="\d*" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} required className={commonInputClass} />
+                        <input id="accountNumber" type="text" inputMode="numeric" pattern="\d{10}" maxLength={10} value={accountNumber} onChange={e => setAccountNumber(e.target.value.replace(/\D/g, ''))} required className={commonInputClass} />
                     </div>
                 </div>
+                <div>
+                    <label htmlFor="accountName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Account Name <span className="font-normal text-slate-400">(as your bank shows it)</span></label>
+                    <input id="accountName" type="text" value={accountName} maxLength={LIMITS.ACCOUNT_NAME_MAX} onChange={e => setAccountName(e.target.value)} className={commonInputClass} />
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Shown to customers so they can confirm they are paying the right account.</p>
+                </div>
+                <label className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" checked={acceptTerms} onChange={e => setAcceptTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                    <span>I am at least 18, I agree to the <Link to="/terms" target="_blank" className="font-medium text-blue-600 underline">Terms of Service</Link>, and I have read the <Link to="/privacy" target="_blank" className="font-medium text-blue-600 underline">Privacy Policy</Link>. I will keep customers' documents confidential.</span>
+                </label>
 
                 {error && <p className="text-sm text-red-600">{error}</p>}
 

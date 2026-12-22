@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useState } from 'react';
 
 type TourStep = {
-  target: React.RefObject<HTMLElement>;
+  target: React.RefObject<HTMLElement | null>;
   content: React.ReactNode;
   placement?: 'top' | 'bottom' | 'left' | 'right';
 };

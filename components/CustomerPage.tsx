@@ -1,7 +1,9 @@
 import React, { useState, useEffect, ChangeEvent, useMemo } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getPrinter, uploadFileToStorage, createJobDocument } from '../services/appwrite';
+import { getPublicPrinter, uploadFileToStorage, createJobDocument, ensureCustomerSession, ApiError } from '../services/appwrite';
+import { checkFileBeforeUpload, RETENTION } from '../shared/validation.js';
+import { Link } from 'react-router-dom';
 import { addScannedPrinter, addFileToHistory } from '../services/history';
 import type { Printer } from '../types';
 import { ArrowLeftIcon, CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon, PhoneIcon, VolumeUpIcon, XIcon } from './icons';
@@ -35,6 +37,7 @@ const CustomerPage: React.FC = () => {
     const [pickupTime, setPickupTime] = useState('');
     const [customerContact, setCustomerContact] = useState('');
     const [createdJobIds, setCreatedJobIds] = useState<string[]>([]);
+    const [acceptedTerms, setAcceptedTerms] = useState(false);
 
     const [uploadableFiles, setUploadableFiles] = useState<UploadableFile[]>([]);
     const [isUploading, setIsUploading] = useState(false);
@@ -187,7 +190,9 @@ const CustomerPage: React.FC = () => {
         const fetchPrinterData = async (id: string) => {
             setLoading(true);
             try {
-                const data = await getPrinter(id);
+                // The anonymous session must exist before receipts/jobs can be read or created.
+                await ensureCustomerSession().catch((e) => console.error('Could not start a customer session', e));
+                const data = await getPublicPrinter(id);
                 if (data) {
                     setPrinter(data);
                     addScannedPrinter(data);
@@ -201,20 +206,9 @@ const CustomerPage: React.FC = () => {
             }
         };
 
-        const searchParams = new URLSearchParams(location.search);
-        const fullName = searchParams.get('fullName');
-        const bankName = searchParams.get('bankName');
-        const accountNumber = searchParams.get('accountNumber');
-
-        if (printerId && fullName && bankName && accountNumber) {
-            const printerData: Printer = {
-                uid: printerId, fullName, bankName, accountNumber,
-                email: '', phoneNumber: '', businessAddress: '', hasSeenTour: false,
-            };
-            setPrinter(printerData);
-            addScannedPrinter(printerData);
-            setLoading(false);
-        } else if (printerId) {
+        // Payment details always come from the server. Values carried in old QR links
+        // (?fullName=&bankName=&accountNumber=) are ignored: anyone could edit them.
+        if (printerId) {
             fetchPrinterData(printerId);
         } else {
             setError("No printer profile specified.");
@@ -397,7 +391,9 @@ const CustomerPage: React.FC = () => {
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
-            const newFiles = Array.from(e.target.files).map((file: File) => ({
+            const rejected = Array.from(e.target.files).map((f: File) => checkFileBeforeUpload(f)).filter(Boolean) as string[];
+            rejected.forEach((msg) => toast.error(msg, { duration: 4000 }));
+            const newFiles = Array.from(e.target.files).filter((f: File) => !checkFileBeforeUpload(f)).map((file: File) => ({
                 id: `${file.name}-${file.lastModified}-${file.size}`,
                 file,
                 status: 'pending' as const,
@@ -421,14 +417,22 @@ const CustomerPage: React.FC = () => {
             setError('Please provide your name and select at least one file.');
             return;
         }
+        if (!acceptedTerms) {
+            setError('Please accept the Terms and Privacy Policy before sending.');
+            return;
+        }
         setError(null);
         setIsConfigError(false);
         setIsUploading(true);
-        setCreatedJobIds([]);
 
         let currentUploadedBytes = 0;
 
         for (const fileToUpload of uploadableFiles) {
+            // Retrying after a failure must not send files that already went through.
+            if (fileToUpload.status === 'success') {
+                currentUploadedBytes += fileToUpload.file.size;
+                continue;
+            }
             setUploadableFiles(prev => prev.map(f =>
                 f.id === fileToUpload.id ? { ...f, status: 'uploading', errorMessage: undefined } : f
             ));
@@ -443,7 +447,7 @@ const CustomerPage: React.FC = () => {
                 );
 
                 const job = await createJobDocument(
-                    printerId,
+                    printerId as string,
                     customerName,
                     fileToUpload.file,
                     fileResponse,
@@ -452,7 +456,8 @@ const CustomerPage: React.FC = () => {
                         jobDescription: jobType === 'Remote' ? jobDescription : undefined,
                         pickupTime: jobType === 'Remote' ? pickupTime : undefined,
                         customerContact: jobType === 'Remote' ? customerContact : undefined,
-                    }
+                    },
+                    acceptedTerms,
                 );
 
                 const newJobId = job.$id;
@@ -470,7 +475,7 @@ const CustomerPage: React.FC = () => {
                 }
 
             } catch (err: any) {
-                const message = err.message || 'An unexpected error occurred.';
+                const message = err instanceof ApiError ? err.message : (err?.code === 400 ? 'This file type or size is not allowed.' : (err.message || 'An unexpected error occurred.'));
                 setUploadableFiles(prev => prev.map(f =>
                     f.id === fileToUpload.id ? { ...f, status: 'error', errorMessage: message } : f
                 ));
@@ -623,7 +628,16 @@ const CustomerPage: React.FC = () => {
                                         <CopyIcon className="w-5 h-5" />
                                     </button>
                                 </div>
+                                {printer.accountName && <p className="text-sm text-slate-700 dark:text-slate-300 mt-1">Account name: <strong>{printer.accountName}</strong></p>}
                             </div>
+                            <p className="mt-3 text-xs text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-2">
+                                <strong>Stay safe:</strong> only pay the account shown on this page{printer.accountName ? ', and check your bank shows the account name above before you confirm' : ''}.
+                            </p>
+                            {printer.bankDetailsUpdatedAt && Date.now() - new Date(printer.bankDetailsUpdatedAt).getTime() < 72 * 60 * 60 * 1000 && (
+                                <p role="alert" className="mt-2 text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded p-2">
+                                    These payment details were changed in the last 3 days. If you have paid this printer before, confirm the new account with them before paying.
+                                </p>
+                            )}
                             <button onClick={handleBankRedirect} className="mt-4 w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                                 Pay with {printer.bankName} App <ExternalLinkIcon className="w-4 h-4" />
                             </button>
@@ -731,10 +745,17 @@ const CustomerPage: React.FC = () => {
                                         </div>
                                     )}
 
+                                    <label className="mt-4 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400">
+                                        <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} disabled={isUploading} className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600" />
+                                        <span>
+                                            I agree to the <Link to="/terms" target="_blank" className="underline text-blue-600">Terms</Link> and understand the <Link to="/privacy" target="_blank" className="underline text-blue-600">Privacy Policy</Link>: only this printer can open my files, and they are deleted automatically {RETENTION.JOB_HOURS} hours after upload.
+                                        </span>
+                                    </label>
+
                                     <div className={`mt-6 flex gap-3 ${jobType === 'Remote' ? 'justify-between' : 'justify-center'}`}>
                                         <button
                                             onClick={handleBatchUpload}
-                                            disabled={isUploading || !customerName || uploadableFiles.length === 0}
+                                            disabled={isUploading || !customerName || uploadableFiles.length === 0 || !acceptedTerms}
                                             className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400 disabled:cursor-not-allowed"
                                         >
                                             {isUploading ? 'Uploading...' : 'Send to Printer'}
