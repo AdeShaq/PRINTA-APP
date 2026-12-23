@@ -43,15 +43,16 @@ const AdminLayout: React.FC = () => {
     });
 
     const linkClass = (active: boolean) => `flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm transition-colors ${active
-        ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:text-white dark:ring-slate-700'
-        : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white'}`;
+        ? 'bg-white/10 text-white ring-1 ring-white/10'
+        : 'text-slate-400 hover:bg-white/5 hover:text-white'}`;
 
     return (
         <div className="min-h-screen flex flex-col md:flex-row">
-            <aside className="w-60 flex-shrink-0 hidden md:flex flex-col sticky top-0 h-screen border-r border-slate-200 bg-slate-100/60 dark:border-slate-800 dark:bg-slate-950/40">
+            <aside className="relative isolate overflow-hidden w-60 flex-shrink-0 hidden md:flex flex-col sticky top-0 h-screen bg-ink text-white">
+                <div aria-hidden="true" className="halftone absolute inset-0 -z-10 opacity-60" />
                 <div className="h-16 px-5 flex items-center justify-between">
-                    <LogoNavbar />
-                    <span className="text-xs text-slate-500 dark:text-slate-400">Admin</span>
+                    <LogoNavbar onInk />
+                    <span className="text-xs text-slate-400">Admin</span>
                 </div>
 
                 <nav className="flex-grow px-3 mt-2 space-y-0.5" aria-label="Admin">
@@ -63,28 +64,28 @@ const AdminLayout: React.FC = () => {
                     ))}
                 </nav>
 
-                <div className="p-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="p-3 border-t border-ink-line">
                     <div className="flex items-center gap-3 px-2 py-2">
-                        <div className="w-8 h-8 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 grid place-items-center text-sm font-medium">
+                        <div className="w-8 h-8 rounded-full bg-blue-500 text-white grid place-items-center text-sm font-medium">
                             {admin.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0 flex-grow">
-                            <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{admin.name}</p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate capitalize">{admin.role}</p>
+                            <p className="text-sm font-medium text-white truncate">{admin.name}</p>
+                            <p className="text-xs text-slate-400 truncate capitalize">{admin.role}</p>
                         </div>
-                        <ThemeToggleButton />
+                        <ThemeToggleButton onInk />
                     </div>
-                    <button onClick={logout} className="btn btn-ghost btn-sm w-full mt-1">Sign out</button>
+                    <button onClick={logout} className="btn btn-sm btn-on-ink w-full mt-1">Sign out</button>
                 </div>
             </aside>
 
             {/* Mobile: a top bar with the sections in a scrolling row */}
-            <div className="md:hidden sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+            <div className="md:hidden sticky top-0 z-30 bg-ink text-white">
                 <div className="h-14 px-4 flex items-center justify-between">
-                    <LogoNavbar />
+                    <LogoNavbar onInk />
                     <div className="flex items-center gap-1">
-                        <ThemeToggleButton />
-                        <button onClick={logout} className="btn btn-ghost btn-sm">Sign out</button>
+                        <ThemeToggleButton onInk />
+                        <button onClick={logout} className="btn btn-sm btn-on-ink">Sign out</button>
                     </div>
                 </div>
                 <nav className="flex gap-1 px-3 pb-2 overflow-x-auto" aria-label="Admin">

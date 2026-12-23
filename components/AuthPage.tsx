@@ -6,7 +6,10 @@ import ThemeToggleButton from './ThemeToggleButton';
 import { Link } from 'react-router-dom';
 import { NIGERIAN_BANKS, validateProfile, checkPassword, LIMITS } from '../shared/validation.js';
 import { ApiError } from '../services/appwrite';
-import { EyeIcon, EyeOffIcon, ArrowLeftIcon } from './icons';
+import { EyeIcon, EyeOffIcon, ArrowLeftIcon, CheckIcon } from './icons';
+import BrandBand from './BrandBand';
+import BlurText from './bits/BlurText';
+import QueuePreview from './QueuePreview';
 import ForgotPasswordModal from './ForgotPasswordModal';
 import { DrawCheckbox } from './easy/DrawCheckbox';
 
@@ -120,10 +123,8 @@ const AuthPage: React.FC = () => {
 
     const renderInitial = () => (
         <div className="w-full max-w-md animate-enter">
-            <h1 className="text-[32px] sm:text-[40px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">PRINTA for print shops</h1>
-            <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
-                Customers send files from their phones and pay you by transfer. You print from one queue.
-            </p>
+            <h1 className="text-[32px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">PRINTA for print shops</h1>
+            <p className="mt-2 text-base text-slate-600 dark:text-slate-400">Create your shop in a few minutes, or sign in to your queue.</p>
             <div className="mt-8 grid gap-3">
                 <button onClick={() => go('signUp')} className="btn btn-primary btn-lg w-full">Create Account</button>
                 <button onClick={() => go('signIn')} className="btn btn-secondary btn-lg w-full">Sign In</button>
@@ -238,20 +239,39 @@ const AuthPage: React.FC = () => {
     );
 
     return (
-        <div className="min-h-screen flex flex-col">
+        <div className="min-h-screen grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             {isForgotPasswordModalOpen && <ForgotPasswordModal onClose={() => setIsForgotPasswordModalOpen(false)} />}
-            <header className="flex items-center justify-between h-16 px-4 sm:px-8">
-                {view === 'initial'
-                    ? <Link to="/" aria-label="PRINTA home"><LogoNavbar /></Link>
-                    : <button onClick={() => go('initial')} className="btn btn-ghost btn-sm -ml-2"><ArrowLeftIcon className="w-[18px] h-[18px]" /> Back</button>}
-                <ThemeToggleButton />
-            </header>
-            <main className="flex-grow flex flex-col justify-center items-center px-4 py-8">
-                {view === 'initial' && renderInitial()}
-                {view === 'signIn' && renderSignIn()}
-                {view === 'signUp' && renderSignUp()}
-            </main>
-            <Footer />
+
+            <BrandBand as="aside" fade="edges" intensity={0.45} className="flex flex-col px-6 sm:px-10 py-6 lg:min-h-screen">
+                <Link to="/" aria-label="PRINTA home"><LogoNavbar onInk /></Link>
+                <div className="my-auto py-10 lg:py-0 max-w-md">
+                    <h2 className="text-[32px] sm:text-[44px] leading-[1.08] font-semibold tracking-tight text-white">
+                        <BlurText text="Your print shop, on every customer's phone" animateBy="words" delay={50} direction="bottom" />
+                    </h2>
+                    <ul className="mt-6 space-y-3 text-slate-300">
+                        {['Customers send files by scanning your QR code', 'They pay straight into your bank account', 'Every job lands in one queue you can print from'].map((t) => (
+                            <li key={t} className="flex items-start gap-3"><span className="mt-1 grid place-items-center w-5 h-5 rounded-full bg-blue-500/20 text-blue-300 shrink-0"><CheckIcon className="w-3 h-3" /></span>{t}</li>
+                        ))}
+                    </ul>
+                    <div className="hidden lg:block mt-12 scale-90 origin-left"><QueuePreview /></div>
+                </div>
+                <p className="hidden lg:block text-xs text-slate-500">© {new Date().getFullYear()} PRINTA</p>
+            </BrandBand>
+
+            <div className="flex flex-col min-h-screen lg:min-h-0">
+                <header className="flex items-center justify-between h-16 px-4 sm:px-8">
+                    {view === 'initial'
+                        ? <Link to="/code" className="btn btn-ghost btn-sm -ml-2"><ArrowLeftIcon className="w-[18px] h-[18px]" /> Customer site</Link>
+                        : <button onClick={() => go('initial')} className="btn btn-ghost btn-sm -ml-2"><ArrowLeftIcon className="w-[18px] h-[18px]" /> Back</button>}
+                    <ThemeToggleButton />
+                </header>
+                <main className="flex-grow flex flex-col justify-center items-center px-4 sm:px-8 py-8">
+                    {view === 'initial' && renderInitial()}
+                    {view === 'signIn' && renderSignIn()}
+                    {view === 'signUp' && renderSignUp()}
+                </main>
+                <Footer />
+            </div>
         </div>
     );
 };

@@ -68,6 +68,16 @@
   .dot { @apply inline-block w-1.5 h-1.5 rounded-full shrink-0; }
   .num { font-variant-numeric: tabular-nums; }
   .muted { @apply text-slate-500 dark:text-slate-400; }
+  /* PRINTA's halftone: printer dots in brand blue, fading towards one corner. */
+  .halftone {
+    background-image: radial-gradient(circle at center, rgba(59, 130, 246, 0.55) 1.1px, transparent 1.6px);
+    background-size: 10px 10px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 90% at 85% 15%, #000 0%, transparent 75%);
+    mask-image: radial-gradient(ellipse 80% 90% at 85% 15%, #000 0%, transparent 75%);
+  }
+  /* Controls that sit on the ink band. */
+  .btn-on-ink { @apply bg-white/10 text-white border border-white/15 hover:bg-white/15; }
+  .field-on-ink { @apply bg-white/[0.06] border-white/15 text-white placeholder:text-slate-400 focus:border-blue-400 focus:ring-blue-400/20; }
 }
 
 @media print {

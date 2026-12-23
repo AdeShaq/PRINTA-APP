@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AnimatedTabs } from './easy/AnimatedTabs';
+import BrandBand from './BrandBand';
+import Counter from './bits/Counter';
 import { useNavigate, Navigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Header from './Header';
@@ -755,7 +757,47 @@ const DashboardPage: React.FC = () => {
 
     return (
         <div className="min-h-screen flex flex-col" onClick={handlePageInteraction}>
-            <Header />
+            <BrandBand as="div" fade="bottom" intensity={0.38}>
+                <Header onInk />
+                <div ref={welcomeRef} className="max-w-5xl mx-auto px-4 sm:px-8 pt-6 pb-10">
+                    <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-5">
+                        <div className="min-w-0">
+                            <p className="text-sm text-slate-400">Print queue</p>
+                            <h1 className="mt-1 text-[32px] sm:text-[40px] leading-tight font-semibold tracking-tight text-white flex items-center gap-2">
+                                <span className="truncate">{printer?.fullName || 'Your shop'}</span>
+                                {printer?.status === 'verified' && (
+                                    <span title="Verified by PRINTA" className="inline-flex shrink-0"><CheckCircleIcon className="w-6 h-6 text-blue-300" /><span className="sr-only">Verified</span></span>
+                                )}
+                            </h1>
+                            {printer?.printerCode && <p className="mt-1 text-sm text-slate-400">Customer code <span className="font-mono text-white tracking-wider">{printer.printerCode.replace(/^PRNTA-/, '')}</span></p>}
+                        </div>
+                        <div className="flex-shrink-0 flex items-center gap-2">
+                            <button ref={editProfileButtonRef} onClick={() => setIsProfileModalOpen(true)} disabled={!printer} className="btn btn-on-ink">
+                                <EditIcon className="w-4 h-4" />
+                                Edit Profile
+                            </button>
+                            <button ref={qrCodeButtonRef} onClick={() => setIsQrModalOpen(true)} disabled={!printer} className="btn btn-primary">
+                                <QrCodeIcon className="w-4 h-4" />
+                                My QR Code
+                            </button>
+                        </div>
+                    </div>
+                    <dl className="mt-8 grid grid-cols-3 gap-px rounded-2xl overflow-hidden border border-ink-line bg-ink-line">
+                        {[
+                            { label: 'Waiting to print', value: jobCounts.pending, accent: true },
+                            { label: 'Done', value: jobCounts.completed, accent: false },
+                            { label: 'Receipts to check', value: jobCounts.payments, accent: false },
+                        ].map((st) => (
+                            <div key={st.label} className="bg-ink-2/90 backdrop-blur px-4 sm:px-6 py-4">
+                                <dt className="text-xs sm:text-sm text-slate-400">{st.label}</dt>
+                                <dd className={`mt-1 h-9 flex items-center text-[28px] sm:text-[32px] font-semibold num ${st.accent ? 'text-blue-300' : 'text-white'}`}>
+                                    <Counter value={st.value} fontSize={30} fontWeight={600} tabular intro={false} />
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            </BrandBand>
             <main className="flex-grow max-w-5xl mx-auto py-8 px-4 sm:px-8 w-full">
                 {!soundReady && (
                     <div className="mb-6 flex items-center justify-between gap-3 h-11 pl-3 pr-1 rounded-lg bg-blue-50 text-blue-800 text-sm dark:bg-blue-900/30 dark:text-blue-200">
@@ -765,28 +807,6 @@ const DashboardPage: React.FC = () => {
                         </button>
                     </div>
                 )}
-                <div ref={welcomeRef} className="flex flex-col sm:flex-row justify-between sm:items-end mb-6 gap-4 animate-enter">
-                    <div className="min-w-0">
-                        <p className="text-sm text-slate-500 dark:text-slate-400">Print queue</p>
-                        <h1 className="mt-0.5 text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                            <span className="truncate">{printer?.fullName || 'Your shop'}</span>
-                            {printer?.status === 'verified' && (
-                                <span title="Verified by PRINTA" className="inline-flex shrink-0"><CheckCircleIcon className="w-5 h-5 text-blue-600" /><span className="sr-only">Verified</span></span>
-                            )}
-                        </h1>
-                        {printer?.printerCode && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Customer code <span className="font-mono text-slate-700 dark:text-slate-200">{printer.printerCode.replace(/^PRNTA-/, '')}</span></p>}
-                    </div>
-                    <div className="flex-shrink-0 flex items-center gap-2">
-                        <button ref={editProfileButtonRef} onClick={() => setIsProfileModalOpen(true)} disabled={!printer} className="btn btn-secondary">
-                            <EditIcon className="w-4 h-4" />
-                            Edit Profile
-                        </button>
-                        <button ref={qrCodeButtonRef} onClick={() => setIsQrModalOpen(true)} disabled={!printer} className="btn btn-primary">
-                            <QrCodeIcon className="w-4 h-4" />
-                            My QR Code
-                        </button>
-                    </div>
-                </div>
 
                 <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-6">
                     <div ref={statusFilterRef} className="min-w-0">

@@ -5,6 +5,8 @@ import { checkFileBeforeUpload } from '../shared/validation.js';
 import { UploadCloudIcon, SpinnerIcon, CheckIcon, CopyIcon, ArrowLeftIcon, FileTextIcon } from './icons';
 import { PaymentReceiptPrinter } from './easy/PaymentReceiptPrinter';
 import ThemeToggleButton from './ThemeToggleButton';
+import BrandBand from './BrandBand';
+import PaymentCard from './PaymentCard';
 import { formatBytes } from '../services/files';
 import toast from 'react-hot-toast';
 
@@ -15,7 +17,7 @@ const PaymentPage: React.FC = () => {
     const state = location.state || {};
     const receiptId: string | undefined = state.receiptId || params.receiptId;
     // Details come from navigation state when opened from a notification; otherwise load them.
-    const [details, setDetails] = useState<{ printerName?: string; amount?: number; accountNumber?: string; accountName?: string; printerId?: string; status?: string }>(
+    const [details, setDetails] = useState<{ printerName?: string; amount?: number; accountNumber?: string; accountName?: string; bankName?: string; printerId?: string; status?: string }>(
         { printerName: state.printerName, amount: state.amount, accountNumber: state.accountNumber, printerId: state.printerId },
     );
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -36,6 +38,7 @@ const PaymentPage: React.FC = () => {
                     amount: receipt.amount,
                     accountNumber: printer?.accountNumber,
                     accountName: printer?.accountName,
+                    bankName: printer?.bankName,
                     printerId: receipt.printerId,
                     status: receipt.status,
                 });
@@ -105,13 +108,16 @@ const PaymentPage: React.FC = () => {
 
     const shell = (children: React.ReactNode) => (
         <div className="min-h-screen flex flex-col">
-            <header className="flex items-center justify-between h-16 px-4 sm:px-8">
-                {printerId
-                    ? <button onClick={() => navigate(`/p/${printerId}`)} className="btn btn-ghost btn-sm -ml-2"><ArrowLeftIcon className="w-[18px] h-[18px]" /> {printerName || 'Printer'}</button>
-                    : <span />}
-                <ThemeToggleButton />
-            </header>
-            <main className="flex-grow flex items-start sm:items-center justify-center px-4 pb-10">{children}</main>
+            <BrandBand as="header" fade="bottom" intensity={0.35}>
+                <div className="flex items-center justify-between h-16 px-4 sm:px-8">
+                    {printerId
+                        ? <button onClick={() => navigate(`/p/${printerId}`)} className="btn btn-sm btn-on-ink"><ArrowLeftIcon className="w-4 h-4" /> {printerName || 'Printer'}</button>
+                        : <span />}
+                    <ThemeToggleButton onInk />
+                </div>
+                <div className="h-28" />
+            </BrandBand>
+            <main className="flex-grow flex items-start justify-center px-4 pb-10 -mt-20 relative">{children}</main>
         </div>
     );
 
@@ -146,26 +152,13 @@ const PaymentPage: React.FC = () => {
     return shell(
         <div className="w-full max-w-md animate-enter">
             {isConfirmModalOpen && <ConfirmationModal />}
-            <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Send your payment receipt</h1>
-            <p className="mt-2 text-slate-600 dark:text-slate-400">
-                Transfer <span className="font-medium text-slate-900 dark:text-white num">{naira(amount)}</span> to {printerName}, then upload a screenshot of the transfer.
-            </p>
-
-            <div className="card p-5 mt-6">
-                <p className="text-sm text-slate-500 dark:text-slate-400">Amount</p>
-                <p className="mt-1 text-[32px] leading-none font-semibold text-slate-900 dark:text-white num">{naira(amount)}</p>
-                <div className="mt-5 pt-4 border-t border-slate-200 dark:border-slate-700">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Pay to</p>
-                    <div className="mt-1 flex items-center gap-2">
-                        <p className="text-xl font-mono font-medium tracking-wider text-slate-900 dark:text-white num">{accountNumber}</p>
-                        <button aria-label={copied ? 'Copied' : 'Copy account number'} onClick={() => {
-                            if (accountNumber) navigator.clipboard.writeText(accountNumber).catch(() => {});
-                            setCopied(true); window.setTimeout(() => setCopied(false), 1600);
-                        }} className="btn btn-ghost btn-icon">
-                            {copied ? <CheckIcon className="w-[18px] h-[18px] text-green-600" /> : <CopyIcon className="w-[18px] h-[18px]" />}
-                        </button>
-                    </div>
-                    {details.accountName && <p className="text-sm text-slate-700 dark:text-slate-300">{details.accountName}</p>}
+            <div className="card p-5 sm:p-6 shadow-xl shadow-slate-900/5">
+                <h1 className="text-[24px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Send your payment receipt</h1>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                    Transfer the amount below to {printerName}, then upload a screenshot of the transfer.
+                </p>
+                <div className="mt-5">
+                    <PaymentCard bankName={details.bankName || 'Bank transfer'} label={`Pay ${printerName || 'the printer'}`} accountNumber={accountNumber} accountName={details.accountName} amount={naira(amount)} />
                 </div>
                 {details.status === 'confirmed' && <p className="mt-4 text-sm text-green-700 dark:text-green-400">The printer has already confirmed this payment.</p>}
             </div>

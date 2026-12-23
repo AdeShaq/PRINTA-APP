@@ -4,6 +4,7 @@ import { fetchGlobalStats, GlobalStats, checkSystemHealth, SystemHealth, getAdmi
 import { SpinnerIcon, RefreshCwIcon, AlertTriangleIcon, ActivityIcon, HistoryIcon, CheckCircleIcon, UserIcon } from '../../components/icons';
 import toast from 'react-hot-toast';
 import Counter from '../bits/Counter';
+import BrandBand from '../BrandBand';
 
 const AdminDashboard: React.FC = () => {
     const { admin } = useAdmin();
@@ -43,29 +44,39 @@ const AdminDashboard: React.FC = () => {
     }, []);
 
     const month = new Date().toLocaleDateString('en-NG', { month: 'long', year: 'numeric' });
-    const Stat: React.FC<{ label: string; value?: number; suffix?: string; note: string }> = ({ label, value, suffix, note }) => (
-        <div className="card p-5">
-            <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
-            <div className="mt-2 h-10 flex items-center text-[32px] font-semibold text-slate-900 dark:text-white num">
-                {typeof value === 'number'
-                    ? <Counter value={value} fontSize={32} fontWeight={600} suffix={suffix} tabular intro />
-                    : <span className="text-slate-300 dark:text-slate-600">—</span>}
-            </div>
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{note}</p>
-        </div>
-    );
+    const stats4 = [
+        { label: 'Printers', value: stats?.totalPrinters, note: 'Signed up on PRINTA', accent: true },
+        { label: 'Jobs in progress', value: stats?.activeJobs, note: 'Files waiting to be printed' },
+        { label: 'Job success rate', value: stats?.successRate, suffix: '%', note: 'Jobs marked done' },
+        { label: 'Admin actions', value: health?.dailyActions, note: 'In the last 24 hours' },
+    ];
 
     return (
         <div className="space-y-6 animate-enter">
-            <div className="flex justify-between items-end gap-4">
-                <div>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{month}</p>
-                    <h1 className="mt-0.5 text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Overview</h1>
+            <BrandBand as="div" fade="edges" intensity={0.4} className="rounded-3xl px-5 sm:px-8 pt-6 pb-6">
+                <div className="flex justify-between items-end gap-4">
+                    <div>
+                        <p className="text-sm text-slate-400">{month}</p>
+                        <h1 className="mt-1 text-[32px] leading-tight font-semibold tracking-tight text-white">Overview</h1>
+                    </div>
+                    <button onClick={loadData} disabled={loading} className="btn btn-sm btn-on-ink" aria-label="Refresh">
+                        <RefreshCwIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+                    </button>
                 </div>
-                <button onClick={loadData} disabled={loading} className="btn btn-secondary btn-sm" aria-label="Refresh">
-                    <RefreshCwIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-                </button>
-            </div>
+                <dl className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-px rounded-2xl overflow-hidden border border-ink-line bg-ink-line">
+                    {stats4.map((st) => (
+                        <div key={st.label} className="bg-ink-2/90 backdrop-blur p-4 sm:p-5">
+                            <dt className="text-sm text-slate-400">{st.label}</dt>
+                            <dd className={`mt-2 h-10 flex items-center text-[32px] font-semibold num ${st.accent ? 'text-blue-300' : 'text-white'}`}>
+                                {typeof st.value === 'number'
+                                    ? <Counter value={st.value} fontSize={32} fontWeight={600} suffix={st.suffix} tabular intro />
+                                    : <span className="text-slate-600">—</span>}
+                            </dd>
+                            <p className="mt-1 text-xs text-slate-500">{st.note}</p>
+                        </div>
+                    ))}
+                </dl>
+            </BrandBand>
 
             {error && (
                 <div role="alert" className="text-sm bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 p-3 rounded-lg flex items-center gap-2 border border-amber-200 dark:border-amber-800">
@@ -73,13 +84,6 @@ const AdminDashboard: React.FC = () => {
                     Some figures could not be loaded. They will retry in 30 seconds.
                 </div>
             )}
-
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <Stat label="Printers" value={stats?.totalPrinters} note="Signed up on PRINTA" />
-                <Stat label="Jobs in progress" value={stats?.activeJobs} note="Files waiting to be printed" />
-                <Stat label="Job success rate" value={stats?.successRate} suffix="%" note="Jobs marked done" />
-                <Stat label="Admin actions" value={health?.dailyActions} note="In the last 24 hours" />
-            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
                 <div className="card p-5">

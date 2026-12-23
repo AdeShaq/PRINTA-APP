@@ -6,6 +6,8 @@ export default {
     extend: {
       // Tokens used by the EasyUI components, mapped to PRINTA's slate and blue (see index.css).
       colors: {
+        ink: { DEFAULT: '#0a1024', 2: '#111a33', 3: '#1b2647', line: 'rgba(148, 163, 255, 0.14)' },
+        paper: '#f6f7fb',
         background: 'var(--bg)',
         surface: { DEFAULT: 'var(--surface)', hover: 'var(--surface-hover)', raised: 'var(--surface-raised)' },
         border: { DEFAULT: 'var(--border)', hover: 'var(--border-hover)', subtle: 'var(--border-subtle)' },

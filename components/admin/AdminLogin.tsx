@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAdmin } from '../../contexts/AdminContext';
 import { LogoFull } from '../Logo';
+import BrandBand from '../BrandBand';
 import { SpinnerIcon, EyeIcon, EyeOffIcon } from '../icons';
 import { playNotificationSound } from '../../utils/sound';
 
@@ -28,14 +29,14 @@ const AdminLogin: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen flex flex-col justify-center items-center px-4">
+        <BrandBand as="div" fade="edges" intensity={0.45} className="min-h-screen flex flex-col justify-center items-center px-4">
             <div className="w-full max-w-sm animate-enter">
-                <LogoFull className="mb-8" />
+                <LogoFull onInk className="mb-8" />
 
-                <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Admin sign in</h1>
-                <p className="mt-2 mb-6 text-sm text-slate-600 dark:text-slate-400">Staff use their name and access code. The master admin uses email and password.</p>
+                <h1 className="text-[32px] leading-tight font-semibold tracking-tight text-white">Admin sign in</h1>
+                <p className="mt-2 mb-6 text-sm text-slate-300">Staff use their name and access code. The master admin uses email and password.</p>
 
-                <form onSubmit={handleSubmit} className="card p-6 space-y-5">
+                <form onSubmit={handleSubmit} className="card p-6 space-y-5 shadow-2xl shadow-black/40">
                     <div>
                         <label htmlFor="name" className="label">
                             Name or email
@@ -100,9 +101,9 @@ const AdminLogin: React.FC = () => {
                     </button>
                 </form>
 
-                <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">Every admin action is recorded in the audit log.</p>
+                <p className="mt-4 text-xs text-slate-400">Every admin action is recorded in the audit log.</p>
             </div>
-        </div>
+        </BrandBand>
     );
 };
 

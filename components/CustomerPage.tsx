@@ -20,6 +20,9 @@ import FoldSend from './bits/FoldSend';
 import { DrawCheckbox } from './easy/DrawCheckbox';
 import { useTheme } from '../hooks/useTheme';
 import { formatBytes } from '../services/files';
+import BrandBand from './BrandBand';
+import PaymentCard from './PaymentCard';
+import { LogoNavbar } from './Logo';
 
 interface UploadableFile {
     id: string;
@@ -605,14 +608,25 @@ const CustomerPage: React.FC = () => {
 
     return (
         <div className="min-h-screen flex flex-col" onClick={handlePageInteraction}>
-            <header className="flex items-center justify-between h-16 px-4 sm:px-8 no-print">
-                <button onClick={() => navigate('/code')} className="btn btn-ghost btn-sm -ml-2" aria-label="Back to code entry">
-                    <ArrowLeftIcon className="w-[18px] h-[18px]" /> Code
-                </button>
-                <ThemeToggleButton />
-            </header>
+            <BrandBand as="header" fade="bottom" intensity={0.4} className="no-print">
+                <div className="flex items-center justify-between h-16 px-4 sm:px-8">
+                    <button onClick={() => navigate('/code')} className="btn btn-sm btn-on-ink" aria-label="Back to code entry">
+                        <ArrowLeftIcon className="w-4 h-4" /> Code
+                    </button>
+                    <div className="flex items-center gap-2"><ThemeToggleButton onInk /><LogoNavbar onInk /></div>
+                </div>
+                <div className="w-full max-w-5xl mx-auto px-4 sm:px-8 pt-6 pb-32 lg:pb-36">
+                    <p className="flex items-center gap-2 text-sm text-slate-300">
+                        {printer.status === 'verified'
+                            ? <><CheckCircleIcon className="w-4 h-4 text-blue-300" /> Verified print shop</>
+                            : <><span className="dot bg-blue-400" /> Print shop on PRINTA</>}
+                    </p>
+                    <h1 id="printer-name" className="mt-2 text-[34px] sm:text-[44px] leading-[1.1] font-semibold tracking-tight text-white">{printer.fullName}</h1>
+                    <p className="mt-2 text-slate-300">Send your files, then pay by transfer.</p>
+                </div>
+            </BrandBand>
 
-            <main className="flex-grow w-full max-w-5xl mx-auto px-4 sm:px-8 pb-8">
+            <main className="flex-grow w-full max-w-5xl mx-auto px-4 sm:px-8 pb-8 -mt-24 lg:-mt-28 relative">
                 {!soundReady && jobType === 'Remote' && (
                     <button onClick={(e) => { e.stopPropagation(); handlePageInteraction(); }} className="mb-4 w-full flex items-center gap-2 h-10 px-3 rounded-lg bg-blue-50 text-blue-800 text-sm dark:bg-blue-900/30 dark:text-blue-200">
                         <VolumeUpIcon className="w-[18px] h-[18px]" /> Tap to allow the pickup reminder sound
@@ -621,29 +635,10 @@ const CustomerPage: React.FC = () => {
 
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start animate-enter">
                     {/* Who you are paying */}
-                    <section aria-labelledby="printer-name" className="lg:sticky lg:top-6 space-y-4">
-                        <div>
-                            <h1 id="printer-name" className="text-[28px] sm:text-[32px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                                {printer.fullName}
-                                {printer.status === 'verified' && (
-                                    <span title="Verified by PRINTA" className="inline-flex"><CheckCircleIcon className="w-6 h-6 text-blue-600" /><span className="sr-only">Verified</span></span>
-                                )}
-                            </h1>
-                            <p className="mt-1 text-slate-600 dark:text-slate-400">Send your files, then pay by transfer.</p>
-                        </div>
-
-                        <div className="card p-5">
-                            <p className="text-sm text-slate-500 dark:text-slate-400">Pay by transfer · {printer.bankName}</p>
-                            <div className="mt-2 flex items-center gap-2">
-                                <p className="text-2xl font-mono font-medium tracking-wider text-slate-900 dark:text-white num">{printer.accountNumber}</p>
-                                <button onClick={handleFileCopy} className="btn btn-ghost btn-icon" aria-label={copied ? 'Copied' : 'Copy account number'}>
-                                    {copied ? <CheckIcon className="w-[18px] h-[18px] text-green-600" /> : <CopyIcon className="w-[18px] h-[18px]" />}
-                                </button>
-                                <span aria-live="polite" className={`text-xs text-green-700 dark:text-green-400 transition-opacity ${copied ? 'opacity-100' : 'opacity-0'}`}>Copied</span>
-                            </div>
-                            {printer.accountName && <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{printer.accountName}</p>}
-
-                            <p className="mt-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    <section aria-label="Payment details" className="lg:sticky lg:top-6 space-y-3">
+                        <PaymentCard bankName={printer.bankName} accountNumber={printer.accountNumber} accountName={printer.accountName} />
+                        <div className="card p-4">
+                            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                                 Only pay the account shown here{printer.accountName ? ', and check your bank shows the same account name before you confirm' : ''}.
                             </p>
                             {recentlyChanged && (
@@ -651,7 +646,7 @@ const CustomerPage: React.FC = () => {
                                     These payment details changed in the last 3 days. If you have paid this printer before, confirm the new account with them first.
                                 </p>
                             )}
-                            <button onClick={handleBankRedirect} className="btn btn-secondary w-full mt-4">
+                            <button onClick={handleBankRedirect} className="btn btn-secondary w-full mt-3">
                                 Open {printer.bankName} <ExternalLinkIcon className="w-4 h-4" />
                             </button>
                             {bankRedirectInfo && <p className="hint text-center">{bankRedirectInfo}</p>}
@@ -659,7 +654,7 @@ const CustomerPage: React.FC = () => {
                     </section>
 
                     {/* What you are sending */}
-                    <section aria-label="Send files" className="card p-5 sm:p-6">
+                    <section aria-label="Send files" className="card p-5 sm:p-6 shadow-xl shadow-slate-900/5">
                         {showSent ? (
                             <div>
                                 <div className="flex items-start gap-3">
