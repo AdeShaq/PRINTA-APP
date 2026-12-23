@@ -15,7 +15,7 @@ const LegalLayout: React.FC<{ title: string; children: React.ReactNode }> = ({ t
 
     return (
         <div className="min-h-screen flex flex-col">
-            <header className="border-b border-slate-200 dark:border-slate-800">
+            <header className="border-b border-border dark:border-slate-800">
                 <div className="max-w-3xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
                     <Link to="/" aria-label="PRINTA home"><LogoNavbar /></Link>
                     <nav className="flex items-center gap-1 text-sm" aria-label="Legal">

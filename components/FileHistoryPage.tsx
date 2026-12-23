@@ -15,7 +15,7 @@ const FileHistoryPage: React.FC = () => {
                 <RowList>
                     {history.map((entry, index) => (
                         <li key={index} className="flex items-center gap-3 px-4 h-16">
-                            <span className="grid place-items-center w-8 h-10 shrink-0 rounded-[4px] border border-slate-200 bg-slate-50 text-[8px] font-mono font-medium text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-400" aria-hidden="true">{ext(entry.fileName)}</span>
+                            <span className="grid place-items-center w-8 h-10 shrink-0 rounded-[4px] border border-border bg-surface-raised text-[8px] font-mono font-medium text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-400" aria-hidden="true">{ext(entry.fileName)}</span>
                             <div className="min-w-0 flex-grow">
                                 <p className="text-sm font-medium text-slate-900 dark:text-white truncate" title={entry.fileName}>{entry.fileName}</p>
                                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{entry.printerName}</p>

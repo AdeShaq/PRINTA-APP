@@ -195,7 +195,7 @@ const AuthPage: React.FC = () => {
                     </div>
                 </fieldset>
 
-                <fieldset className="space-y-4 pt-6 border-t border-slate-200 dark:border-slate-700">
+                <fieldset className="space-y-4 pt-6 border-t border-border dark:border-slate-700">
                     <legend className="sr-only">Payouts</legend>
                     <div>
                         <p className="text-sm font-medium text-slate-900 dark:text-white">Payouts</p>

@@ -88,8 +88,8 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ printer, onClose, onProfile
 
   return (
     <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-900/50 flex justify-center items-center z-50 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl relative max-w-md w-full max-h-[95vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="p-6 md:p-8 border-b border-slate-200 dark:border-slate-800">
+      <div role="dialog" aria-modal="true" className="bg-surface dark:bg-slate-900 rounded-xl shadow-2xl relative max-w-md w-full max-h-[95vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="p-6 md:p-8 border-b border-border dark:border-slate-800">
           <h2 className="text-2xl font-semibold text-slate-800 dark:text-white flex items-center gap-2">
             Edit Profile
             {printer.status === 'verified' && (
@@ -155,7 +155,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ printer, onClose, onProfile
           </div>
         </form>
 
-        <div className="border-t border-slate-200 dark:border-slate-800 px-6 md:px-8 py-6 space-y-4">
+        <div className="border-t border-border dark:border-slate-800 px-6 md:px-8 py-6 space-y-4">
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">Your data</h3>
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm text-slate-600 dark:text-slate-400">Download a copy of your profile (JSON).</p>

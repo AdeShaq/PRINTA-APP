@@ -149,7 +149,7 @@ const AccessControlManager: React.FC = () => {
             </div>
 
             {showForm && (
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-lg border border-blue-100 dark:border-slate-700 mb-6 animate-fadeIn">
+                <div className="bg-surface dark:bg-slate-800 p-6 rounded-xl shadow-lg border border-blue-100 dark:border-slate-700 mb-6 animate-fadeIn">
                     <h3 className="font-semibold text-lg mb-4 text-slate-900 dark:text-white">Grant New Access</h3>
                     <form onSubmit={handleCreate} className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -183,7 +183,7 @@ const AccessControlManager: React.FC = () => {
                             <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-slate-300">Permissions</label>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                 {AVAILABLE_PERMISSIONS.map(p => (
-                                    <label key={p.id} className="flex items-center gap-2 p-3 border rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 dark:border-slate-600 transition-colors">
+                                    <label key={p.id} className="flex items-center gap-2 p-3 border rounded-lg cursor-pointer hover:bg-surface-hover dark:hover:bg-slate-700/50 dark:border-slate-600 transition-colors">
                                         <input
                                             type="checkbox"
                                             checked={newPermissions.includes(p.id)}
@@ -233,7 +233,7 @@ const AccessControlManager: React.FC = () => {
                             <tr><td colSpan={5} className="p-8 text-center text-slate-500">No delegated access codes found.</td></tr>
                         ) : (
                             codes.map(code => (
-                                <tr key={code.$id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30">
+                                <tr key={code.$id} className="hover:bg-surface-hover dark:hover:bg-slate-700/30">
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="flex items-center gap-3">
                                             <div className="h-8 w-8 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center font-semibold text-slate-500">

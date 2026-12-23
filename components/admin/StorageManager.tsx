@@ -149,7 +149,7 @@ const StorageManager: React.FC = () => {
                     <button
                         onClick={loadFiles}
                         disabled={loading}
-                        className="p-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+                        className="p-2 bg-surface dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-surface-hover dark:hover:bg-slate-700 transition"
                     >
                         <RefreshCwIcon className={`w-5 h-5 text-slate-600 ${loading ? 'animate-spin' : ''}`} />
                     </button>
@@ -183,7 +183,7 @@ const StorageManager: React.FC = () => {
                                 <tr><td colSpan={6} className="p-8 text-center text-slate-500">Bucket is empty.</td></tr>
                             ) : (
                                 files.map((file) => (
-                                    <tr key={file.$id} className={`hover:bg-slate-50 dark:hover:bg-slate-700/30 ${selectedIds.has(file.$id) ? 'bg-blue-50 dark:bg-blue-900/10' : ''}`}>
+                                    <tr key={file.$id} className={`hover:bg-surface-hover dark:hover:bg-slate-700/30 ${selectedIds.has(file.$id) ? 'bg-blue-50 dark:bg-blue-900/10' : ''}`}>
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <input
                                                 type="checkbox"

@@ -94,7 +94,7 @@ const PaymentPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
             <div className="card w-full max-w-sm p-6 shadow-xl animate-enter">
                 <h3 id="confirm-title" className="text-lg font-semibold text-slate-900 dark:text-white">Send this receipt?</h3>
-                {previewUrl && <img src={previewUrl} alt="Receipt preview" className="mt-4 max-h-48 w-full object-contain rounded-lg bg-slate-50 dark:bg-slate-900" />}
+                {previewUrl && <img src={previewUrl} alt="Receipt preview" className="mt-4 max-h-48 w-full object-contain rounded-lg bg-surface-raised dark:bg-slate-900" />}
                 <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">
                     {printerName} will check it against your transfer of <span className="font-medium text-slate-900 dark:text-white num">{naira(amount)}</span>. You can't change it after sending.
                 </p>
@@ -169,7 +169,7 @@ const PaymentPage: React.FC = () => {
                 onDragLeave={() => setDragOver(false)}
                 onDrop={(e) => { e.preventDefault(); setDragOver(false); pick(e.dataTransfer.files?.[0]); }}
                 className={`mt-4 flex flex-col items-center justify-center gap-1 h-32 px-6 rounded-xl border border-dashed text-center cursor-pointer transition-colors ${
-                    dragOver ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-300 bg-slate-50 hover:border-slate-400 hover:bg-white dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500'
+                    dragOver ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-300 bg-surface-raised hover:border-slate-400 hover:bg-surface dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500'
                 }`}
             >
                 <UploadCloudIcon className="w-6 h-6 text-slate-400" />
@@ -179,7 +179,7 @@ const PaymentPage: React.FC = () => {
             </label>
 
             {file && (
-                <div className="mt-3 flex items-center gap-3 h-14 px-3 rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 animate-sheet-in">
+                <div className="mt-3 flex items-center gap-3 h-14 px-3 rounded-xl border border-border bg-surface dark:border-slate-700 dark:bg-slate-900 animate-sheet-in">
                     <FileTextIcon className="w-5 h-5 shrink-0 text-slate-400" />
                     <div className="min-w-0">
                         <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{file.name}</p>

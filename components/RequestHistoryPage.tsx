@@ -58,7 +58,7 @@ const RequestHistoryPage: React.FC = () => {
                         return (
                             <li key={request.$id}>
                                 {request.status === 'requested'
-                                    ? <Link to={`/payment/${request.$id}`} className="block hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors">{row}</Link>
+                                    ? <Link to={`/payment/${request.$id}`} className="block hover:bg-surface-hover dark:hover:bg-slate-700/40 transition-colors">{row}</Link>
                                     : row}
                             </li>
                         );

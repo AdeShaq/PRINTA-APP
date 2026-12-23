@@ -9,7 +9,7 @@ const Header: React.FC<{ onInk?: boolean }> = ({ onInk }) => {
     const { user, signOut } = useAuth();
 
     return (
-        <header className={`no-print ${onInk ? 'relative z-40' : 'sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90'}`}>
+        <header className={`no-print ${onInk ? 'relative z-40' : 'sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90'}`}>
             <div className="max-w-5xl mx-auto px-4 sm:px-8">
                 <div className="flex justify-between items-center h-16">
                     <LogoNavbar onInk={onInk} />

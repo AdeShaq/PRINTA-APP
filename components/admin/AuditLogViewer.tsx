@@ -63,14 +63,14 @@ const AuditLogViewer: React.FC = () => {
                             placeholder="Search logs..."
                             value={filter}
                             onChange={(e) => setFilter(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 text-sm"
+                            className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 text-sm"
                         />
                         <SearchIcon className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                     </div>
                     <button
                         onClick={loadLogs}
                         disabled={loading}
-                        className="p-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+                        className="p-2 bg-surface dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-surface-hover dark:hover:bg-slate-700 transition"
                         title="Refresh Logs"
                     >
                         <RefreshCwIcon className={`w-5 h-5 text-slate-600 dark:text-slate-300 ${loading ? 'animate-spin' : ''}`} />
@@ -90,14 +90,14 @@ const AuditLogViewer: React.FC = () => {
                                 <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Target ID</th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
+                        <tbody className="bg-surface dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
                             {loading && logs.length === 0 ? (
                                 <tr><td colSpan={5} className="p-8 text-center text-slate-500">Retrieving security records...</td></tr>
                             ) : filteredLogs.length === 0 ? (
                                 <tr><td colSpan={5} className="p-8 text-center text-slate-500">No logs found matching your criteria.</td></tr>
                             ) : (
                                 filteredLogs.map((log) => (
-                                    <tr key={log.$id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
+                                    <tr key={log.$id} className="hover:bg-surface-hover dark:hover:bg-slate-700/30 transition-colors">
                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-mono">
                                             {new Date(log.$createdAt).toLocaleString()}
                                         </td>

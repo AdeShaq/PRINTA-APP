@@ -44,7 +44,7 @@ const AdminLayout: React.FC = () => {
 
     const linkClass = (active: boolean) => `flex items-center gap-2.5 h-9 px-3 rounded-lg text-sm transition-colors ${active
         ? 'bg-white/10 text-white ring-1 ring-white/10'
-        : 'text-slate-400 hover:bg-white/5 hover:text-white'}`;
+        : 'text-slate-400 hover:bg-surface/5 hover:text-white'}`;
 
     return (
         <div className="min-h-screen flex flex-col md:flex-row">

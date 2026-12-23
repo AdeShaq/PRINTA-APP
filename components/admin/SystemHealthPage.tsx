@@ -46,7 +46,7 @@ const SystemHealthPage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Main Status Card */}
-                <div className="bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center text-center">
+                <div className="bg-surface dark:bg-slate-800 p-8 rounded-2xl shadow-sm border border-border dark:border-slate-700 flex flex-col items-center justify-center text-center">
                     <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-4 ${getStatusColor(health?.status)}`}>
                         <ActivityIcon className="w-12 h-12" />
                     </div>
@@ -80,7 +80,7 @@ const SystemHealthPage: React.FC = () => {
                                 <p className="text-xs text-slate-500 dark:text-slate-400">{health?.clientInfo?.online ? 'Connected to Internet' : 'Offline Mode'}</p>
                             </div>
                         </div>
-                        <div className="text-xs font-mono text-slate-400 bg-slate-50 dark:bg-slate-900 p-2 rounded border border-slate-200 dark:border-slate-700 truncate">
+                        <div className="text-xs font-mono text-slate-400 bg-surface-raised dark:bg-slate-900 p-2 rounded border border-border dark:border-slate-700 truncate">
                             {health?.clientInfo?.userAgent || 'Unknown Browser'}
                         </div>
                     </div>
@@ -172,9 +172,9 @@ const SystemHealthPage: React.FC = () => {
                 <div className="relative h-48 w-full">
                     {/* Y-Axis Labels & Grid Lines */}
                     <div className="absolute inset-0 flex flex-col justify-between text-xs text-slate-400 dark:text-slate-500 pointer-events-none">
-                        <div className="relative w-full border-b border-dashed border-slate-200 dark:border-slate-700 pb-1">2000ms</div>
-                        <div className="relative w-full border-b border-dashed border-slate-200 dark:border-slate-700 pb-1">1000ms</div>
-                        <div className="relative w-full border-b border-slate-200 dark:border-slate-700 pb-1">0ms</div>
+                        <div className="relative w-full border-b border-dashed border-border dark:border-slate-700 pb-1">2000ms</div>
+                        <div className="relative w-full border-b border-dashed border-border dark:border-slate-700 pb-1">1000ms</div>
+                        <div className="relative w-full border-b border-border dark:border-slate-700 pb-1">0ms</div>
                     </div>
 
                     {/* Bars */}

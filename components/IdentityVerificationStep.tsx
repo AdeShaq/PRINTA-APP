@@ -29,7 +29,7 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
         if (step === 'generated') {
             const toastId = toast.custom((t: Toast) => (
                 <div
-                    className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-md w-full bg-white dark:bg-slate-800 shadow-lg rounded-lg pointer-events-auto flex ring-1 ring-black ring-opacity-5`}
+                    className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-md w-full bg-surface dark:bg-slate-800 shadow-lg rounded-lg pointer-events-auto flex ring-1 ring-black ring-opacity-5`}
                 >
                     <div className="flex-1 w-0 p-4">
                         <div className="flex items-start">
@@ -49,7 +49,7 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
                     <div className="flex border-l border-gray-200 dark:border-slate-700">
                         <button
                             onClick={() => toast.dismiss(t.id)}
-                            className="w-full rounded-none rounded-r-lg p-4 flex items-center justify-center text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-700"
+                            className="w-full rounded-none rounded-r-lg p-4 flex items-center justify-center text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-surface-hover dark:hover:bg-slate-700"
                         >
                             I've saved it
                         </button>
@@ -220,7 +220,7 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
             {step === 'generated' && (
                 // A ticket: name and code on top, a perforated tear line, and the QR code on the stub.
                 <div className="mt-5 mx-auto w-full max-w-[300px] animate-enter">
-                    <div className="relative rounded-2xl bg-white text-slate-900 border border-slate-200 shadow-sm dark:border-slate-600">
+                    <div className="relative rounded-2xl bg-white text-slate-900 border border-border shadow-sm dark:border-slate-600">
                         <div className="p-5 pb-6">
                             <p className="text-xs text-slate-500">Pickup pass</p>
                             <p className="mt-0.5 text-base font-medium truncate">{customerName}</p>
@@ -232,9 +232,9 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
                             )}
                         </div>
                         <div className="relative h-0" aria-hidden="true">
-                            <span className="absolute -left-3 -top-3 w-6 h-6 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 [clip-path:inset(0_0_0_50%)]" />
-                            <span className="absolute -right-3 -top-3 w-6 h-6 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 [clip-path:inset(0_50%_0_0)]" />
-                            <span className="absolute left-4 right-4 top-0 border-t-2 border-dashed border-slate-200" />
+                            <span className="absolute -left-3 -top-3 w-6 h-6 rounded-full bg-surface dark:bg-slate-800 border border-slate-200 dark:border-slate-600 [clip-path:inset(0_0_0_50%)]" />
+                            <span className="absolute -right-3 -top-3 w-6 h-6 rounded-full bg-surface dark:bg-slate-800 border border-slate-200 dark:border-slate-600 [clip-path:inset(0_50%_0_0)]" />
+                            <span className="absolute left-4 right-4 top-0 border-t-2 border-dashed border-border" />
                         </div>
                         <div className="p-5 pt-6 flex justify-center">
                             <img src={qrCodeUrl} alt="Pickup pass QR code" className="w-48 h-48" />

@@ -102,7 +102,7 @@ const VendorManager: React.FC = () => {
                         placeholder="Search printers"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                        className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                     />
                     <SearchIcon className="absolute left-3 top-2.5 w-5 h-5 text-slate-400" />
                 </div>
@@ -119,14 +119,14 @@ const VendorManager: React.FC = () => {
                                 <th className="px-4 h-10 text-right text-xs font-medium text-slate-500 dark:text-slate-400">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
+                        <tbody className="bg-surface dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
                             {loading && printers.length === 0 ? (
                                 <tr><td colSpan={4} className="p-8 text-center text-slate-500 dark:text-slate-400">Loading directory...</td></tr>
                             ) : printers.length === 0 ? (
                                 <tr><td colSpan={4} className="p-8 text-center text-slate-500 dark:text-slate-400">No vendors found.</td></tr>
                             ) : (
                                 printers.map((printer) => (
-                                    <tr key={printer.$id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
+                                    <tr key={printer.$id} className="hover:bg-surface-hover dark:hover:bg-slate-700/30 transition-colors">
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <div className="flex items-center">
                                                 <div className="h-10 w-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-semibold">
@@ -186,7 +186,7 @@ const VendorManager: React.FC = () => {
                     </table>
                 </div>
                 {/* Simple Pagination */}
-                <div className="px-6 py-3 flex items-center justify-between border-t border-slate-200 dark:border-slate-700">
+                <div className="px-6 py-3 flex items-center justify-between border-t border-border dark:border-slate-700">
                     <div className="text-sm text-slate-500 dark:text-slate-400">
                         Showing {printers.length} of {total} vendors
                     </div>
@@ -194,14 +194,14 @@ const VendorManager: React.FC = () => {
                         <button
                             disabled={page === 0}
                             onClick={() => setPage(p => p - 1)}
-                            className="px-3 py-1 border dark:border-slate-600 rounded text-sm text-slate-700 dark:text-slate-300 disabled:opacity-50 hover:bg-slate-50 dark:hover:bg-slate-700/50"
+                            className="px-3 py-1 border dark:border-slate-600 rounded text-sm text-slate-700 dark:text-slate-300 disabled:opacity-50 hover:bg-surface-hover dark:hover:bg-slate-700/50"
                         >
                             Previous
                         </button>
                         <button
                             disabled={(page + 1) * 50 >= total}
                             onClick={() => setPage(p => p + 1)}
-                            className="px-3 py-1 border dark:border-slate-600 rounded text-sm text-slate-700 dark:text-slate-300 disabled:opacity-50 hover:bg-slate-50 dark:hover:bg-slate-700/50"
+                            className="px-3 py-1 border dark:border-slate-600 rounded text-sm text-slate-700 dark:text-slate-300 disabled:opacity-50 hover:bg-surface-hover dark:hover:bg-slate-700/50"
                         >
                             Next
                         </button>

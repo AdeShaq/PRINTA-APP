@@ -91,7 +91,7 @@ const BroadcastManager: React.FC = () => {
                             <textarea
                                 value={message}
                                 onChange={e => setMessage(e.target.value)}
-                                className="w-full p-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 min-h-[100px]"
+                                className="w-full p-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-surface-raised dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 min-h-[100px]"
                                 placeholder="e.g., Platform maintenance scheduled for Sunday 2AM..."
                                 required
                             />
@@ -134,7 +134,7 @@ const BroadcastManager: React.FC = () => {
                     ) : (
                         <div className="space-y-3">
                             {broadcasts.map(b => (
-                                <div key={b.$id} className={`p-4 rounded-lg border flex justify-between items-start ${b.active ? getTypeColor(b.type) : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 grayscale'}`}>
+                                <div key={b.$id} className={`p-4 rounded-lg border flex justify-between items-start ${b.active ? getTypeColor(b.type) : 'bg-surface-raised dark:bg-slate-800 border-border dark:border-slate-700 text-slate-500 dark:text-slate-400 grayscale'}`}>
                                     <div>
                                         <div className="flex items-center gap-2 mb-1">
                                             {b.type === 'alert' && <AlertTriangleIcon className="w-4 h-4" />}

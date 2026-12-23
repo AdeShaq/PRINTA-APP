@@ -45,7 +45,7 @@ const DataExportPage: React.FC = () => {
                     <button
                         onClick={() => handleExport('printers')}
                         disabled={!!loading}
-                        className="w-full py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-white transition flex items-center justify-center gap-2"
+                        className="w-full py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium hover:bg-surface-hover dark:hover:bg-slate-700 text-slate-700 dark:text-white transition flex items-center justify-center gap-2"
                     >
                         {loading === 'printers' ? 'Generating...' : 'Export CSV'}
                     </button>
@@ -65,7 +65,7 @@ const DataExportPage: React.FC = () => {
                     <button
                         onClick={() => handleExport('jobs')}
                         disabled={!!loading}
-                        className="w-full py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-white transition flex items-center justify-center gap-2"
+                        className="w-full py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium hover:bg-surface-hover dark:hover:bg-slate-700 text-slate-700 dark:text-white transition flex items-center justify-center gap-2"
                     >
                         {loading === 'jobs' ? 'Generating...' : 'Export CSV'}
                     </button>
@@ -85,7 +85,7 @@ const DataExportPage: React.FC = () => {
                     <button
                         onClick={() => handleExport('logs')}
                         disabled={!!loading}
-                        className="w-full py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-white transition flex items-center justify-center gap-2"
+                        className="w-full py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium hover:bg-surface-hover dark:hover:bg-slate-700 text-slate-700 dark:text-white transition flex items-center justify-center gap-2"
                     >
                         {loading === 'logs' ? 'Generating...' : 'Export CSV'}
                     </button>

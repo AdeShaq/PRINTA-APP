@@ -120,7 +120,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
     return (
         <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
             <div className="card shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
-                <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                <div className="p-4 border-b border-border dark:border-slate-700 flex justify-between items-center">
                     <h3 className="text-lg font-semibold text-slate-800 dark:text-white">Verify the customer</h3>
                     <button onClick={onClose} className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
                         Close
@@ -197,7 +197,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                             </div>
                             <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Matched</h2>
 
-                            <div className="w-full bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-200 dark:border-slate-600">
+                            <div className="w-full bg-surface-raised dark:bg-slate-700/50 p-4 rounded-xl border border-slate-200 dark:border-slate-600">
                                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">Selfie on the pickup pass</p>
                                 {scannedPhotoId ? (
                                     <div className="aspect-[3/4] w-full bg-black rounded-lg overflow-hidden">

@@ -37,7 +37,7 @@ const PaymentCard: React.FC<{
             <div className="mt-auto">
                 <div className="flex items-center gap-2">
                     <p className="text-[26px] sm:text-[28px] leading-none font-mono font-medium tracking-wide num">{grouped}</p>
-                    <button onClick={copy} className="grid place-items-center w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 transition-colors" aria-label={copied ? 'Copied' : 'Copy account number'}>
+                    <button onClick={copy} className="grid place-items-center w-9 h-9 rounded-lg bg-white/10 hover:bg-surface/20 transition-colors" aria-label={copied ? 'Copied' : 'Copy account number'}>
                         {copied ? <CheckIcon className="w-4 h-4" /> : <CopyIcon className="w-4 h-4" />}
                     </button>
                     <span aria-live="polite" className={`text-xs text-blue-50 transition-opacity ${copied ? 'opacity-100' : 'opacity-0'}`}>Copied</span>

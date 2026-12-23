@@ -15,7 +15,7 @@ const ScannedHistoryPage: React.FC = () => {
                 <RowList>
                     {history.map((entry) => (
                         <li key={entry.id}>
-                            <Link to={`/p/${entry.id}`} className="flex items-center justify-between gap-3 px-4 h-16 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors">
+                            <Link to={`/p/${entry.id}`} className="flex items-center justify-between gap-3 px-4 h-16 hover:bg-surface-hover dark:hover:bg-slate-700/40 transition-colors">
                                 <div className="min-w-0">
                                     <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{entry.name}</p>
                                     <p className="text-xs text-slate-500 dark:text-slate-400 num">Opened {new Date(entry.scannedAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}</p>

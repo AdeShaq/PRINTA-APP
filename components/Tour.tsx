@@ -128,7 +128,7 @@ const Tour: React.FC<TourProps> = ({ steps, isOpen, onClose, initialStep = 0 }) 
       {/* Modal */}
       <div
         style={modalStyle}
-        className="absolute z-50 bg-white p-4 rounded-lg shadow-2xl max-w-xs w-full"
+        className="absolute z-50 bg-surface p-4 rounded-lg shadow-2xl max-w-xs w-full"
       >
         <div className="absolute h-0 w-0 border-x-8 border-x-transparent" style={arrowStyle}></div>
         <div className="text-sm text-slate-700 mb-4">{step.content}</div>

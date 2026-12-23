@@ -530,9 +530,9 @@ const CustomerPage: React.FC = () => {
                     <h3 id="preview-title" className="text-lg font-semibold text-slate-900 dark:text-white">Send {uploadableFiles.length === 1 ? 'this file' : `these ${uploadableFiles.length} files`}?</h3>
                     <div className="mt-4">
                         {fileUrl ? (
-                            <img src={fileUrl} alt={`Preview of ${file.file.name}`} className="max-h-60 w-full object-contain rounded-lg bg-slate-50 dark:bg-slate-900" />
+                            <img src={fileUrl} alt={`Preview of ${file.file.name}`} className="max-h-60 w-full object-contain rounded-lg bg-surface-raised dark:bg-slate-900" />
                         ) : (
-                            <div className="flex items-center gap-3 p-4 rounded-lg bg-slate-50 dark:bg-slate-900">
+                            <div className="flex items-center gap-3 p-4 rounded-lg bg-surface-raised dark:bg-slate-900">
                                 <FileTextIcon className="w-8 h-8 shrink-0 text-slate-400" />
                                 <div className="min-w-0">
                                     <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{file.file.name}</p>
@@ -553,9 +553,9 @@ const CustomerPage: React.FC = () => {
 
     // Each chosen file shows as a small sheet of paper with its name, size and upload state.
     const FileStatusItem: React.FC<{ item: UploadableFile; index: number }> = ({ item, index }) => (
-        <li className="flex items-center gap-3 h-14 px-3 rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 animate-sheet-in" style={{ animationDelay: `${index * 40}ms` }}>
-            <span className="relative grid place-items-center w-8 h-10 shrink-0 rounded-[4px] border border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-800" aria-hidden="true">
-                <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-bl-[3px] border-b border-l border-slate-200 bg-white dark:border-slate-600 dark:bg-slate-700" />
+        <li className="flex items-center gap-3 h-14 px-3 rounded-xl border border-border bg-surface dark:border-slate-700 dark:bg-slate-900 animate-sheet-in" style={{ animationDelay: `${index * 40}ms` }}>
+            <span className="relative grid place-items-center w-8 h-10 shrink-0 rounded-[4px] border border-border bg-surface-raised dark:border-slate-600 dark:bg-slate-800" aria-hidden="true">
+                <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-bl-[3px] border-b border-l border-border bg-surface dark:border-slate-600 dark:bg-slate-700" />
                 <span className="mt-1 text-[8px] font-mono font-medium text-slate-500 dark:text-slate-400">{(item.file.name.split('.').pop() || '').slice(0, 4).toUpperCase()}</span>
             </span>
             <div className="flex-grow min-w-0">
@@ -628,7 +628,7 @@ const CustomerPage: React.FC = () => {
 
             <main className="flex-grow w-full max-w-5xl mx-auto px-4 sm:px-8 pb-8 -mt-24 lg:-mt-28 relative">
                 {!soundReady && jobType === 'Remote' && (
-                    <button onClick={(e) => { e.stopPropagation(); handlePageInteraction(); }} className="mb-4 w-full flex items-center gap-2 h-10 px-3 rounded-lg bg-blue-50 text-blue-800 text-sm dark:bg-blue-900/30 dark:text-blue-200">
+                    <button onClick={(e) => { e.stopPropagation(); handlePageInteraction(); }} className="mb-4 w-full flex items-center gap-2 h-10 px-3 rounded-lg bg-blue-100/70 text-blue-900 text-sm dark:bg-blue-900/30 dark:text-blue-200">
                         <VolumeUpIcon className="w-[18px] h-[18px]" /> Tap to allow the pickup reminder sound
                     </button>
                 )}
@@ -670,7 +670,7 @@ const CustomerPage: React.FC = () => {
                                 <button onClick={resetForMore} className="btn btn-secondary mt-5">Send more files</button>
 
                                 {jobType === 'Remote' && createdJobIds.length > 0 && (
-                                    <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700">
+                                    <div className="mt-6 pt-6 border-t border-border dark:border-slate-700">
                                         <IdentityVerificationStep jobIds={createdJobIds} customerName={customerName} onComplete={() => { }} />
                                     </div>
                                 )}
@@ -687,8 +687,8 @@ const CustomerPage: React.FC = () => {
                                             equalSlots
                                             size="md"
                                             radius={10}
-                                            trackColor={dark ? '#0f172a' : '#f1f5f9'}
-                                            thumbColor={dark ? '#334155' : '#ffffff'}
+                                            trackColor={dark ? '#0f172a' : '#e4e8ee'}
+                                            thumbColor={dark ? '#334155' : '#f8f9fb'}
                                             textColor={dark ? '#94a3b8' : '#64748b'}
                                             activeTextColor={dark ? '#f8fafc' : '#0f172a'}
                                             disabled={isUploading}
@@ -713,10 +713,10 @@ const CustomerPage: React.FC = () => {
                                         onDrop={(e) => { e.preventDefault(); setDragOver(false); if (customerName && !isUploading) addFiles(e.dataTransfer.files); }}
                                         className={`flex flex-col items-center justify-center gap-1 h-36 px-6 rounded-xl border border-dashed text-center transition-colors ${
                                             !customerName || isUploading
-                                                ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60 dark:border-slate-700 dark:bg-slate-900'
+                                                ? 'cursor-not-allowed border-border bg-surface-raised opacity-60 dark:border-slate-700 dark:bg-slate-900'
                                                 : dragOver
                                                     ? 'cursor-copy border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                                                    : 'cursor-pointer border-slate-300 bg-slate-50 hover:border-slate-400 hover:bg-white dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500'
+                                                    : 'cursor-pointer border-slate-300 bg-surface-raised hover:border-slate-400 hover:bg-surface dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500'
                                         }`}
                                     >
                                         <UploadCloudIcon className="w-6 h-6 text-slate-400" />

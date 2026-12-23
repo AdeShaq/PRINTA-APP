@@ -46,7 +46,7 @@ function App() {
               },
             }}
           />
-          <div className="min-h-screen font-sans antialiased bg-slate-50 dark:bg-slate-900">
+          <div className="min-h-screen font-sans antialiased bg-background dark:bg-slate-900">
             <AppRouter />
           </div>
         </NotificationProvider>

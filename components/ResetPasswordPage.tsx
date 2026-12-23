@@ -91,7 +91,7 @@ const ResetPasswordPage: React.FC = () => {
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="w-full max-w-md space-y-6 bg-white dark:bg-slate-800 p-8 rounded-lg shadow-lg">
+            <div className="w-full max-w-md space-y-6 bg-surface dark:bg-slate-800 p-8 rounded-lg shadow-lg">
                 <div className="text-center">
                     <h2 className="text-3xl font-semibold text-slate-800 dark:text-slate-200">Reset your password</h2>
                 </div>

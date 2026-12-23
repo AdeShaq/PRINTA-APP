@@ -9,7 +9,7 @@ const SupportButton: React.FC = () => {
     return (
         <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2 no-print">
             {isOpen && (
-                <div id="support-menu" className="w-56 p-1 rounded-xl border border-slate-200 bg-white shadow-lg shadow-slate-900/5 dark:border-slate-700 dark:bg-slate-800 animate-enter">
+                <div id="support-menu" className="w-56 p-1 rounded-xl border border-border bg-surface shadow-lg shadow-slate-900/5 dark:border-slate-700 dark:bg-slate-800 animate-enter">
                     <a href={`tel:${supportNumber}`} className="flex items-center gap-3 h-10 px-3 rounded-lg text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors">
                         <PhoneIcon className="w-[18px] h-[18px] text-slate-500 dark:text-slate-400" />
                         Call support

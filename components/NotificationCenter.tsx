@@ -57,8 +57,8 @@ export const NotificationCenter: React.FC = () => {
 
                 {/* Dropdown */}
                 {isOpen && (
-                    <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 z-50 overflow-hidden">
-                        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-700/50">
+                    <div className="absolute right-0 mt-2 w-80 bg-surface dark:bg-slate-800 rounded-xl shadow-lg border border-border dark:border-slate-700 z-50 overflow-hidden">
+                        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-surface-raised dark:bg-slate-700/50">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</h3>
                             {unreadCount > 0 && (
                                 <button
@@ -80,7 +80,7 @@ export const NotificationCenter: React.FC = () => {
                                     <div
                                         key={n.$id}
                                         onClick={() => handleNotificationClick(n)}
-                                        className={`p-4 border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer flex gap-3
+                                        className={`p-4 border-b border-slate-100 dark:border-slate-700 hover:bg-surface-hover dark:hover:bg-slate-700/50 transition-colors cursor-pointer flex gap-3
                                         ${unreadCount > 0 && !localStorage.getItem('printa_read_broadcasts')?.includes(n.$id) ? 'bg-blue-50/50 dark:bg-blue-900/10' : ''}`}
                                     >
                                         <div className="flex-shrink-0 mt-1">{getIcon(n.type, "w-5 h-5")}</div>
@@ -104,18 +104,18 @@ export const NotificationCenter: React.FC = () => {
             {/* Detail Modal */}
             {selectedBroadcast && (
                 <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in duration-200">
+                    <div className="bg-surface dark:bg-slate-900 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-border dark:border-slate-700 animate-in fade-in zoom-in duration-200">
                         {/* Modal Header */}
                         <div className={`px-6 py-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 
                             ${selectedBroadcast.type === 'alert' ? 'bg-red-50 dark:bg-red-900/20' :
-                                selectedBroadcast.type === 'warning' ? 'bg-amber-50 dark:bg-amber-900/20' : 'bg-slate-50 dark:bg-slate-800/50'}`}>
+                                selectedBroadcast.type === 'warning' ? 'bg-amber-50 dark:bg-amber-900/20' : 'bg-surface-raised dark:bg-slate-800/50'}`}>
                             {getIcon(selectedBroadcast.type, "w-6 h-6")}
                             <h3 className="text-lg font-semibold text-slate-900 dark:text-white capitalize">
                                 System {selectedBroadcast.type}
                             </h3>
                             <button
                                 onClick={() => setSelectedBroadcast(null)}
-                                className="ml-auto p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition"
+                                className="ml-auto p-1 rounded-full hover:bg-black/10 dark:hover:bg-surface-hover/10 transition"
                             >
                                 <XIcon className="w-5 h-5 text-slate-500" />
                             </button>

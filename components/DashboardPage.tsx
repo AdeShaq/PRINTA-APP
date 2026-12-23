@@ -520,7 +520,7 @@ const DashboardPage: React.FC = () => {
                     className="mt-3 h-4 w-4 shrink-0 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer"
                     aria-label={`Select job ${job.fileName}`}
                 />
-                <span className={`grid place-items-center w-8 h-10 shrink-0 rounded-[4px] border text-[8px] font-mono font-medium ${done ? 'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800' : 'border-slate-200 bg-white text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-400'}`} aria-hidden="true">{ext}</span>
+                <span className={`grid place-items-center w-8 h-10 shrink-0 rounded-[4px] border text-[8px] font-mono font-medium ${done ? 'border-border bg-surface-raised text-slate-400 dark:border-slate-700 dark:bg-slate-800' : 'border-border bg-surface text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-400'}`} aria-hidden="true">{ext}</span>
                 <div className="flex-grow min-w-0">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                         <div className="min-w-0 flex-grow">
@@ -548,7 +548,7 @@ const DashboardPage: React.FC = () => {
                         </div>
                     </div>
                     {job.jobType === 'Remote' && (
-                        <div className="mt-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 p-3">
+                        <div className="mt-3 rounded-xl bg-surface-raised dark:bg-slate-900/60 p-3">
                             <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
                                 <div className="sm:col-span-3"><dt className="text-xs text-slate-500 dark:text-slate-400">Instructions</dt><dd className="text-slate-800 dark:text-slate-200">{job.jobDescription || 'None'}</dd></div>
                                 <div><dt className="text-xs text-slate-500 dark:text-slate-400">Pickup</dt><dd className="text-slate-800 dark:text-slate-200 num">{job.pickupTime ? new Date(job.pickupTime).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Not set'}</dd></div>
@@ -651,7 +651,7 @@ const DashboardPage: React.FC = () => {
             return (
                 <ul className="card divide-y divide-slate-100 dark:divide-slate-700/70 overflow-hidden">
                     {uploadedReceipts.map(receipt => (
-                        <li key={receipt.id} className="flex items-center justify-between gap-3 px-4 h-16 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors" onClick={() => setSelectedReceipt(receipt)}>
+                        <li key={receipt.id} className="flex items-center justify-between gap-3 px-4 h-16 cursor-pointer hover:bg-surface-hover dark:hover:bg-slate-700/40 transition-colors" onClick={() => setSelectedReceipt(receipt)}>
                             <div className="min-w-0">
                                 <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{receipt.customerName}</p>
                                 <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -800,7 +800,7 @@ const DashboardPage: React.FC = () => {
             </BrandBand>
             <main className="flex-grow max-w-5xl mx-auto py-8 px-4 sm:px-8 w-full">
                 {!soundReady && (
-                    <div className="mb-6 flex items-center justify-between gap-3 h-11 pl-3 pr-1 rounded-lg bg-blue-50 text-blue-800 text-sm dark:bg-blue-900/30 dark:text-blue-200">
+                    <div className="mb-6 flex items-center justify-between gap-3 h-11 pl-3 pr-1 rounded-lg bg-blue-100/70 text-blue-900 text-sm dark:bg-blue-900/30 dark:text-blue-200">
                         <span className="flex items-center gap-2"><VolumeUpIcon className="w-[18px] h-[18px]" /> Click anywhere to turn on the new-job sound</span>
                         <button onClick={(e) => { e.stopPropagation(); setSoundReady(true); }} className="btn btn-ghost btn-icon text-blue-800 dark:text-blue-200" aria-label="Dismiss">
                             <XIcon className="w-4 h-4" />

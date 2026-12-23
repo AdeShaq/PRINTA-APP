@@ -202,7 +202,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
             </div>
 
             <div className="card shadow-xl p-6 md:p-8 relative max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
-                <div data-id="print-card" className="bg-white dark:bg-slate-900/50 p-4 font-sans rounded-lg">
+                <div data-id="print-card" className="bg-surface dark:bg-slate-900/50 p-4 font-sans rounded-lg">
                     <div className="flex justify-center mb-4">
                         <LogoNavbar className="h-10 w-auto" />
                     </div>
@@ -235,7 +235,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                             </div>
                         </div>
                     )}
-                    <div className="text-center bg-slate-50 dark:bg-slate-700/60 p-3 rounded-xl">
+                    <div className="text-center bg-surface-raised dark:bg-slate-700/60 p-3 rounded-xl">
                         <p data-id="bank-name" className="text-sm text-slate-500 dark:text-slate-400">{printer.bankName}</p>
                         <p data-id="account-number" className="text-lg text-slate-700 dark:text-slate-200 tracking-wider">{printer.accountNumber}</p>
                         {printer.businessAddress && (
