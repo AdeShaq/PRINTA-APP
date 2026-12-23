@@ -7,9 +7,9 @@
 | Guidelines book (19 pages) | `PRINTA-brand-guidelines.pdf`, pages as PNG in `pages/` |
 | Logo files | `logo/`: tile on light, tile on ink, one-colour ink and white, lockups |
 | Mockups (renders, not photos) | `mockups/`: counter poster, stickers, phone and pickup pass, campus wall, shop sign, mug |
-| Social | `social/feed/` 5 posts (1080 x 1350) and `social/stories/` 2 stories (1080 x 1920): generated photography and 3D renders, type and logo set on top |
+| Social | `social/feed/` 8 posts (1080 x 1350) in posting order, mixing generated photography with 3D-illustrated posts (files ending `-3d`); `social/stories/` 2 stories (1080 x 1920) |
 | Print | `print/PRINTA-counter-poster-A4.png`, with the real, tested QR |
-| Source | `photo/` (`photo.js` builds every piece; `photo/img/` holds the generated images) |
+| Source | `photo/` (`photo.js`, images in `photo/img/`) for the photo pieces; `campaign/` (`mix.html`, `objects.js`, `printa.js`) for the 3D-illustrated posts |
 | Every value | `brand.js` (colours, type, voice, lines) |
 | Fonts | `assets/`: Space Grotesk and JetBrains Mono, both SIL Open Font License |
 
@@ -29,6 +29,8 @@ Needs Node 22, Chrome and ffmpeg. `S` is the brand-identity skill's `scripts` fo
 node $S/render.mjs still guidelines.html --at 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 --size 1920x1080 --out pages
 node $S/pdf.mjs "pages/t*.png" --out PRINTA-brand-guidelines.pdf
 node $S/render.mjs still mockups.html --at 0,1,2,3,4,5 --size 1920x1200 --out mockups
+# 3D posts: run inside campaign/ with K = the campaign-art skill's scripts folder
+node $K/render.mjs still mix.html --at 100,101,102 --size 1080x1350 --out out/mix
 # social and print: run inside photo/
 node $S/render.mjs still post.html --at 100,101,102,103,104 --size 1080x1350 --out out/post
 node $S/render.mjs still story.html --at 100,101 --size 1080x1920 --out out/story
