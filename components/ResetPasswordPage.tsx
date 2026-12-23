@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { describeAuthError } from '../services/authGuard';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import toast from 'react-hot-toast';
@@ -71,7 +72,7 @@ const ResetPasswordPage: React.FC = () => {
         }
 
         if (password.length < 8) {
-            setError('Password must be at least 8 characters long.');
+            setError('Use at least 8 characters.');
             return;
         }
 
@@ -81,7 +82,7 @@ const ResetPasswordPage: React.FC = () => {
             toast.success('Password updated. Sign in with your new password.');
             navigate('/auth');
         } catch (err: any) {
-            setError(err.message || 'Failed to reset password.');
+            setError(describeAuthError(err).message);
         } finally {
             setLoading(false);
         }

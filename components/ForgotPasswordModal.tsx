@@ -28,7 +28,7 @@ const ForgotPasswordModal: React.FC<{
             setSent(true);
             toast.success('Check your email for a reset link.');
         } catch (err: any) {
-            setError(err?.code === 429 ? 'Too many attempts. Please wait a few minutes.' : 'Could not send the reset link. Please try again.');
+            setError(err?.code === 429 ? 'Too many reset requests from this network. Wait about 15 minutes, then try again.' : 'Could not send the reset link. Please try again.');
         } finally {
             setLoading(false);
         }

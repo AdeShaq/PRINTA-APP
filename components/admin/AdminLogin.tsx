@@ -6,6 +6,12 @@ import BrandBand from '../BrandBand';
 import { SpinnerIcon, EyeIcon, EyeOffIcon } from '../icons';
 import { playNotificationSound } from '../../utils/sound';
 
+import { useLockout } from '../../hooks/useLockout';
+import { lockRemaining, recordFailure, recordSuccess, formatWait } from '../../services/authGuard';
+import toast from 'react-hot-toast';
+
+const ADMIN_FORM = 'admin-login';
+
 const AdminLogin: React.FC = () => {
     const [name, setName] = useState('');
     const [code, setCode] = useState('');
@@ -15,15 +21,22 @@ const AdminLogin: React.FC = () => {
     const navigate = useNavigate();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const [lockLeft, refreshLock] = useLockout(ADMIN_FORM);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (lockRemaining(ADMIN_FORM) > 0) return;
         setIsSubmitting(true);
         const success = await login(name, code);
         setIsSubmitting(false);
         if (success) {
+            recordSuccess(ADMIN_FORM);
             playNotificationSound('success');
             navigate('/admin/dashboard');
         } else {
+            const wait = recordFailure(ADMIN_FORM);
+            if (wait > 0) toast.error(`Sign-in paused for ${formatWait(wait)} after repeated failures.`);
+            refreshLock();
             playNotificationSound('error');
         }
     };
@@ -87,7 +100,7 @@ const AdminLogin: React.FC = () => {
 
                     <button
                         type="submit"
-                        disabled={isSubmitting || loading}
+                        disabled={isSubmitting || loading || lockLeft > 0}
                         className="btn btn-primary w-full"
                     >
                         {isSubmitting ? (
@@ -95,6 +108,8 @@ const AdminLogin: React.FC = () => {
                                 <SpinnerIcon className="h-4 w-4" />
                                 Signing in…
                             </>
+                        ) : lockLeft > 0 ? (
+                            <span className="num">Try again in {lockLeft}s</span>
                         ) : (
                             'Sign in'
                         )}

@@ -11,6 +11,10 @@ import BrandBand from './BrandBand';
 import BlurText from './bits/BlurText';
 import QueuePreview from './QueuePreview';
 import ForgotPasswordModal from './ForgotPasswordModal';
+import { useLockout } from '../hooks/useLockout';
+import { lockRemaining, recordFailure, recordSuccess, attemptsLeft, formatWait, describeAuthError } from '../services/authGuard';
+
+const SIGNIN_FORM = 'printer-signin';
 import { DrawCheckbox } from './easy/DrawCheckbox';
 
 const PasswordInput: React.FC<{
@@ -72,15 +76,32 @@ const AuthPage: React.FC = () => {
 
     const go = (next: typeof view) => { setError(null); setView(next); };
 
+    const [lockLeft, refreshLock] = useLockout(SIGNIN_FORM);
+    const [needsReset, setNeedsReset] = useState(false);
+
     const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (lockRemaining(SIGNIN_FORM) > 0) return;
         setError(null);
+        setNeedsReset(false);
         setLoading(true);
         try {
             await signIn(email, password);
+            recordSuccess(SIGNIN_FORM);
             // Navigation will be handled by the router
         } catch (err: any) {
-            setError(err.message || 'Could not sign in.');
+            const { kind, message } = describeAuthError(err);
+            if (kind === 'wrong-password') {
+                const wait = recordFailure(SIGNIN_FORM);
+                const left = attemptsLeft(SIGNIN_FORM);
+                setError(wait > 0
+                    ? `${message} For your security, sign-in is paused for ${formatWait(wait)}.`
+                    : left <= 2 ? `${message} ${left} attempt${left === 1 ? '' : 's'} left before a short pause.` : message);
+                refreshLock();
+            } else {
+                setError(message);
+                if (kind === 'breached-reset') setNeedsReset(true);
+            }
         } finally {
             setLoading(false);
         }
@@ -113,7 +134,7 @@ const AuthPage: React.FC = () => {
             await signUp(parsed.value, email, password, acceptTerms);
             // Router will handle navigation
         } catch (err: any) {
-            setError(err instanceof ApiError ? err.message : (err.message || 'Could not create the account.'));
+            setError(err instanceof ApiError ? err.message : describeAuthError(err).message || 'Could not create the account.');
         } finally {
             setLoading(false);
         }
@@ -155,8 +176,11 @@ const AuthPage: React.FC = () => {
                     </div>
                 </div>
                 {errorText}
-                <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">
-                    {loading ? 'Signing in…' : 'Sign In'}
+                {needsReset && (
+                    <button type="button" onClick={() => setIsForgotPasswordModalOpen(true)} className="btn btn-secondary w-full">Reset my password</button>
+                )}
+                <button type="submit" disabled={loading || lockLeft > 0} className="btn btn-primary btn-lg w-full">
+                    {loading ? 'Signing in…' : lockLeft > 0 ? <span className="num">Try again in {lockLeft}s</span> : 'Sign In'}
                 </button>
             </form>
         </div>
