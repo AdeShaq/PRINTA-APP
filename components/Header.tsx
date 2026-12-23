@@ -10,7 +10,7 @@ const Header: React.FC = () => {
 
     return (
         <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 no-print">
-            <div className="max-w-7xl mx-auto px-4 sm:px-8">
+            <div className="max-w-5xl mx-auto px-4 sm:px-8">
                 <div className="flex justify-between items-center h-16">
                     <LogoNavbar />
                     <div className="flex items-center gap-1 sm:gap-2">

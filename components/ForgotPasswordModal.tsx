@@ -35,8 +35,8 @@ const ForgotPasswordModal: React.FC<{
     };
 
     return (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-            <div role="dialog" aria-modal="true" aria-labelledby="forgot-title" className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-md text-center p-6 relative">
+        <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
+            <div role="dialog" aria-modal="true" aria-labelledby="forgot-title" className="card shadow-xl w-full max-w-md text-center p-6 relative">
                 <button
                     onClick={onClose}
                     className="absolute top-3 right-3 p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full"
@@ -44,7 +44,7 @@ const ForgotPasswordModal: React.FC<{
                 >
                     <XIcon className="w-6 h-6" />
                 </button>
-                <h3 id="forgot-title" className="text-xl font-semibold text-slate-900 dark:text-white">Reset Your Password</h3>
+                <h3 id="forgot-title" className="text-xl font-semibold text-slate-900 dark:text-white">Reset your password</h3>
                 {sent ? (
                     <p role="status" className="mt-4 text-sm text-green-800 dark:text-green-300 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md p-3">
                         If an account exists for that email, we have sent a link to reset your password. Check your inbox and spam folder.
@@ -53,13 +53,13 @@ const ForgotPasswordModal: React.FC<{
                     <form onSubmit={handleEmailReset} className="mt-4 space-y-4">
                         <p className="text-sm text-slate-500 dark:text-slate-400">Enter your account email and we'll send you a reset link.</p>
                         <div>
-                            <label htmlFor="email-reset" className="block text-sm font-medium text-gray-700 dark:text-gray-300 text-left">Email Address</label>
+                            <label htmlFor="email-reset" className="label">Email</label>
                             <input id="email-reset" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={inputClass} />
                         </div>
                         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                         <div className="flex gap-3">
-                            <button type="button" onClick={onClose} className="w-full justify-center py-2 px-4 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700">Cancel</button>
-                            <button type="submit" disabled={loading} className="w-full justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400">
+                            <button type="button" onClick={onClose} className="btn btn-secondary w-full">Cancel</button>
+                            <button type="submit" disabled={loading} className="btn btn-primary w-full">
                                 {loading ? 'Sending...' : 'Send Reset Link'}
                             </button>
                         </div>

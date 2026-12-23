@@ -103,7 +103,7 @@ export const NotificationCenter: React.FC = () => {
 
             {/* Detail Modal */}
             {selectedBroadcast && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
                     <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in duration-200">
                         {/* Modal Header */}
                         <div className={`px-6 py-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 

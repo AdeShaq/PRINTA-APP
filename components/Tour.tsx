@@ -131,16 +131,16 @@ const Tour: React.FC<TourProps> = ({ steps, isOpen, onClose, initialStep = 0 }) 
         className="absolute z-50 bg-white p-4 rounded-lg shadow-2xl max-w-xs w-full"
       >
         <div className="absolute h-0 w-0 border-x-8 border-x-transparent" style={arrowStyle}></div>
-        <div className="text-sm text-gray-700 mb-4">{step.content}</div>
+        <div className="text-sm text-slate-700 mb-4">{step.content}</div>
         <div className="flex justify-between items-center">
-          <button onClick={handleSkip} className="text-xs text-gray-500 hover:underline">Skip</button>
+          <button onClick={handleSkip} className="text-xs text-slate-500 hover:underline">Skip</button>
           <div>
             {currentStep > 0 && (
-              <button onClick={handlePrev} className="px-3 py-1 text-sm font-medium rounded-md text-gray-700 bg-gray-200 hover:bg-gray-300 mr-2">
+              <button onClick={handlePrev} className="px-3 py-1 text-sm font-medium rounded-md text-slate-700 bg-slate-200 hover:bg-slate-300 mr-2">
                 Prev
               </button>
             )}
-            <button onClick={handleNext} className="px-3 py-1 text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700">
+            <button onClick={handleNext} className="btn btn-primary">
               {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
             </button>
           </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { AnimatedTabs } from './easy/AnimatedTabs';
 import { useNavigate, Navigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Header from './Header';
@@ -32,6 +33,13 @@ import SupportButton from './SupportButton';
 
 import RequestPaymentModal from './RequestPaymentModal';
 import VerificationScannerModal from './VerificationScannerModal';
+
+const EmptyCard: React.FC<{ title: string; body: string }> = ({ title, body }) => (
+    <div className="card px-6 py-12 text-center">
+        <h3 className="text-base font-medium text-slate-900 dark:text-white">{title}</h3>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">{body}</p>
+    </div>
+);
 
 const DashboardPage: React.FC = () => {
     const { user, loading, signOut } = useAuth();
@@ -493,132 +501,96 @@ const DashboardPage: React.FC = () => {
         return "Expires soon";
     };
 
+    const iconBtn = 'btn btn-ghost btn-icon text-slate-500 dark:text-slate-400';
+
+    // One job in the queue: a file sheet, who sent it, and what you can do with it.
     const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void, isFirst: boolean }> = ({ job, isSelected, onSelect, isFirst }) => {
         const date = new Date(job.createdAt);
+        const ext = (job.fileName.split('.').pop() || '').slice(0, 4).toUpperCase();
+        const verified = job.verificationStatus === 'verified' || job.verificationStatus === "'verified'";
+        const done = job.status === 'completed';
         return (
-            <div ref={isFirst ? jobCardRef : null} className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-colors ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700 border' : 'bg-white dark:bg-slate-800'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
-                <div className="flex-shrink-0 pt-1 sm:pt-0">
-                    <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => onSelect(job.id)}
-                        className="h-5 w-5 rounded border-gray-300 dark:border-slate-600 dark:bg-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                        aria-label={`Select job ${job.fileName}`}
-                    />
-                </div>
-                <div className="flex-grow flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
-                    <div className="flex-grow">
-                        <div className="flex items-center gap-3 mb-1 flex-wrap">
-                            <p className="font-semibold text-blue-800 dark:text-blue-300 break-all">{job.fileName}</p>
-                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${job.jobType === 'Remote' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300' : 'bg-gray-100 text-gray-800 dark:bg-slate-700 dark:text-slate-300'}`}>
-                                {job.jobType || 'On-Site'}
-                            </span>
-                            {job.status === 'completed' ? (
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
-                                    Completed
-                                </span>
-                            ) : (
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300">
-                                    Pending
-                                </span>
+            <li ref={isFirst ? jobCardRef : null} className={`px-4 py-4 flex items-start gap-3 transition-colors ${isSelected ? 'bg-blue-50/70 dark:bg-blue-900/15' : ''}`}>
+                <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => onSelect(job.id)}
+                    className="mt-3 h-4 w-4 shrink-0 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    aria-label={`Select job ${job.fileName}`}
+                />
+                <span className={`grid place-items-center w-8 h-10 shrink-0 rounded-[4px] border text-[8px] font-mono font-medium ${done ? 'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800' : 'border-slate-200 bg-white text-slate-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-400'}`} aria-hidden="true">{ext}</span>
+                <div className="flex-grow min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                        <div className="min-w-0 flex-grow">
+                            <p className={`text-sm font-medium break-all ${done ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}`}>{job.fileName}</p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                <span className="flex items-center gap-1.5"><span className={`dot ${done ? 'bg-green-500' : 'bg-amber-500'}`} />{done ? 'Completed' : 'Pending'}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{job.customerName}</span>
+                                {job.jobType === 'Remote' && <><span aria-hidden="true">·</span><span className="chip h-5">Remote</span></>}
+                                <span aria-hidden="true">·</span>
+                                <time className="num" dateTime={date.toISOString()}>{date.toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</time>
+                                {job.status === 'pending' && job.expiresAt && <><span aria-hidden="true">·</span><span>{getTimeRemaining(job.expiresAt)}</span></>}
+                            </p>
+                        </div>
+                        <div ref={isFirst ? jobCardActionsRef : null} className="flex items-center gap-0.5 -mr-2 shrink-0">
+                            {job.status === 'pending' && (
+                                <button onClick={() => handleMarkAsComplete(job.id)} className="btn btn-secondary btn-sm mr-1" aria-label={`Mark ${job.fileName} as complete`}>
+                                    <CheckIcon className="w-4 h-4" /> Done
+                                </button>
+                            )}
+                            <button onClick={() => handleDownload(job)} className={iconBtn} aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-[18px] h-[18px]" /></button>
+                            <button onClick={() => handlePrintFile(job)} className={iconBtn} aria-label={`Print ${job.fileName}`}><PrintIcon className="w-[18px] h-[18px]" /></button>
+                            <button onClick={() => handleShare(job)} className={iconBtn} aria-label={`Share ${job.fileName}`}><ShareIcon className="w-[18px] h-[18px]" /></button>
+                            <button onClick={() => handleDelete(job)} className={`${iconBtn} hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 dark:hover:text-red-400`} aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-[18px] h-[18px]" /></button>
+                        </div>
+                    </div>
+                    {job.jobType === 'Remote' && (
+                        <div className="mt-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 p-3">
+                            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+                                <div className="sm:col-span-3"><dt className="text-xs text-slate-500 dark:text-slate-400">Instructions</dt><dd className="text-slate-800 dark:text-slate-200">{job.jobDescription || 'None'}</dd></div>
+                                <div><dt className="text-xs text-slate-500 dark:text-slate-400">Pickup</dt><dd className="text-slate-800 dark:text-slate-200 num">{job.pickupTime ? new Date(job.pickupTime).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Not set'}</dd></div>
+                                <div><dt className="text-xs text-slate-500 dark:text-slate-400">Phone</dt><dd className="text-slate-800 dark:text-slate-200 num">{job.customerContact ? <a href={`tel:${job.customerContact}`} className="underline underline-offset-2">{job.customerContact}</a> : 'Not given'}</dd></div>
+                                <div><dt className="text-xs text-slate-500 dark:text-slate-400">Identity</dt><dd className={verified ? 'text-green-700 dark:text-green-400' : 'text-slate-800 dark:text-slate-200'}>{verified ? 'Verified' : 'Not verified yet'}</dd></div>
+                            </dl>
+                            {job.status === 'pending' && (
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                    {verified ? (
+                                        <span className="btn btn-sm bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400 cursor-default"><CheckIcon className="w-4 h-4" /> Customer Verified</span>
+                                    ) : (
+                                        <button onClick={() => { setVerificationJob(job); setIsVerificationModalOpen(true); }} className="btn btn-secondary btn-sm">Verify Customer</button>
+                                    )}
+                                    <button onClick={() => handleRequestPayment(job)} className="btn btn-primary btn-sm">Request Payment</button>
+                                </div>
                             )}
                         </div>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">From: <span className="font-medium">{job.customerName}</span></p>
-                        <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
-                            <p className="text-xs text-gray-400 dark:text-gray-500">{date.toLocaleDateString()} at {date.toLocaleTimeString()}</p>
-                            {job.status === 'pending' && job.expiresAt && (
-                                <p className="text-xs text-amber-600 font-medium">
-                                    {getTimeRemaining(job.expiresAt)}
-                                </p>
-                            )}
-                        </div>
-                        {job.jobType === 'Remote' && (
-                            <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2 text-sm">
-                                <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Description:</strong> {job.jobDescription || 'N/A'}</p>
-                                <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Pickup Time:</strong> {job.pickupTime ? new Date(job.pickupTime).toLocaleString() : 'N/A'}</p>
-                                <p className="text-slate-600 dark:text-slate-300"><strong className="font-medium text-slate-800 dark:text-slate-100">Contact:</strong> {job.customerContact || 'N/A'}</p>
-                                {job.status === 'pending' && (
-                                    <div className="pt-2 flex flex-col gap-2">
-                                        {job.verificationStatus && (job.verificationStatus === 'verified' || job.verificationStatus === "'verified'") ? (
-                                            <div className="w-full px-4 py-2 text-sm font-medium text-green-700 bg-green-100 border border-green-200 rounded-md shadow-sm flex items-center justify-center gap-2 cursor-default">
-                                                <CheckIcon className="w-4 h-4" />
-                                                Customer Verified
-                                            </div>
-                                        ) : (
-                                            <button
-                                                onClick={() => { setVerificationJob(job); setIsVerificationModalOpen(true); }}
-                                                className="w-full px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 border border-transparent rounded-md shadow-sm hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                                            >
-                                                Verify Customer
-                                            </button>
-                                        )}
-                                        <button onClick={() => handleRequestPayment(job)} className="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                                            Request Payment
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                    <div ref={isFirst ? jobCardActionsRef : null} className="flex items-center space-x-1 sm:space-x-2 justify-end">
-                        {job.status === 'pending' && (
-                            <button onClick={() => handleMarkAsComplete(job.id)} className="p-2 text-green-600 dark:text-green-500 hover:bg-green-100 dark:hover:bg-green-900/40 hover:text-green-700 dark:hover:text-green-400 rounded-full transition-colors" aria-label={`Mark ${job.fileName} as complete`}>
-                                <CheckIcon className="w-5 h-5" />
-                            </button>
-                        )}
-                        <button onClick={() => handleDownload(job)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Download ${job.fileName}`}><DownloadIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handlePrintFile(job)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Print ${job.fileName}`}><PrintIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handleShare(job)} className="p-2 text-gray-600 dark:text-gray-400 hover:bg-blue-100 dark:hover:bg-slate-700 hover:text-blue-700 dark:hover:text-blue-300 rounded-full transition-colors" aria-label={`Share ${job.fileName}`}><ShareIcon className="w-5 h-5" /></button>
-                        <button onClick={() => handleDelete(job)} className="p-2 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-full transition-colors" aria-label={`Delete ${job.fileName}`}><TrashIcon className="w-5 h-5" /></button>
-                    </div>
+                    )}
                 </div>
-            </div>
+            </li>
         )
     };
 
-    const StatusFilter = ({ currentFilter, setFilter, counts }: { currentFilter: 'all' | 'pending' | 'completed' | 'payments'; setFilter: (filter: 'all' | 'pending' | 'completed' | 'payments') => void; counts: any }) => {
-        const filters: Array<{ id: 'all' | 'pending' | 'completed' | 'payments'; label: string }> = [
-            { id: 'pending', label: 'Pending' },
-            { id: 'completed', label: 'Completed' },
-            { id: 'all', label: 'All Jobs' },
-            { id: 'payments', label: 'Remote Payments' },
-        ];
-        return (
-            <div className="border-b border-gray-200 dark:border-slate-700">
-                <nav className="-mb-px flex space-x-6" aria-label="Tabs">
-                    {filters.map(filter => (
-                        <button
-                            key={filter.id}
-                            onClick={() => setFilter(filter.id)}
-                            className={`
-                                ${currentFilter === filter.id
-                                    ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-500'
-                                }
-                                whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors focus:outline-none flex items-center gap-2
-                            `}
-                            aria-current={currentFilter === filter.id ? 'page' : undefined}
-                        >
-                            {filter.label}
-                            <span className={`
-                                ${currentFilter === filter.id ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300' : 'bg-gray-100 text-gray-900 dark:bg-slate-700 dark:text-slate-200'}
-                                hidden py-0.5 px-2 rounded-full text-xs font-medium sm:inline-block
-                            `}>
-                                {counts[filter.id]}
-                            </span>
-                        </button>
-                    ))}
-                </nav>
-            </div>
-        );
-    };
+    const StatusFilter = ({ currentFilter, setFilter, counts }: { currentFilter: 'all' | 'pending' | 'completed' | 'payments'; setFilter: (filter: 'all' | 'pending' | 'completed' | 'payments') => void; counts: any }) => (
+        <AnimatedTabs
+            tabs={[
+                { id: 'pending', label: 'Pending', badge: counts.pending || undefined },
+                { id: 'completed', label: 'Completed', badge: counts.completed || undefined },
+                { id: 'all', label: 'All jobs', badge: counts.all || undefined },
+                { id: 'payments', label: 'Remote Payments', badge: counts.payments || undefined },
+            ]}
+            activeTab={currentFilter}
+            onChange={(id) => setFilter(id as 'all' | 'pending' | 'completed' | 'payments')}
+            renderContent={false}
+            tabsContainerClassName="max-w-full overflow-x-auto"
+        />
+    );
 
     const renderContent = () => {
         const [appealMessage, setAppealMessage] = useState('');
         const [submittingAppeal, setSubmittingAppeal] = useState(false);
 
         if (dashboardLoading) {
-            return <div className="min-h-screen flex items-center justify-center dark:bg-slate-900 dark:text-white">Loading...</div>;
+            return <p className="py-16 text-center text-sm text-slate-500 dark:text-slate-400">Loading</p>;
         }
 
         if (!user) {
@@ -628,11 +600,11 @@ const DashboardPage: React.FC = () => {
         // --- SUSPRNSION LOCK ---
         if (user.status === 'suspended') {
             const handleAppeal = async () => {
-                if (!appealMessage.trim()) return toast.error("Please write a message");
+                if (!appealMessage.trim()) return toast.error("Write a short message first");
                 setSubmittingAppeal(true);
                 try {
                     await submitAppeal(user.uid, user.fullName, appealMessage);
-                    toast.success("Appeal submitted to admin.");
+                    toast.success("Appeal sent to the PRINTA team");
                     setAppealMessage('');
                 } catch (e: any) {
                     toast.error("Failed to submit appeal: " + e.message);
@@ -642,52 +614,28 @@ const DashboardPage: React.FC = () => {
             };
 
             return (
-                <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-4">
-                    <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
-                        <div className="bg-red-600 p-6 flex flex-col items-center text-center">
-                            <AlertTriangleIcon className="w-16 h-16 text-white mb-2" />
-                            <h1 className="text-2xl font-semibold text-white">Account Suspended</h1>
-                            <p className="text-red-100 mt-2">Your access to Printa has been revoked.</p>
-                        </div>
-                        <div className="p-8 space-y-6">
-                            <div className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
-                                <p className="mb-4">
-                                    Your account has been suspended due to a violation of our terms or a reported issue.
-                                    While suspended, you cannot receive new jobs, access your dashboard, or withdraw funds.
-                                </p>
-                                <p>
-                                    If you believe this is a mistake, you may submit an appeal below.
-                                </p>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
-                                    Appeal Message
-                                </label>
-                                <textarea
-                                    value={appealMessage}
-                                    onChange={e => setAppealMessage(e.target.value)}
-                                    placeholder="Explain why your account should be reactivated..."
-                                    className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 h-32 resize-none"
-                                />
-                                <button
-                                    onClick={handleAppeal}
-                                    disabled={submittingAppeal || !appealMessage.trim()}
-                                    className="mt-3 w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    {submittingAppeal ? 'Sending...' : 'Submit Appeal'}
-                                </button>
-                            </div>
-
-                            <div className="pt-6 border-t border-slate-100 dark:border-slate-700">
-                                <button
-                                    onClick={() => signOut()}
-                                    className="w-full py-2 flex items-center justify-center gap-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-colors"
-                                >
-                                    <LogOutIcon className="w-4 h-4" /> Sign Out
-                                </button>
-                            </div>
-                        </div>
+                <div className="min-h-screen flex flex-col items-center justify-center p-4">
+                    <div className="card max-w-md w-full p-8">
+                        <span className="grid place-items-center w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/30"><AlertTriangleIcon className="w-5 h-5 text-red-600 dark:text-red-400" /></span>
+                        <h1 className="mt-4 text-xl font-semibold text-slate-900 dark:text-white">Your account is suspended</h1>
+                        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                            Customers can't send you files while your account is suspended. If you think this is a mistake, tell us why below and an admin will review it.
+                        </p>
+                        <label htmlFor="appeal" className="label mt-6">Your appeal</label>
+                        <textarea
+                            id="appeal"
+                            value={appealMessage}
+                            onChange={e => setAppealMessage(e.target.value)}
+                            placeholder="Explain what happened"
+                            rows={5}
+                            className="field resize-none"
+                        />
+                        <button onClick={handleAppeal} disabled={submittingAppeal || !appealMessage.trim()} className="btn btn-primary w-full mt-3">
+                            {submittingAppeal ? 'Sending…' : 'Submit Appeal'}
+                        </button>
+                        <button onClick={() => signOut()} className="btn btn-ghost w-full mt-2">
+                            <LogOutIcon className="w-4 h-4" /> Sign out
+                        </button>
                     </div>
                 </div>
             );
@@ -695,114 +643,86 @@ const DashboardPage: React.FC = () => {
 
         if (statusFilter === 'payments') {
             const uploadedReceipts = receipts.filter(r => r.status === 'uploaded' || r.status === 'confirmed');
+            if (uploadedReceipts.length === 0) {
+                return <EmptyCard title="No receipts yet" body="When a remote customer uploads a payment receipt, it shows up here." />;
+            }
             return (
-                <div className="space-y-4">
+                <ul className="card divide-y divide-slate-100 dark:divide-slate-700/70 overflow-hidden">
                     {uploadedReceipts.map(receipt => (
-                        <div key={receipt.id} className="p-4 rounded-lg shadow-md bg-white dark:bg-slate-800 cursor-pointer" onClick={() => setSelectedReceipt(receipt)}>
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="font-semibold text-blue-800 dark:text-blue-300">Receipt from {receipt.customerName}</p>
-                                    <p className="text-sm text-gray-600 dark:text-gray-400">Job ID: {receipt.jobId}</p>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                    <button onClick={(e) => { e.stopPropagation(); openReceiptFile(receipt); }} aria-label="Download receipt" className="p-2 text-blue-600 dark:text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-full transition-colors">
-                                        <DownloadIcon className="w-5 h-5" />
-                                    </button>
-                                    {receipt.status !== 'confirmed' && (
-                                        <button onClick={(e) => { e.stopPropagation(); handleConfirmPayment(receipt); }} aria-label="Confirm payment" className="p-2 text-green-600 dark:text-green-500 hover:bg-green-100 dark:hover:bg-green-900/40 rounded-full transition-colors">
-                                            <CheckIcon className="w-5 h-5" />
-                                        </button>
-                                    )}
-                                </div>
+                        <li key={receipt.id} className="flex items-center justify-between gap-3 px-4 h-16 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors" onClick={() => setSelectedReceipt(receipt)}>
+                            <div className="min-w-0">
+                                <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{receipt.customerName}</p>
+                                <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                                    <span className={`dot ${receipt.status === 'confirmed' ? 'bg-green-500' : 'bg-blue-500'}`} />
+                                    {receipt.status === 'confirmed' ? 'Confirmed' : 'Receipt uploaded, check your bank'}
+                                    {typeof receipt.amount === 'number' && <><span aria-hidden="true">·</span><span className="num">₦{receipt.amount.toLocaleString('en-NG')}</span></>}
+                                </p>
                             </div>
-                        </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                                <button onClick={(e) => { e.stopPropagation(); openReceiptFile(receipt); }} aria-label="Download receipt" className={iconBtn}>
+                                    <DownloadIcon className="w-[18px] h-[18px]" />
+                                </button>
+                                {receipt.status !== 'confirmed' && (
+                                    <button onClick={(e) => { e.stopPropagation(); handleConfirmPayment(receipt); }} aria-label="Confirm payment" className="btn btn-secondary btn-sm">
+                                        <CheckIcon className="w-4 h-4" /> Confirm
+                                    </button>
+                                )}
+                            </div>
+                        </li>
                     ))}
-                </div>
+                </ul>
             );
         }
 
         if (error) {
             return (
-                <div className="text-center py-10 px-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg shadow-sm border border-amber-200 dark:border-amber-900/30">
-                    <div className="flex justify-center items-center">
-                        <AlertTriangleIcon className="h-8 w-8 text-amber-500 dark:text-amber-400" />
-                    </div>
-                    <h3 className="mt-4 text-xl font-semibold text-amber-800 dark:text-amber-300">Connection Error</h3>
-                    <p className="mt-2 text-sm text-amber-700 dark:text-amber-400 max-w-lg mx-auto">
-                        Could not load your print jobs. This may be due to a connection issue or a problem with the Appwrite project configuration.
-                    </p>
-                    <div className="mt-6 text-sm text-left bg-white dark:bg-slate-800 p-4 rounded-md max-w-xl mx-auto border border-slate-200 dark:border-slate-700 shadow-inner">
-                        <h4 className="font-semibold text-slate-800 dark:text-slate-200">Troubleshooting Steps:</h4>
-                        <ol className="list-decimal list-inside mt-2 space-y-2 text-slate-600 dark:text-slate-400">
-                            <li>Ensure you have replaced the placeholder values in `services/appwrite.ts` with your actual Appwrite project credentials.</li>
-                            <li>Verify that you have created a Web Platform for `localhost` (or your domain) in your Appwrite project settings.</li>
-                            <li>Check that the Database, Collection, and Bucket IDs are correct and that their permissions have been set up as per the instructions.</li>
-                        </ol>
-                    </div>
-                    <div className="mt-6">
-                        <button
-                            onClick={handleRetry}
-                            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                        >
-                            Retry Connection
-                        </button>
-                    </div>
+                <div className="card px-6 py-10 text-center">
+                    <AlertTriangleIcon className="mx-auto h-6 w-6 text-amber-500" />
+                    <h3 className="mt-3 text-base font-medium text-slate-900 dark:text-white">Couldn't load your jobs</h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Check your connection, then try again.</p>
+                    <button onClick={handleRetry} className="btn btn-primary mt-5">Try again</button>
                 </div>
             );
         }
 
         if (jobs.length === 0) {
-            return (
-                <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-lg shadow">
-                    <h3 className="text-lg font-medium text-gray-900 dark:text-white">No new jobs yet</h3>
-                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">New file requests will appear here in real-time.</p>
-                </div>
-            )
+            return <EmptyCard title="No jobs yet" body="When a customer sends you a file it appears here straight away. Share your QR code to get started." />
         }
 
         return (
             <>
-                <div className="flex flex-col sm:flex-row items-center justify-between mb-4 px-1 gap-4">
-                    <div className="relative flex items-start">
-                        <div className="flex items-center h-5">
-                            <input
-                                id="select-all"
-                                type="checkbox"
-                                className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 dark:border-slate-600 dark:bg-slate-700 rounded cursor-pointer disabled:cursor-not-allowed"
-                                checked={filteredAndSortedJobs.length > 0 && selectedJobs.length === filteredAndSortedJobs.length}
-                                onChange={handleSelectAll}
-                                disabled={filteredAndSortedJobs.length === 0}
-                                aria-label="Select all visible jobs"
-                            />
-                        </div>
-                        <div className="ml-3 text-sm">
-                            <label htmlFor="select-all" className="font-medium text-gray-700 dark:text-slate-300 cursor-pointer">
-                                Select All
-                            </label>
-                        </div>
-                    </div>
+                <div className="flex items-center justify-between gap-4 mb-3 min-h-[32px] px-1">
+                    <label htmlFor="select-all" className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+                        <input
+                            id="select-all"
+                            type="checkbox"
+                            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer disabled:cursor-not-allowed"
+                            checked={filteredAndSortedJobs.length > 0 && selectedJobs.length === filteredAndSortedJobs.length}
+                            onChange={handleSelectAll}
+                            disabled={filteredAndSortedJobs.length === 0}
+                            aria-label="Select all visible jobs"
+                        />
+                        {selectedJobs.length > 0 ? <span className="num">{selectedJobs.length} selected</span> : 'Select all'}
+                    </label>
                     {selectedJobs.length > 0 && (
-                        <div ref={bulkActionsRef} className="flex items-center gap-2">
+                        <div ref={bulkActionsRef} className="flex items-center gap-2 animate-enter">
                             <button
                                 onClick={handleBulkMarkAsComplete}
                                 disabled={!selectedJobs.some(id => { const job = jobs.find(j => j.id === id); return job && job.status === 'pending'; })}
-                                className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                className="btn btn-secondary btn-sm"
                             >
-                                <CheckIcon className="w-4 h-4 mr-2" />
-                                Complete ({selectedJobs.filter(id => { const job = jobs.find(j => j.id === id); return job && job.status === 'pending'; }).length})
+                                <CheckIcon className="w-4 h-4" />
+                                Mark done
                             </button>
-                            <button
-                                onClick={handleBulkDelete}
-                                className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                            >
-                                <TrashIcon className="w-4 h-4 mr-2" />
-                                Delete ({selectedJobs.length})
+                            <button onClick={handleBulkDelete} className="btn btn-sm text-red-700 bg-red-50 hover:bg-red-100 dark:text-red-300 dark:bg-red-900/20 dark:hover:bg-red-900/30">
+                                <TrashIcon className="w-4 h-4" />
+                                Delete <span className="num">({selectedJobs.length})</span>
                             </button>
                         </div>
                     )}
                 </div>
                 {filteredAndSortedJobs.length > 0 ? (
-                    <div className="space-y-4">
+                    <ul className="card divide-y divide-slate-100 dark:divide-slate-700/70 overflow-hidden">
                         {filteredAndSortedJobs.map((job, index) => (
                             <JobCard
                                 key={job.id}
@@ -812,14 +732,9 @@ const DashboardPage: React.FC = () => {
                                 isFirst={index === 0}
                             />
                         ))}
-                    </div>
+                    </ul>
                 ) : (
-                    <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-lg shadow">
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-white">No Matching Jobs</h3>
-                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                            {searchTerm ? `Your search for "${searchTerm}" did not match any jobs.` : `There are no ${statusFilter} jobs.`}
-                        </p>
-                    </div>
+                    <EmptyCard title="No matching jobs" body={searchTerm ? `Nothing matches "${searchTerm}".` : `There are no ${statusFilter} jobs.`} />
                 )}
             </>
         )
@@ -839,84 +754,64 @@ const DashboardPage: React.FC = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col" onClick={handlePageInteraction}>
+        <div className="min-h-screen flex flex-col" onClick={handlePageInteraction}>
             <Header />
-            <main className="flex-grow max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 w-full">
+            <main className="flex-grow max-w-5xl mx-auto py-8 px-4 sm:px-8 w-full">
                 {!soundReady && (
-                    <div className="bg-blue-100 dark:bg-blue-900/50 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 px-4 py-3 rounded-lg relative mb-6 flex items-center justify-between">
-                        <div className="flex items-center">
-                            <VolumeUpIcon className="w-5 h-5 mr-3" />
-                            <span className="block sm:inline">Click anywhere on the page to enable sound notifications.</span>
-                        </div>
-                        <button onClick={(e) => { e.stopPropagation(); setSoundReady(true); }} className="p-1 rounded-full hover:bg-blue-200 dark:hover:bg-blue-800">
-                            <XIcon className="w-5 h-5" />
+                    <div className="mb-6 flex items-center justify-between gap-3 h-11 pl-3 pr-1 rounded-lg bg-blue-50 text-blue-800 text-sm dark:bg-blue-900/30 dark:text-blue-200">
+                        <span className="flex items-center gap-2"><VolumeUpIcon className="w-[18px] h-[18px]" /> Click anywhere to turn on the new-job sound</span>
+                        <button onClick={(e) => { e.stopPropagation(); setSoundReady(true); }} className="btn btn-ghost btn-icon text-blue-800 dark:text-blue-200" aria-label="Dismiss">
+                            <XIcon className="w-4 h-4" />
                         </button>
                     </div>
                 )}
-                <div ref={welcomeRef} className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-3xl font-semibold text-gray-900 dark:text-white">Dashboard</h1>
+                <div ref={welcomeRef} className="flex flex-col sm:flex-row justify-between sm:items-end mb-6 gap-4 animate-enter">
+                    <div className="min-w-0">
+                        <p className="text-sm text-slate-500 dark:text-slate-400">Print queue</p>
+                        <h1 className="mt-0.5 text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                            <span className="truncate">{printer?.fullName || 'Your shop'}</span>
                             {printer?.status === 'verified' && (
-                                <span title="Verified Printer">
-                                    <CheckCircleIcon className="w-6 h-6 text-blue-500" />
-                                </span>
+                                <span title="Verified by PRINTA" className="inline-flex shrink-0"><CheckCircleIcon className="w-5 h-5 text-blue-600" /><span className="sr-only">Verified</span></span>
                             )}
-                        </div>
-                        <p className="text-gray-600 dark:text-gray-400 mt-1">Manage all your customer tasks here.</p>
+                        </h1>
+                        {printer?.printerCode && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Customer code <span className="font-mono text-slate-700 dark:text-slate-200">{printer.printerCode.replace(/^PRNTA-/, '')}</span></p>}
                     </div>
                     <div className="flex-shrink-0 flex items-center gap-2">
-                        <button
-                            ref={editProfileButtonRef}
-                            onClick={() => setIsProfileModalOpen(true)}
-                            disabled={!printer}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-                        >
-                            <EditIcon className="w-5 h-5" />
+                        <button ref={editProfileButtonRef} onClick={() => setIsProfileModalOpen(true)} disabled={!printer} className="btn btn-secondary">
+                            <EditIcon className="w-4 h-4" />
                             Edit Profile
                         </button>
-                        <button
-                            ref={qrCodeButtonRef}
-                            onClick={() => setIsQrModalOpen(true)}
-                            disabled={!printer}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-                        >
-                            <QrCodeIcon className="w-5 h-5" />
+                        <button ref={qrCodeButtonRef} onClick={() => setIsQrModalOpen(true)} disabled={!printer} className="btn btn-primary">
+                            <QrCodeIcon className="w-4 h-4" />
                             My QR Code
                         </button>
                     </div>
                 </div>
 
-                <div ref={statusFilterRef} className="mb-6">
-                    <StatusFilter currentFilter={statusFilter} setFilter={setStatusFilter} counts={jobCounts} />
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-4 mb-6">
-                    <div ref={searchBarRef} className="relative flex-grow">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <SearchIcon className="h-5 w-5 text-gray-400" />
-                        </div>
-                        <input
-                            type="search"
-                            placeholder="Search by customer or file name..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-slate-600 rounded-md leading-5 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-200 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                            aria-label="Search print jobs"
-                        />
+                <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-6">
+                    <div ref={statusFilterRef} className="min-w-0">
+                        <StatusFilter currentFilter={statusFilter} setFilter={setStatusFilter} counts={jobCounts} />
                     </div>
-                    <div ref={sortDropdownRef} className="flex-shrink-0">
-                        <select
-                            value={sortBy}
-                            onChange={(e) => setSortBy(e.target.value)}
-                            className="block w-full sm:w-auto pl-3 pr-10 py-2 text-base border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-200 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
-                            aria-label="Sort print jobs by"
-                        >
-                            <option value="date-desc">Newest First</option>
-                            <option value="date-asc">Oldest First</option>
-                            <option value="name-asc">File Name (A-Z)</option>
-                            <option value="name-desc">File Name (Z-A)</option>
-                        </select>
+                    <div className="flex gap-2 lg:ml-auto">
+                        <div ref={searchBarRef} className="relative flex-grow lg:w-64">
+                            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                            <input
+                                type="search"
+                                placeholder="Search"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="field pl-9"
+                                aria-label="Search by customer or file name"
+                            />
+                        </div>
+                        <div ref={sortDropdownRef} className="flex-shrink-0">
+                            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="field w-auto pr-8" aria-label="Sort print jobs by">
+                                <option value="date-desc">Newest first</option>
+                                <option value="date-asc">Oldest first</option>
+                                <option value="name-asc">Name A to Z</option>
+                                <option value="name-desc">Name Z to A</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
                 <div ref={selectAllRef}>
@@ -955,7 +850,7 @@ const DashboardPage: React.FC = () => {
                 />
             )}
             {selectedReceipt && (
-                <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setSelectedReceipt(null)}>
+                <div className="fixed inset-0 bg-slate-900/80 flex items-center justify-center z-50 p-4" role="dialog" aria-label="Receipt" onClick={() => setSelectedReceipt(null)}>
                     {selectedReceipt.fileId
                         ? <PrivateImage fileId={selectedReceipt.fileId} alt="Receipt Preview" className="max-h-[90vh] max-w-[90vw] object-contain" />
                         : <p className="text-white">This receipt image has expired.</p>}
