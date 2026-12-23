@@ -77,16 +77,13 @@ const BroadcastManager: React.FC = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                    <MegaphoneIcon className="w-8 h-8 text-blue-500" />
-                    Megaphone (Broadcasts)
-                </h1>
+                <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Broadcasts</h1>
                 <p className="text-slate-500 dark:text-slate-400 text-sm">Send global notifications to all vendor dashboards.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {/* Compose Box */}
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+                <div className="card p-6">
                     <h2 className="font-semibold text-lg mb-4 text-slate-900 dark:text-white">Compose New Message</h2>
                     <form onSubmit={handleSend} className="space-y-4">
                         <div>
@@ -121,7 +118,7 @@ const BroadcastManager: React.FC = () => {
                         <button
                             type="submit"
                             disabled={!message.trim()}
-                            className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="btn btn-primary w-full"
                         >
                             <SendIcon className="w-4 h-4" />
                             Broadcast Now

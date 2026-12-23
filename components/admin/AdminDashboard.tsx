@@ -3,6 +3,7 @@ import { useAdmin } from '../../contexts/AdminContext';
 import { fetchGlobalStats, GlobalStats, checkSystemHealth, SystemHealth, getAdminLogs } from '../../services/admin';
 import { SpinnerIcon, RefreshCwIcon, AlertTriangleIcon, ActivityIcon, HistoryIcon, CheckCircleIcon, UserIcon } from '../../components/icons';
 import toast from 'react-hot-toast';
+import Counter from '../bits/Counter';
 
 const AdminDashboard: React.FC = () => {
     const { admin } = useAdmin();
@@ -29,7 +30,7 @@ const AdminDashboard: React.FC = () => {
         } catch (err: any) {
             console.error("Failed to load dashboard data", err);
             setError("Some real-time data metrics failed to sync.");
-            toast.error("Dashboard partial sync completed");
+            
         } finally {
             setLoading(false);
         }
@@ -41,117 +42,78 @@ const AdminDashboard: React.FC = () => {
         return () => clearInterval(interval);
     }, []);
 
+    const month = new Date().toLocaleDateString('en-NG', { month: 'long', year: 'numeric' });
+    const Stat: React.FC<{ label: string; value?: number; suffix?: string; note: string }> = ({ label, value, suffix, note }) => (
+        <div className="card p-5">
+            <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
+            <div className="mt-2 h-10 flex items-center text-[32px] font-semibold text-slate-900 dark:text-white num">
+                {typeof value === 'number'
+                    ? <Counter value={value} fontSize={32} fontWeight={600} suffix={suffix} tabular intro />
+                    : <span className="text-slate-300 dark:text-slate-600">—</span>}
+            </div>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{note}</p>
+        </div>
+    );
+
     return (
-        <div className="space-y-6">
-            <div className="flex justify-between items-center">
+        <div className="space-y-6 animate-enter">
+            <div className="flex justify-between items-end gap-4">
                 <div>
-                    <h1 className="text-3xl font-semibold text-slate-900 dark:text-white">Executive Dashboard</h1>
-                    <p className="text-slate-600 dark:text-slate-400 mt-1">Welcome back, {admin?.name}. Platform status overview.</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{month}</p>
+                    <h1 className="mt-0.5 text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Overview</h1>
                 </div>
-                <button
-                    onClick={loadData}
-                    disabled={loading}
-                    className="p-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-full hover:bg-slate-50 dark:hover:bg-slate-700 transition"
-                    title="Refresh Data"
-                >
-                    <RefreshCwIcon className={`w-5 h-5 text-slate-600 dark:text-slate-300 ${loading ? 'animate-spin' : ''}`} />
+                <button onClick={loadData} disabled={loading} className="btn btn-secondary btn-sm" aria-label="Refresh">
+                    <RefreshCwIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
                 </button>
             </div>
 
             {error && (
-                <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 p-4 rounded-lg flex items-center gap-3 border border-amber-200 dark:border-amber-800">
-                    <AlertTriangleIcon className="w-5 h-5" />
-                    {error}
+                <div role="alert" className="text-sm bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 p-3 rounded-lg flex items-center gap-2 border border-amber-200 dark:border-amber-800">
+                    <AlertTriangleIcon className="w-4 h-4 shrink-0" />
+                    Some figures could not be loaded. They will retry in 30 seconds.
                 </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {/* KPI Cards */}
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 relative overflow-hidden group hover:border-blue-400 transition-colors">
-                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                        <UserIcon className="w-24 h-24 text-blue-600" />
-                    </div>
-                    <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 relative z-10">Total Printers</h3>
-                    <p className="mt-2 text-4xl font-semibold text-slate-900 dark:text-white relative z-10">
-                        {loading ? <SpinnerIcon className="w-8 h-8 opacity-50" /> : (stats?.totalPrinters ?? '--')}
-                    </p>
-                    <p className="mt-4 text-xs text-green-600 font-medium relative z-10 flex items-center">
-                        <span className="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
-                        Active Network
-                    </p>
-                </div>
-
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 relative overflow-hidden group hover:border-blue-400 transition-colors">
-                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                        <CheckCircleIcon className="w-24 h-24 text-blue-600" />
-                    </div>
-                    <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 relative z-10">Job Success Rate</h3>
-                    <p className="mt-2 text-4xl font-semibold text-blue-600 dark:text-blue-400 relative z-10">
-                        {loading ? <SpinnerIcon className="w-8 h-8 opacity-50" /> : (stats?.successRate ?? '--')}%
-                    </p>
-                    <p className="mt-4 text-xs text-blue-600 font-medium relative z-10 flex items-center">
-                        <span className="w-2 h-2 rounded-full bg-blue-500 mr-2 animate-pulse"></span>
-                        {stats?.activeJobs ?? 0} Jobs Processing
-                    </p>
-                </div>
-
-
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <Stat label="Printers" value={stats?.totalPrinters} note="Signed up on PRINTA" />
+                <Stat label="Jobs in progress" value={stats?.activeJobs} note="Files waiting to be printed" />
+                <Stat label="Job success rate" value={stats?.successRate} suffix="%" note="Jobs marked done" />
+                <Stat label="Admin actions" value={health?.dailyActions} note="In the last 24 hours" />
             </div>
 
-            {/* Additional Widgets Row */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-                {/* System Health Widget */}
-                <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                            <ActivityIcon className="w-5 h-5 text-blue-500" /> System Pulse
-                        </h3>
-                        <span className={`px-2 py-1 rounded text-xs font-semibold ${health?.status === 'healthy' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                            {health?.status || 'Unknown'}
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
+                <div className="card p-5">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-base font-medium text-slate-900 dark:text-white">System</h2>
+                        <span className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                            <span className={`dot ${health?.status === 'healthy' ? 'bg-green-500' : health ? 'bg-red-500' : 'bg-slate-400'}`} />
+                            {health?.status === 'healthy' ? 'Healthy' : health?.status ? 'Needs attention' : 'Checking'}
                         </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg group relative">
-                            <p className="text-xs text-slate-500 dark:text-slate-400 border-b border-dotted border-slate-400 inline-block cursor-help" title="Time taken for the server to process a request">Avg. Response Time</p>
-                            <p className="text-xl font-mono font-semibold mt-1 text-slate-900 dark:text-white">{health?.latency ? `${health.latency}ms` : '--'}</p>
-                            <p className="text-[10px] text-slate-400 mt-1">Server & Database Ping</p>
-                        </div>
-                        <div className="p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
-                            <p className="text-xs text-slate-500 dark:text-slate-400">24h Actions</p>
-                            <p className="text-xl font-mono font-semibold mt-1 text-slate-900 dark:text-white">{health?.dailyActions ?? 0}</p>
-                        </div>
-                    </div>
+                    <dl className="mt-4 divide-y divide-slate-100 dark:divide-slate-700/70 text-sm">
+                        <div className="flex justify-between py-2.5"><dt className="text-slate-500 dark:text-slate-400">Response time</dt><dd className="font-mono text-slate-900 dark:text-white num">{health?.latency ? `${health.latency} ms` : '—'}</dd></div>
+                        <div className="flex justify-between py-2.5"><dt className="text-slate-500 dark:text-slate-400">Admin actions, 24 h</dt><dd className="font-mono text-slate-900 dark:text-white num">{health?.dailyActions ?? '—'}</dd></div>
+                    </dl>
                 </div>
 
-                {/* Recent Activity Feed */}
-                <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                            <HistoryIcon className="w-5 h-5 text-indigo-500" /> Recent Activity
-                        </h3>
-                    </div>
-                    <div className="space-y-4">
+                <div className="card p-5">
+                    <h2 className="text-base font-medium text-slate-900 dark:text-white">Recent activity</h2>
+                    <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-700/70">
                         {loading && recentLogs.length === 0 ? (
-                            <p className="text-slate-500 dark:text-slate-400 text-sm text-center py-4">Loading feed...</p>
+                            <li className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">Loading</li>
                         ) : recentLogs.length === 0 ? (
-                            <p className="text-slate-500 dark:text-slate-400 text-sm text-center py-4">No recent activity logged.</p>
+                            <li className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">Nothing logged yet</li>
                         ) : (
                             recentLogs.map((log: any) => (
-                                <div key={log.$id} className="flex items-start gap-3 border-b border-slate-100 dark:border-slate-700/50 last:border-0 pb-3 last:pb-0">
-                                    <div className="mt-1 min-w-[6px] h-[6px] rounded-full bg-blue-400"></div>
-                                    <div>
-                                        <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                                            <span className="font-semibold text-slate-900 dark:text-white">{log.adminName}</span> {log.actionType.toLowerCase().replace('_', ' ')}
-                                        </p>
-                                        <p className="text-xs text-slate-500 mt-0.5">
-                                            {new Date(log.$createdAt).toLocaleTimeString()} - <span className="italic">{log.targetId}</span>
-                                        </p>
-                                    </div>
-                                </div>
+                                <li key={log.$id} className="flex items-baseline justify-between gap-4 py-2.5">
+                                    <p className="text-sm text-slate-700 dark:text-slate-300 min-w-0 truncate">
+                                        <span className="font-medium text-slate-900 dark:text-white">{log.adminName}</span> {String(log.actionType).toLowerCase().replace(/_/g, ' ')}
+                                    </p>
+                                    <time className="text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0 num">{new Date(log.$createdAt).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}</time>
+                                </li>
                             ))
                         )}
-                    </div>
+                    </ul>
                 </div>
             </div>
         </div>

@@ -25,17 +25,14 @@ const DataExportPage: React.FC = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                    <DownloadIcon className="w-8 h-8 text-blue-500" />
-                    Data Export Center
-                </h1>
+                <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Data export</h1>
                 <p className="text-slate-500 dark:text-slate-400 text-sm">Download platform data for external analysis (CSV Format).</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
                 {/* Printers Export */}
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 hover:border-blue-400 transition-colors">
+                <div className="card p-6 hover:border-blue-400 transition-colors">
                     <div className="flex items-center gap-4 mb-4">
                         <div className="p-3 bg-blue-100 dark:bg-blue-900/40 text-blue-600 rounded-lg">
                             <PrinterIcon className="w-6 h-6" />
@@ -55,7 +52,7 @@ const DataExportPage: React.FC = () => {
                 </div>
 
                 {/* Jobs Export */}
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 hover:border-blue-400 transition-colors">
+                <div className="card p-6 hover:border-blue-400 transition-colors">
                     <div className="flex items-center gap-4 mb-4">
                         <div className="p-3 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 rounded-lg">
                             <FileTextIcon className="w-6 h-6" />
@@ -75,7 +72,7 @@ const DataExportPage: React.FC = () => {
                 </div>
 
                 {/* Logs Export */}
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 hover:border-blue-400 transition-colors">
+                <div className="card p-6 hover:border-blue-400 transition-colors">
                     <div className="flex items-center gap-4 mb-4">
                         <div className="p-3 bg-slate-100 dark:bg-slate-700 text-slate-600 rounded-lg">
                             <FileTextIcon className="w-6 h-6" /> {/* Reusing FileText as Shield/Log icon */}

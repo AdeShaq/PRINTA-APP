@@ -28,59 +28,58 @@ const AdminLogin: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center px-4">
-            <div className="w-full max-w-md bg-slate-800 p-8 rounded-lg shadow-xl border border-slate-700">
-                <div className="flex justify-center mb-8">
-                    <LogoFull className="h-12 text-white" />
-                </div>
+        <div className="min-h-screen flex flex-col justify-center items-center px-4">
+            <div className="w-full max-w-sm animate-enter">
+                <LogoFull className="mb-8" />
 
-                <h2 className="text-2xl font-semibold text-white text-center mb-6">Admin Portal Access</h2>
+                <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Admin sign in</h1>
+                <p className="mt-2 mb-6 text-sm text-slate-600 dark:text-slate-400">Staff use their name and access code. The master admin uses email and password.</p>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} className="card p-6 space-y-5">
                     <div>
-                        <label htmlFor="name" className="block text-sm font-medium text-slate-300">
-                            Name (staff) or email (master admin)
+                        <label htmlFor="name" className="label">
+                            Name or email
                         </label>
-                        <div className="relative mt-1">
+                        <div className="relative">
                             <input
                                 id="name"
-                                type={showName ? "text" : "password"} // User requested show/hide for name too? Or just standard Input? "show and hide feature should be added for both the username and password" - OK, unusual but I will do it.
+                                type={showName ? "text" : "password"}
                                 required
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                className="block w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10"
+                                className="field pr-10"
                                 placeholder="Your name or email" autoComplete="username"
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowName(!showName)}
-                                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white"
+                                className="absolute inset-y-0 right-0 w-10 grid place-items-center text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
                             >
-                                {showName ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+                                {showName ? <EyeOffIcon className="h-[18px] w-[18px]" /> : <EyeIcon className="h-[18px] w-[18px]" />}
                             </button>
                         </div>
                     </div>
 
                     <div>
-                        <label htmlFor="code" className="block text-sm font-medium text-slate-300">
-                            Access Code / Password
+                        <label htmlFor="code" className="label">
+                            Access code or password
                         </label>
-                        <div className="relative mt-1">
+                        <div className="relative">
                             <input
                                 id="code"
                                 type={showCode ? "text" : "password"}
                                 required
                                 value={code}
                                 onChange={(e) => setCode(e.target.value)}
-                                className="block w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10"
+                                className="field pr-10"
                                 placeholder="Access code or password" autoComplete="current-password"
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowCode(!showCode)}
-                                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white"
+                                className="absolute inset-y-0 right-0 w-10 grid place-items-center text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
                             >
-                                {showCode ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+                                {showCode ? <EyeOffIcon className="h-[18px] w-[18px]" /> : <EyeIcon className="h-[18px] w-[18px]" />}
                             </button>
                         </div>
                     </div>
@@ -88,24 +87,20 @@ const AdminLogin: React.FC = () => {
                     <button
                         type="submit"
                         disabled={isSubmitting || loading}
-                        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn btn-primary w-full"
                     >
                         {isSubmitting ? (
                             <>
-                                <SpinnerIcon className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" />
-                                Verifying...
+                                <SpinnerIcon className="h-4 w-4" />
+                                Signing in…
                             </>
                         ) : (
-                            'Grant Access'
+                            'Sign in'
                         )}
                     </button>
                 </form>
 
-                <div className="mt-6 text-center">
-                    <p className="text-xs text-slate-500">
-                        Restricted Access. All actions are logged.
-                    </p>
-                </div>
+                <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">Every admin action is recorded in the audit log.</p>
             </div>
         </div>
     );

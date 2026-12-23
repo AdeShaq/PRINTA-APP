@@ -52,10 +52,7 @@ const AuditLogViewer: React.FC = () => {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <HistoryIcon className="w-8 h-8 text-blue-500" />
-                        Security Audit Logs
-                    </h1>
+                    <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Audit log</h1>
                     <p className="text-slate-500 dark:text-slate-400 text-sm">Immutable record of all administrative actions for forensics and accountability.</p>
                 </div>
 
@@ -81,16 +78,16 @@ const AuditLogViewer: React.FC = () => {
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div className="card overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
-                        <thead className="bg-slate-50 dark:bg-slate-700/50">
+                        <thead className="bg-slate-50/80 dark:bg-slate-900/40">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300">Time</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300">Admin</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300">Action</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300">Details</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300">Target ID</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Time</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Admin</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Action</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Details</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Target ID</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">

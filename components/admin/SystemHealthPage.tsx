@@ -31,16 +31,13 @@ const SystemHealthPage: React.FC = () => {
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <ActivityIcon className="w-8 h-8 text-blue-500" />
-                        System Pulse
-                    </h1>
+                    <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">System health</h1>
                     <p className="text-slate-500 dark:text-slate-400 text-sm">Real-time infrastructure monitoring.</p>
                 </div>
                 <button
                     onClick={runCheck}
                     disabled={loading}
-                    className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-white transition"
+                    className="btn btn-secondary"
                 >
                     <RefreshCwIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                     Scan Now
@@ -73,7 +70,7 @@ const SystemHealthPage: React.FC = () => {
                 {/* Service Details */}
                 <div className="space-y-4">
                     {/* Client Connectivity Widget - NEW */}
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+                    <div className="card p-6">
                         <div className="flex items-center gap-4 mb-3">
                             <div className={`p-3 rounded-full ${health?.clientInfo?.online ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'}`}>
                                 <ActivityIcon className="w-6 h-6" />
@@ -88,7 +85,7 @@ const SystemHealthPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+                    <div className="card p-6">
                         <div className="flex justify-between items-center mb-2">
                             <h3 className="font-semibold text-slate-900 dark:text-white">Bucket Status</h3>
                             <span className={`text-xs px-2 py-1 rounded-full ${health?.storage ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}`}>
@@ -102,7 +99,7 @@ const SystemHealthPage: React.FC = () => {
                         <p className="text-[10px] text-right text-slate-400">System Capacity (Normal)</p>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+                    <div className="card p-6">
                         <div className="flex items-center gap-4">
                             <div className="p-3 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 rounded-full">
                                 <HistoryIcon className="w-6 h-6" />
@@ -114,7 +111,7 @@ const SystemHealthPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <div className="card p-6 flex items-center justify-between">
                         <div className="flex items-center gap-4">
                             <div className="p-3 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-600">
                                 <HardDriveIcon className="w-6 h-6" />
@@ -137,7 +134,7 @@ const SystemHealthPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <div className="card p-6 flex items-center justify-between">
                         <div className="flex items-center gap-4">
                             <div className="p-3 rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-600">
                                 <HardDriveIcon className="w-6 h-6" />
@@ -163,7 +160,7 @@ const SystemHealthPage: React.FC = () => {
             </div>
 
             {/* Latency History Chart */}
-            <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+            <div className="card p-6">
                 <div className="flex justify-between items-center mb-6">
                     <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400">Response Time History (Last 20 checks)</h3>
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-white">

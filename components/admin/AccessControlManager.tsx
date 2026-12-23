@@ -136,10 +136,7 @@ const AccessControlManager: React.FC = () => {
             )}
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <ShieldCheckIcon className="w-8 h-8 text-blue-500" />
-                        Access Control
-                    </h1>
+                    <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Access codes</h1>
                     <p className="text-slate-500 dark:text-slate-400 text-sm">Manage delegated admin access and permissions.</p>
                 </div>
                 <button
@@ -209,7 +206,7 @@ const AccessControlManager: React.FC = () => {
                             </button>
                             <button
                                 type="submit"
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-sm"
+                                className="btn btn-primary"
                             >
                                 Generate Code
                             </button>
@@ -218,15 +215,15 @@ const AccessControlManager: React.FC = () => {
                 </div>
             )}
 
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div className="card overflow-hidden">
                 <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
-                    <thead className="bg-slate-50 dark:bg-slate-700/50">
+                    <thead className="bg-slate-50/80 dark:bg-slate-900/40">
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Assignee</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Code</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Role</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Status</th>
-                            <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400">Actions</th>
+                            <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Assignee</th>
+                            <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Code</th>
+                            <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Role</th>
+                            <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Status</th>
+                            <th className="px-4 h-10 text-right text-xs font-medium text-slate-500 dark:text-slate-400">Actions</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 dark:divide-slate-700">

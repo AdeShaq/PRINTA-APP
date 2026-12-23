@@ -93,8 +93,8 @@ const VendorManager: React.FC = () => {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Vendor Directory & Governance</h1>
-                    <p className="text-slate-500 dark:text-slate-400 text-sm">Manage, verify, and monitor all print shops.</p>
+                    <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Printers</h1>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm">Verify, suspend and look up print shops.</p>
                 </div>
                 <div className="relative w-full sm:w-64">
                     <input
@@ -108,15 +108,15 @@ const VendorManager: React.FC = () => {
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div className="card overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
-                        <thead className="bg-slate-50 dark:bg-slate-700/50">
+                        <thead className="bg-slate-50/80 dark:bg-slate-900/40">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-white">Vendor</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-white">Contact</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-white">Status</th>
-                                <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 dark:text-white">Actions</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Vendor</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Contact</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Status</th>
+                                <th className="px-4 h-10 text-right text-xs font-medium text-slate-500 dark:text-slate-400">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
@@ -213,8 +213,8 @@ const VendorManager: React.FC = () => {
 
             {/* Confirmation Modal */}
             {confirmation && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-200">
+                <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
+                    <div className="card shadow-xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-200">
                         <div className="flex items-center gap-3 mb-4">
                             <div className={`p-2 rounded-full ${confirmation.action === 'suspend' ? 'bg-red-100 text-red-600' :
                                     confirmation.action === 'verify' ? 'bg-green-100 text-green-600' :
