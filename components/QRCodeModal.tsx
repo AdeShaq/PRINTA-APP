@@ -201,24 +201,24 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                 <PrintableQRCode ref={printableRef} printer={printer} qrCodeDataUrl={qrCodeDataUrl} />
             </div>
 
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl p-6 md:p-8 relative max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
-                <div data-id="print-card" className="bg-white dark:bg-slate-900/50 p-4 font-sans rounded-lg">
+            <div className="card shadow-xl p-6 md:p-8 relative max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
+                <div data-id="print-card" className="bg-surface dark:bg-slate-900/50 p-4 font-sans rounded-lg">
                     <div className="flex justify-center mb-4">
                         <LogoNavbar className="h-10 w-auto" />
                     </div>
-                    <h2 className="text-2xl font-bold text-center text-slate-800 dark:text-white mb-4">{printer.fullName}</h2>
+                    <h2 className="text-2xl font-semibold text-center text-slate-800 dark:text-white mb-4">{printer.fullName}</h2>
                     <div className="flex justify-center p-4 bg-white rounded-md">
                         <canvas ref={canvasRef} />
                     </div>
                     {printer.printerCode && (
                         <div className="text-center my-4">
-                            <p data-id="no-print-text" className="text-sm text-slate-500 dark:text-slate-400">Or share your unique code:</p>
+                            <p data-id="no-print-text" className="text-sm text-slate-500 dark:text-slate-400">Or give customers this code</p>
                             <div
                                 className="mt-2 inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-700 p-2 rounded-lg cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
                                 onClick={handleCopyCode}
                                 title="Click to copy"
                             >
-                                <span data-id="printer-code" className="font-mono text-lg font-bold text-slate-800 dark:text-slate-200 tracking-widest">
+                                <span data-id="printer-code" className="font-mono text-lg font-semibold text-slate-800 dark:text-slate-200 tracking-widest">
                                     {printer.printerCode.split('-').pop()}
                                 </span>
                                 <div className="w-5 h-5">
@@ -235,11 +235,11 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                             </div>
                         </div>
                     )}
-                    <div className="text-center bg-blue-50 dark:bg-slate-700 p-3 rounded-lg">
-                        <p data-id="bank-name" className="font-semibold text-blue-900 dark:text-blue-300">{printer.bankName}</p>
+                    <div className="text-center bg-surface-raised dark:bg-slate-700/60 p-3 rounded-xl">
+                        <p data-id="bank-name" className="text-sm text-slate-500 dark:text-slate-400">{printer.bankName}</p>
                         <p data-id="account-number" className="text-lg text-slate-700 dark:text-slate-200 tracking-wider">{printer.accountNumber}</p>
                         {printer.businessAddress && (
-                            <p data-id="address" className="text-sm text-gray-600 dark:text-slate-400 mt-2">{printer.businessAddress}</p>
+                            <p data-id="address" className="text-sm text-slate-600 dark:text-slate-400 mt-2">{printer.businessAddress}</p>
                         )}
                     </div>
                     <div className="mt-4 text-center">
@@ -250,17 +250,17 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                 </div>
 
                 <div className="mt-6 flex flex-col sm:flex-row gap-3 no-print">
-                    <button onClick={handlePrint} className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-blue-700 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 disabled:opacity-50"
+                    <button onClick={handlePrint} className="btn btn-secondary flex-1"
                         disabled={!qrCodeDataUrl}>
                         <PrintIcon className="w-5 h-5" /> Print
                     </button>
-                    <button onClick={handleDownload} className="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                    <button onClick={handleDownload} className="btn btn-primary flex-1"
                         disabled={!qrCodeDataUrl}>
                         <DownloadIcon className="w-5 h-5" /> Download
                     </button>
                 </div>
 
-                <button onClick={onClose} aria-label="Close modal" className="absolute top-2 right-2 p-1 text-gray-400 hover:text-gray-600 rounded-full bg-gray-100 hover:bg-gray-200 no-print dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-400 dark:hover:text-white">
+                <button onClick={onClose} aria-label="Close modal" className="absolute top-2 right-2 p-1 text-slate-400 hover:text-slate-600 rounded-full bg-slate-100 hover:bg-slate-200 no-print dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-400 dark:hover:text-white">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>

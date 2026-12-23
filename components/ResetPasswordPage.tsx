@@ -17,7 +17,7 @@ const PasswordInput: React.FC<{
 
     return (
         <div className="relative">
-            <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-gray-300">{label}</label>
+            <label htmlFor={id} className="label">{label}</label>
             <input
                 id={id}
                 type={showPassword ? 'text' : 'password'}
@@ -30,7 +30,7 @@ const PasswordInput: React.FC<{
             <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 top-6 pr-3 flex items-center text-sm leading-5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                className="absolute inset-y-0 right-0 top-6 pr-3 flex items-center text-sm leading-5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 aria-label={showPassword ? "Hide password" : "Show password"}
             >
                 {showPassword ? (
@@ -78,7 +78,7 @@ const ResetPasswordPage: React.FC = () => {
         setLoading(true);
         try {
             await updatePassword(userId, secret, password);
-            toast.success('Password updated successfully! You can now sign in with your new password.');
+            toast.success('Password updated. Sign in with your new password.');
             navigate('/auth');
         } catch (err: any) {
             setError(err.message || 'Failed to reset password.');
@@ -87,13 +87,13 @@ const ResetPasswordPage: React.FC = () => {
         }
     };
 
-    const commonInputClass = "mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm";
+    const commonInputClass = "field";
 
     return (
-        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center p-4">
-            <div className="w-full max-w-md space-y-6 bg-white dark:bg-slate-800 p-8 rounded-lg shadow-lg">
+        <div className="min-h-screen flex items-center justify-center p-4">
+            <div className="w-full max-w-md space-y-6 bg-surface dark:bg-slate-800 p-8 rounded-lg shadow-lg">
                 <div className="text-center">
-                    <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-200">Reset Your Password</h2>
+                    <h2 className="text-3xl font-semibold text-slate-800 dark:text-slate-200">Reset your password</h2>
                 </div>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <PasswordInput
@@ -117,7 +117,7 @@ const ResetPasswordPage: React.FC = () => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400"
+                            className="btn btn-primary w-full"
                         >
                             {loading ? 'Resetting Password...' : 'Reset Password'}
                         </button>

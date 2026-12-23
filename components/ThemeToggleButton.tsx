@@ -2,20 +2,13 @@ import React from 'react';
 import { useTheme } from '../hooks/useTheme';
 import { SunIcon, MoonIcon } from './icons';
 
-const ThemeToggleButton: React.FC = () => {
+const ThemeToggleButton: React.FC<{ onInk?: boolean }> = ({ onInk }) => {
   const { theme, toggleTheme } = useTheme();
+  const next = theme === 'light' ? 'dark' : 'light';
 
   return (
-    <button
-      onClick={toggleTheme}
-      className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500"
-      aria-label="Toggle theme"
-    >
-      {theme === 'light' ? (
-        <MoonIcon className="w-5 h-5" />
-      ) : (
-        <SunIcon className="w-5 h-5" />
-      )}
+    <button onClick={toggleTheme} className={`btn btn-icon ${onInk ? 'text-slate-300 hover:bg-surface/10 hover:text-white' : 'btn-ghost'}`} aria-label={`Switch to ${next} theme`}>
+      {theme === 'light' ? <MoonIcon className="w-[18px] h-[18px]" /> : <SunIcon className="w-[18px] h-[18px]" />}
     </button>
   );
 };

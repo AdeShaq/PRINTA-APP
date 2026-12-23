@@ -64,7 +64,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                 setScanResult('success');
                 setScannedPhotoId(freshJob.customerPhotoId || null);
                 setErrorMessage(null);
-                toast.success("Code Verified!");
+                toast.success("Code matches");
             } else {
                 setErrorMessage("Incorrect verification code.");
                 toast.error("Incorrect code.");
@@ -97,7 +97,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                 }
                 setScannedPhotoId(freshJob.customerPhotoId || null);
                 setScanResult('success');
-                toast.success("QR Code Matched!");
+                toast.success("Pass matches");
             } else {
                 setErrorMessage("Invalid QR code format.");
             }
@@ -118,10 +118,10 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
-                <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
-                    <h3 className="text-lg font-bold text-slate-800 dark:text-white">Verify Customer Identity</h3>
+        <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
+            <div className="card shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+                <div className="p-4 border-b border-border dark:border-slate-700 flex justify-between items-center">
+                    <h3 className="text-lg font-semibold text-slate-800 dark:text-white">Verify the customer</h3>
                     <button onClick={onClose} className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
                         Close
                     </button>
@@ -149,8 +149,8 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                             ) : (
                                 <div className="space-y-4">
                                     <div className="text-center">
-                                        <h4 className="text-lg font-medium text-slate-800 dark:text-slate-200">Enter Verification Code</h4>
-                                        <p className="text-sm text-slate-500 mb-4">Enter the 6-character code shown below the customer's QR code.</p>
+                                        <h4 className="text-lg font-medium text-slate-800 dark:text-slate-200">Enter the pickup code</h4>
+                                        <p className="text-sm text-slate-500 mb-4">It's the 6-character code under the QR code on their pickup pass.</p>
                                     </div>
 
                                     <input
@@ -158,7 +158,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                                         ref={manualInputRef}
                                         maxLength={6}
                                         placeholder="e.g. A7X92B"
-                                        className="w-full text-center text-2xl font-mono tracking-widest p-3 border rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-white uppercase focus:ring-2 focus:ring-blue-500 outline-none"
+                                        className="field text-center text-2xl font-mono tracking-widest"
                                         onKeyDown={(e) => {
                                             if (e.key === 'Enter') handleManualVerify();
                                         }}
@@ -167,7 +167,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                                     <div className="flex flex-col gap-3">
                                         <button
                                             onClick={handleManualVerify}
-                                            className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow transition-colors"
+                                            className="btn btn-primary w-full"
                                         >
                                             Verify Code
                                         </button>
@@ -182,7 +182,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
                             )}
 
                             {errorMessage && (
-                                <div className="p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2">
+                                <div className="p-3 bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300 rounded-lg flex items-center gap-2">
                                     <AlertTriangleIcon className="w-5 h-5" />
                                     <span>{errorMessage}</span>
                                 </div>
@@ -192,13 +192,13 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
 
                     {scanResult === 'success' && (
                         <div className="flex flex-col items-center space-y-6 animate-in zoom-in duration-300">
-                            <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center">
-                                <CheckCircleIcon className="w-10 h-10" />
+                            <div className="w-12 h-12 bg-green-50 text-green-600 rounded-full dark:bg-green-900/30 flex items-center justify-center">
+                                <CheckCircleIcon className="w-6 h-6" />
                             </div>
-                            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Matched!</h2>
+                            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Matched</h2>
 
-                            <div className="w-full bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-200 dark:border-slate-600">
-                                <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">Customer Verification Photo</p>
+                            <div className="w-full bg-surface-raised dark:bg-slate-700/50 p-4 rounded-xl border border-slate-200 dark:border-slate-600">
+                                <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">Selfie on the pickup pass</p>
                                 {scannedPhotoId ? (
                                     <div className="aspect-[3/4] w-full bg-black rounded-lg overflow-hidden">
                                         <PrivateImage fileId={scannedPhotoId} alt="Customer Selfie" className="w-full h-full object-cover" />
@@ -217,7 +217,7 @@ const VerificationScannerModal: React.FC<VerificationScannerModalProps> = ({ isO
 
                             <button
                                 onClick={handleConfirm}
-                                className="w-full py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow-lg transition-transform active:scale-95"
+                                className="btn btn-primary w-full"
                             >
                                 Confirm Verification
                             </button>

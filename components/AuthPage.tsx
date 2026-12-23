@@ -1,45 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import type { Printer } from '../types';
-import { LogoFull } from './Logo';
+import { LogoNavbar } from './Logo';
 import Footer from './Footer';
+import ThemeToggleButton from './ThemeToggleButton';
 import { Link } from 'react-router-dom';
 import { NIGERIAN_BANKS, validateProfile, checkPassword, LIMITS } from '../shared/validation.js';
 import { ApiError } from '../services/appwrite';
-import { EyeIcon, EyeOffIcon } from './icons';
+import { EyeIcon, EyeOffIcon, ArrowLeftIcon, CheckIcon } from './icons';
+import BrandBand from './BrandBand';
+import BlurText from './bits/BlurText';
+import QueuePreview from './QueuePreview';
 import ForgotPasswordModal from './ForgotPasswordModal';
-
-const pitchPhrases = [
-    "The most seamless printing experience.",
-    "Your documents, printed and ready.",
-    "Upload, pay, and print. It's that simple.",
-    "Quality printing at your fingertips.",
-    "Connecting you to printers, effortlessly."
-];
-
-const PitchCarousel: React.FC = () => {
-    const [currentIndex, setCurrentIndex] = useState(0);
-
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setCurrentIndex(prevIndex => (prevIndex + 1) % pitchPhrases.length);
-        }, 3000);
-        return () => clearInterval(interval);
-    }, []);
-
-    return (
-        <div className="relative h-12 flex items-center justify-center">
-            {pitchPhrases.map((phrase, index) => (
-                <span
-                    key={index}
-                    className={`absolute transition-opacity duration-1000 ease-in-out ${index === currentIndex ? 'opacity-100' : 'opacity-0'}`}
-                >
-                    {phrase}
-                </span>
-            ))}
-        </div>
-    );
-};
+import { DrawCheckbox } from './easy/DrawCheckbox';
 
 const PasswordInput: React.FC<{
     label: string;
@@ -48,34 +20,33 @@ const PasswordInput: React.FC<{
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     required?: boolean;
     placeholder?: string;
-    className?: string;
-}> = ({ label, id, value, onChange, required = false, placeholder = '', className = '' }) => {
+    autoComplete?: string;
+}> = ({ label, id, value, onChange, required = false, placeholder = '', autoComplete }) => {
     const [showPassword, setShowPassword] = useState(false);
 
     return (
-        <div className="relative">
-            <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-gray-300">{label}</label>
-            <input
-                id={id}
-                type={showPassword ? 'text' : 'password'}
-                value={value}
-                onChange={onChange}
-                required={required}
-                placeholder={placeholder}
-                className={className}
-            />
-            <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 top-6 pr-3 flex items-center text-sm leading-5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-                {showPassword ? (
-                    <EyeOffIcon className="h-5 w-5" />
-                ) : (
-                    <EyeIcon className="h-5 w-5" />
-                )}
-            </button>
+        <div>
+            <label htmlFor={id} className="label">{label}</label>
+            <div className="relative">
+                <input
+                    id={id}
+                    type={showPassword ? 'text' : 'password'}
+                    value={value}
+                    onChange={onChange}
+                    required={required}
+                    placeholder={placeholder}
+                    autoComplete={autoComplete}
+                    className="field pr-10"
+                />
+                <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 w-10 grid place-items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                    {showPassword ? <EyeOffIcon className="h-[18px] w-[18px]" /> : <EyeIcon className="h-[18px] w-[18px]" />}
+                </button>
+            </div>
         </div>
     );
 };
@@ -99,6 +70,8 @@ const AuthPage: React.FC = () => {
     const [accountName, setAccountName] = useState('');
     const [acceptTerms, setAcceptTerms] = useState(false);
 
+    const go = (next: typeof view) => { setError(null); setView(next); };
+
     const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
@@ -107,7 +80,7 @@ const AuthPage: React.FC = () => {
             await signIn(email, password);
             // Navigation will be handled by the router
         } catch (err: any) {
-            setError(err.message || 'Failed to sign in.');
+            setError(err.message || 'Could not sign in.');
         } finally {
             setLoading(false);
         }
@@ -117,7 +90,7 @@ const AuthPage: React.FC = () => {
         e.preventDefault();
         setError(null);
         if (password !== confirmPassword) {
-            setError("Passwords do not match.");
+            setError('The passwords do not match.');
             return;
         }
         const passwordProblem = checkPassword(password, { email, name: fullName });
@@ -132,7 +105,7 @@ const AuthPage: React.FC = () => {
             return;
         }
         if (!acceptTerms) {
-            setError('Please accept the Terms of Service and Privacy Policy.');
+            setError('Accept the Terms of Service and Privacy Policy to continue.');
             return;
         }
         setLoading(true);
@@ -140,178 +113,165 @@ const AuthPage: React.FC = () => {
             await signUp(parsed.value, email, password, acceptTerms);
             // Router will handle navigation
         } catch (err: any) {
-            setError(err instanceof ApiError ? err.message : (err.message || 'Failed to create account.'));
+            setError(err instanceof ApiError ? err.message : (err.message || 'Could not create the account.'));
         } finally {
             setLoading(false);
         }
     };
 
-    const commonInputClass = "mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm";
+    const errorText = error && <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">{error}</p>;
 
     const renderInitial = () => (
-        <div className="w-full max-w-md space-y-8 text-center">
-            <LogoFull className="w-full" />
-            <div className="text-lg text-slate-600 dark:text-slate-400">
-                <PitchCarousel />
+        <div className="w-full max-w-md animate-enter">
+            <h1 className="text-[32px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">PRINTA for print shops</h1>
+            <p className="mt-2 text-base text-slate-600 dark:text-slate-400">Create your shop in a few minutes, or sign in to your queue.</p>
+            <div className="mt-8 grid gap-3">
+                <button onClick={() => go('signUp')} className="btn btn-primary btn-lg w-full">Create Account</button>
+                <button onClick={() => go('signIn')} className="btn btn-secondary btn-lg w-full">Sign In</button>
             </div>
-            <div className="space-y-4">
-                <button
-                    onClick={() => setView('signUp')}
-                    className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                    Create Account
-                </button>
-                <button
-                    onClick={() => setView('signIn')}
-                    className="w-full flex justify-center py-3 px-4 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                    Sign In
-                </button>
-            </div>
+            <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">
+                Sending files to a shop? <Link to="/code" className="text-slate-900 dark:text-white underline underline-offset-2">Enter its code</Link>
+            </p>
         </div>
     );
 
     const renderSignIn = () => (
-        <div className="w-full max-w-sm space-y-6 bg-white dark:bg-slate-800 p-8 rounded-lg shadow-lg">
-            <div className="text-center">
-                <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-200">Welcome Back</h2>
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                    Or <button onClick={() => setView('signUp')} className="font-medium text-blue-600 hover:text-blue-500">create a new account</button>
-                </p>
-            </div>
-            <form onSubmit={handleSignIn} className="space-y-6">
+        <div className="w-full max-w-sm animate-enter">
+            <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Sign in to your shop</h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                New to PRINTA? <button onClick={() => go('signUp')} className="font-medium text-blue-600 dark:text-blue-400 hover:underline">Create an account</button>
+            </p>
+            <form onSubmit={handleSignIn} className="card mt-6 p-6 space-y-5">
                 <div>
-                    <label htmlFor="email-signin" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
-                    <input id="email-signin" type="email" value={email} onChange={e => setEmail(e.target.value)} required className={commonInputClass} />
+                    <label htmlFor="email-signin" className="label">Email</label>
+                    <input id="email-signin" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" className="field" />
                 </div>
-                <PasswordInput
-                    label="Password"
-                    id="password-signin"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    required
-                    className={commonInputClass}
-                />
-                <div className="text-sm text-right">
-                    <button
-                        type="button"
-                        onClick={() => setIsForgotPasswordModalOpen(true)}
-                        className="font-medium text-blue-600 hover:text-blue-500"
-                    >
-                        Forgot Password?
-                    </button>
-                </div>
-                {error && <p className="text-sm text-red-600">{error}</p>}
                 <div>
-                    <button type="submit" disabled={loading} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400">
-                        {loading ? 'Signing In...' : 'Sign In'}
-                    </button>
+                    <PasswordInput label="Password" id="password-signin" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" />
+                    <div className="mt-2 text-right">
+                        <button type="button" onClick={() => setIsForgotPasswordModalOpen(true)} className="text-[13px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors">
+                            Forgot password?
+                        </button>
+                    </div>
                 </div>
+                {errorText}
+                <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">
+                    {loading ? 'Signing in…' : 'Sign In'}
+                </button>
             </form>
         </div>
     );
 
     const renderSignUp = () => (
-        <div className="w-full max-w-md space-y-6 bg-white dark:bg-slate-800 p-8 rounded-lg shadow-lg">
-            <div className="text-center">
-                <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-200">Create your Account</h2>
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                    Already have an account? <button onClick={() => setView('signIn')} className="font-medium text-blue-600 hover:text-blue-500">Sign in</button>
-                </p>
-            </div>
-            <form onSubmit={handleSignUp} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Full Name</label>
-                        <input id="fullName" type="text" value={fullName} onChange={e => setFullName(e.target.value)} required className={commonInputClass} />
+        <div className="w-full max-w-lg animate-enter">
+            <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Set up your print shop</h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                Already have an account? <button onClick={() => go('signIn')} className="font-medium text-blue-600 dark:text-blue-400 hover:underline">Sign in</button>
+            </p>
+            <form onSubmit={handleSignUp} className="card mt-6 p-6 space-y-6">
+                <fieldset className="space-y-4">
+                    <legend className="text-sm font-medium text-slate-900 dark:text-white mb-3">Your shop</legend>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label htmlFor="fullName" className="label">Shop or full name</label>
+                            <input id="fullName" type="text" value={fullName} onChange={e => setFullName(e.target.value)} required autoComplete="organization" className="field" />
+                        </div>
+                        <div>
+                            <label htmlFor="phoneNumber" className="label">Phone number</label>
+                            <input id="phoneNumber" type="tel" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} required autoComplete="tel" placeholder="0803 123 4567" className="field" />
+                        </div>
                     </div>
                     <div>
-                        <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Phone Number</label>
-                        <input id="phoneNumber" type="tel" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} required className={commonInputClass} />
-                    </div>
-                </div>
-                <div>
-                    <label htmlFor="email-signup" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
-                    <input id="email-signup" type="email" value={email} onChange={e => setEmail(e.target.value)} required className={commonInputClass} />
-                </div>
-                <PasswordInput
-                    label="Password"
-                    id="password-signup"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    required
-                    placeholder={`Min. ${LIMITS.PASSWORD_MIN} characters`}
-                    className={commonInputClass}
-                />
-                <PasswordInput
-                    label="Confirm Password"
-                    id="confirm-password-signup"
-                    value={confirmPassword}
-                    onChange={e => setConfirmPassword(e.target.value)}
-                    required
-                    className={commonInputClass}
-                />
-                <div>
-                    <label htmlFor="businessAddress" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Business Address</label>
-                    <input id="businessAddress" type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} required className={commonInputClass} />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label htmlFor="bankName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Bank Name</label>
-                        <select
-                            id="bankName"
-                            value={bankName}
-                            onChange={e => setBankName(e.target.value)}
-                            required
-                            className={commonInputClass}
-                        >
-                            <option value="" disabled>Select a bank</option>
-                            {NIGERIAN_BANKS.map(bank => (
-                                <option key={bank} value={bank}>
-                                    {bank}
-                                </option>
-                            ))}
-                        </select>
+                        <label htmlFor="businessAddress" className="label">Shop address</label>
+                        <input id="businessAddress" type="text" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} required autoComplete="street-address" className="field" />
                     </div>
                     <div>
-                        <label htmlFor="accountNumber" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Account Number</label>
-                        <input id="accountNumber" type="text" inputMode="numeric" pattern="\d{10}" maxLength={10} value={accountNumber} onChange={e => setAccountNumber(e.target.value.replace(/\D/g, ''))} required className={commonInputClass} />
+                        <label htmlFor="email-signup" className="label">Email</label>
+                        <input id="email-signup" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" className="field" />
                     </div>
-                </div>
-                <div>
-                    <label htmlFor="accountName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Account Name <span className="font-normal text-slate-400">(as your bank shows it)</span></label>
-                    <input id="accountName" type="text" value={accountName} maxLength={LIMITS.ACCOUNT_NAME_MAX} onChange={e => setAccountName(e.target.value)} className={commonInputClass} />
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Shown to customers so they can confirm they are paying the right account.</p>
-                </div>
-                <label className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300">
-                    <input type="checkbox" checked={acceptTerms} onChange={e => setAcceptTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-                    <span>I am at least 18, I agree to the <Link to="/terms" target="_blank" className="font-medium text-blue-600 underline">Terms of Service</Link>, and I have read the <Link to="/privacy" target="_blank" className="font-medium text-blue-600 underline">Privacy Policy</Link>. I will keep customers' documents confidential.</span>
-                </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <PasswordInput label="Password" id="password-signup" value={password} onChange={e => setPassword(e.target.value)} required placeholder={`At least ${LIMITS.PASSWORD_MIN} characters`} autoComplete="new-password" />
+                        <PasswordInput label="Confirm password" id="confirm-password-signup" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required autoComplete="new-password" />
+                    </div>
+                </fieldset>
 
-                {error && <p className="text-sm text-red-600">{error}</p>}
+                <fieldset className="space-y-4 pt-6 border-t border-border dark:border-slate-700">
+                    <legend className="sr-only">Payouts</legend>
+                    <div>
+                        <p className="text-sm font-medium text-slate-900 dark:text-white">Payouts</p>
+                        <p className="hint mt-0.5">Customers see these details and pay you directly.</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label htmlFor="bankName" className="label">Bank</label>
+                            <select id="bankName" value={bankName} onChange={e => setBankName(e.target.value)} required className="field">
+                                <option value="" disabled>Select a bank</option>
+                                {NIGERIAN_BANKS.map(bank => <option key={bank} value={bank}>{bank}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label htmlFor="accountNumber" className="label">Account number</label>
+                            <input id="accountNumber" type="text" inputMode="numeric" pattern="\d{10}" maxLength={10} value={accountNumber} onChange={e => setAccountNumber(e.target.value.replace(/\D/g, ''))} required className="field font-mono num" />
+                        </div>
+                    </div>
+                    <div>
+                        <label htmlFor="accountName" className="label">Account name <span className="font-normal text-slate-400">as your bank shows it</span></label>
+                        <input id="accountName" type="text" value={accountName} maxLength={LIMITS.ACCOUNT_NAME_MAX} onChange={e => setAccountName(e.target.value)} className="field" />
+                        <p className="hint">Customers check this name before they send money.</p>
+                    </div>
+                </fieldset>
 
-                <div>
-                    <button type="submit" disabled={loading} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400">
-                        {loading ? 'Creating Account...' : 'Create Account'}
-                    </button>
-                </div>
+                <DrawCheckbox
+                    checked={acceptTerms}
+                    onChange={e => setAcceptTerms(e.target.checked)}
+                    label={<span className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">
+                        I am at least 18, I agree to the <Link to="/terms" target="_blank" className="underline underline-offset-2 text-slate-900 dark:text-white">Terms of Service</Link>, and I have read the <Link to="/privacy" target="_blank" className="underline underline-offset-2 text-slate-900 dark:text-white">Privacy Policy</Link>. I will keep customers' documents confidential.
+                    </span>}
+                />
+
+                {errorText}
+
+                <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">
+                    {loading ? 'Creating account…' : 'Create Account'}
+                </button>
             </form>
         </div>
     );
 
     return (
-        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col">
-            {isForgotPasswordModalOpen && (
-                <ForgotPasswordModal
-                    onClose={() => setIsForgotPasswordModalOpen(false)}
-                />
-            )}
-            <main className="flex-grow flex flex-col justify-center items-center p-4">
-                {view === 'initial' && renderInitial()}
-                {view === 'signIn' && renderSignIn()}
-                {view === 'signUp' && renderSignUp()}
-            </main>
-            <Footer />
+        <div className="min-h-screen grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+            {isForgotPasswordModalOpen && <ForgotPasswordModal onClose={() => setIsForgotPasswordModalOpen(false)} />}
+
+            <BrandBand as="aside" fade="edges" intensity={0.45} className="flex flex-col px-6 sm:px-10 py-6 lg:min-h-screen">
+                <Link to="/" aria-label="PRINTA home"><LogoNavbar onInk /></Link>
+                <div className="my-auto py-10 lg:py-0 max-w-md">
+                    <h2 className="text-[32px] sm:text-[44px] leading-[1.08] font-semibold tracking-tight text-white">
+                        <BlurText text="Your print shop, on every customer's phone" animateBy="words" delay={50} direction="bottom" />
+                    </h2>
+                    <ul className="mt-6 space-y-3 text-slate-300">
+                        {['Customers send files by scanning your QR code', 'They pay straight into your bank account', 'Every job lands in one queue you can print from'].map((t) => (
+                            <li key={t} className="flex items-start gap-3"><span className="mt-1 grid place-items-center w-5 h-5 rounded-full bg-blue-500/20 text-blue-300 shrink-0"><CheckIcon className="w-3 h-3" /></span>{t}</li>
+                        ))}
+                    </ul>
+                    <div className="hidden lg:block mt-12 scale-90 origin-left"><QueuePreview /></div>
+                </div>
+                <p className="hidden lg:block text-xs text-slate-500">© {new Date().getFullYear()} PRINTA</p>
+            </BrandBand>
+
+            <div className="flex flex-col min-h-screen lg:min-h-0">
+                <header className="flex items-center justify-between h-16 px-4 sm:px-8">
+                    {view === 'initial'
+                        ? <Link to="/code" className="btn btn-ghost btn-sm -ml-2"><ArrowLeftIcon className="w-[18px] h-[18px]" /> Customer site</Link>
+                        : <button onClick={() => go('initial')} className="btn btn-ghost btn-sm -ml-2"><ArrowLeftIcon className="w-[18px] h-[18px]" /> Back</button>}
+                    <ThemeToggleButton />
+                </header>
+                <main className="flex-grow flex flex-col justify-center items-center px-4 sm:px-8 py-8">
+                    {view === 'initial' && renderInitial()}
+                    {view === 'signIn' && renderSignIn()}
+                    {view === 'signUp' && renderSignUp()}
+                </main>
+                <Footer />
+            </div>
         </div>
     );
 };

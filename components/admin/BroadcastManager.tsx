@@ -42,7 +42,7 @@ const BroadcastManager: React.FC = () => {
 
         try {
             await sendBroadcast(message, type);
-            toast.success("Broadcast sent to all vendors!");
+            toast.success("Broadcast sent to all printers");
             setMessage('');
             loadBroadcasts();
         } catch (error: any) {
@@ -77,16 +77,13 @@ const BroadcastManager: React.FC = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <MegaphoneIcon className="w-8 h-8 text-blue-500" />
-                    Megaphone (Broadcasts)
-                </h1>
+                <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Broadcasts</h1>
                 <p className="text-slate-500 dark:text-slate-400 text-sm">Send global notifications to all vendor dashboards.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {/* Compose Box */}
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+                <div className="card p-6">
                     <h2 className="font-semibold text-lg mb-4 text-slate-900 dark:text-white">Compose New Message</h2>
                     <form onSubmit={handleSend} className="space-y-4">
                         <div>
@@ -94,7 +91,7 @@ const BroadcastManager: React.FC = () => {
                             <textarea
                                 value={message}
                                 onChange={e => setMessage(e.target.value)}
-                                className="w-full p-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 min-h-[100px]"
+                                className="w-full p-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-surface-raised dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 min-h-[100px]"
                                 placeholder="e.g., Platform maintenance scheduled for Sunday 2AM..."
                                 required
                             />
@@ -121,7 +118,7 @@ const BroadcastManager: React.FC = () => {
                         <button
                             type="submit"
                             disabled={!message.trim()}
-                            className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="btn btn-primary w-full"
                         >
                             <SendIcon className="w-4 h-4" />
                             Broadcast Now
@@ -137,12 +134,12 @@ const BroadcastManager: React.FC = () => {
                     ) : (
                         <div className="space-y-3">
                             {broadcasts.map(b => (
-                                <div key={b.$id} className={`p-4 rounded-lg border flex justify-between items-start ${b.active ? getTypeColor(b.type) : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 grayscale'}`}>
+                                <div key={b.$id} className={`p-4 rounded-lg border flex justify-between items-start ${b.active ? getTypeColor(b.type) : 'bg-surface-raised dark:bg-slate-800 border-border dark:border-slate-700 text-slate-500 dark:text-slate-400 grayscale'}`}>
                                     <div>
                                         <div className="flex items-center gap-2 mb-1">
                                             {b.type === 'alert' && <AlertTriangleIcon className="w-4 h-4" />}
                                             {b.type === 'info' && <InfoIcon className="w-4 h-4" />}
-                                            <span className="font-bold text-xs uppercase tracking-wider">{b.type}</span>
+                                            <span className="font-semibold text-xs">{b.type}</span>
                                             {!b.active && <span className="text-xs bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded-full dark:text-slate-300">Expired</span>}
                                         </div>
                                         <p className="text-sm font-medium">{b.message}</p>

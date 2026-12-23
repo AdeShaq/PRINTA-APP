@@ -2,12 +2,84 @@
 @tailwind components;
 @tailwind utilities;
 
-html {
-  scroll-behavior: smooth;
+@layer base {
+  /* Tokens for the EasyUI components, in PRINTA's slate and blue. */
+  :root {
+    /* Light mode is dimmed on purpose: a soft grey page and off-white surfaces, no pure white glare. */
+    --bg: #e8ecf1; --surface: #f3f5f8; --surface-hover: #ebeef3; --surface-raised: #eaedf2; --field: #f8f9fb;
+    --border: #d5dce6; --border-hover: #c2cbd8; --border-subtle: #e1e6ed;
+    --text-primary: #0f172a; --text-secondary: #475569; --text-muted: #64748b; --text-subtle: #64748b; --text-disabled: #94a3b8;
+    --accent: #2563eb; --accent-subtle: rgba(37, 99, 235, 0.08); --accent-glow: rgba(37, 99, 235, 0.1); --accent-ring: rgba(37, 99, 235, 0.25);
+    --indicator-active: #2563eb;
+  }
+  .dark {
+    --field: #0f172a;
+    --bg: #0f172a; --surface: #1e293b; --surface-hover: #273449; --surface-raised: #1e293b;
+    --border: #334155; --border-hover: #475569; --border-subtle: #1e293b;
+    --text-primary: #f8fafc; --text-secondary: #cbd5e1; --text-muted: #94a3b8; --text-subtle: #94a3b8; --text-disabled: #64748b;
+    --accent: #3b82f6; --accent-subtle: rgba(59, 130, 246, 0.12); --accent-glow: rgba(59, 130, 246, 0.15); --accent-ring: rgba(59, 130, 246, 0.3);
+    --indicator-active: #3b82f6;
+  }
+  html { color-scheme: light; scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+  html.dark { color-scheme: dark; }
+  body {
+    @apply bg-background text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+  }
+  /* A visible ring for keyboard users only. */
+  :focus-visible { outline: 2px solid theme('colors.blue.500'); outline-offset: 2px; }
+  :focus:not(:focus-visible) { outline: none; }
+  ::selection { background: theme('colors.blue.200'); color: theme('colors.blue.900'); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-body {
-  font-family: 'Space Grotesk', sans-serif;
+/* Shared controls. Controls are 40px tall with an 8px radius, cards 16px. */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-medium whitespace-nowrap select-none
+      transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98]
+      disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-lg { @apply h-12 px-5 text-base rounded-xl; }
+  .btn-sm { @apply h-8 px-3 text-[13px]; }
+  .btn-icon { @apply h-9 w-9 px-0; }
+  .btn-primary { @apply bg-blue-600 text-white hover:bg-blue-700; }
+  .btn-secondary {
+    @apply bg-surface text-slate-700 border border-border hover:bg-surface-hover hover:border-border-hover
+      dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700;
+  }
+  .btn-ghost { @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white; }
+  .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+  .field {
+    @apply block w-full h-10 px-3 rounded-lg border border-border bg-[var(--field)] text-sm text-slate-900 placeholder:text-slate-400
+      transition-[border-color,box-shadow] focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10
+      dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500;
+  }
+  textarea.field { @apply h-auto py-2.5; }
+  .label { @apply block mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300; }
+  .hint { @apply mt-1.5 text-xs text-slate-500 dark:text-slate-400; }
+  .card { @apply rounded-2xl border border-border bg-surface dark:border-slate-700/70 dark:bg-slate-800; }
+  .chip { @apply inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300; }
+  .dot { @apply inline-block w-1.5 h-1.5 rounded-full shrink-0; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { @apply text-slate-500 dark:text-slate-400; }
+  /* PRINTA's halftone: printer dots in brand blue, fading towards one corner. */
+  .halftone {
+    background-image: radial-gradient(circle at center, rgba(59, 130, 246, 0.55) 1.1px, transparent 1.6px);
+    background-size: 10px 10px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 90% at 85% 15%, #000 0%, transparent 75%);
+    mask-image: radial-gradient(ellipse 80% 90% at 85% 15%, #000 0%, transparent 75%);
+  }
+  /* Controls that sit on the ink band. */
+  .btn-on-ink { @apply bg-white/10 text-white border border-white/15 hover:bg-white/15; }
+  .field-on-ink { @apply bg-white/[0.06] border-white/15 text-white placeholder:text-slate-400 focus:border-blue-400 focus:ring-blue-400/20; }
 }
 
 @media print {
@@ -60,11 +132,11 @@ body {
 }
 
 /* Legal pages: readable long-form text without a typography plugin. */
-.legal h2 { @apply mt-8 mb-3 text-xl font-bold text-slate-800 dark:text-slate-100; }
+.legal h2 { @apply mt-8 mb-3 text-xl font-semibold text-slate-800 dark:text-slate-100; }
 .legal h3 { @apply mt-5 mb-2 text-base font-semibold text-slate-800 dark:text-slate-100; }
 .legal p { @apply mb-3 text-slate-700 dark:text-slate-300 leading-relaxed; }
 .legal ul { @apply mb-3 list-disc pl-6 text-slate-700 dark:text-slate-300 space-y-1; }
 .legal table { @apply mb-4 w-full text-sm border border-slate-200 dark:border-slate-700; }
-.legal th { @apply bg-slate-50 dark:bg-slate-800 text-left font-semibold p-2 border border-slate-200 dark:border-slate-700 align-top; }
+.legal th { @apply bg-slate-50 dark:bg-slate-800 text-left font-medium p-2 border border-slate-200 dark:border-slate-700 align-top; }
 .legal td { @apply p-2 border border-slate-200 dark:border-slate-700 align-top text-slate-700 dark:text-slate-300; }
 .legal a { @apply text-blue-600 underline; }

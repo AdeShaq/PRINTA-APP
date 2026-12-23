@@ -29,19 +29,19 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
         if (step === 'generated') {
             const toastId = toast.custom((t: Toast) => (
                 <div
-                    className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-md w-full bg-white dark:bg-slate-800 shadow-lg rounded-lg pointer-events-auto flex ring-1 ring-black ring-opacity-5`}
+                    className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-md w-full bg-surface dark:bg-slate-800 shadow-lg rounded-lg pointer-events-auto flex ring-1 ring-black ring-opacity-5`}
                 >
                     <div className="flex-1 w-0 p-4">
                         <div className="flex items-start">
                             <div className="flex-shrink-0 pt-0.5">
-                                <AlertTriangleIcon className="h-10 w-10 text-amber-500" />
+                                <AlertTriangleIcon className="h-5 w-5 text-amber-500" />
                             </div>
                             <div className="ml-3 flex-1">
                                 <p className="text-sm font-medium text-slate-900 dark:text-white">
-                                    Save this Pass!
+                                    Save this pass
                                 </p>
                                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                                    Screenshot this now. If your browser cache clears, you might lose this code.
+                                    Take a screenshot now. If your browser data is cleared, the code is gone.
                                 </p>
                             </div>
                         </div>
@@ -49,7 +49,7 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
                     <div className="flex border-l border-gray-200 dark:border-slate-700">
                         <button
                             onClick={() => toast.dismiss(t.id)}
-                            className="w-full border border-transparent rounded-none rounded-r-lg p-4 flex items-center justify-center text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            className="w-full rounded-none rounded-r-lg p-4 flex items-center justify-center text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-surface-hover dark:hover:bg-slate-700"
                         >
                             I've saved it
                         </button>
@@ -63,7 +63,7 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
             const handleKeyDown = (e: KeyboardEvent) => {
                 if (e.key === 'PrintScreen') {
                     toast.dismiss(toastId);
-                    toast.success("Screenshot detected! Pass saved.");
+                    toast.success("Screenshot saved");
                 }
             };
 
@@ -164,7 +164,7 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
             const qrUrl = await QRCode.toDataURL(verificationPayload, { width: 300 });
             setQrCodeUrl(qrUrl);
             setStep('generated');
-            toast.success("Identity Pass Generated!");
+            toast.success("Pickup pass ready");
             onComplete();
 
         } catch (error: any) {
@@ -174,34 +174,25 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
         }
     };
 
+    const previewUrl = React.useMemo(() => (photoBlob ? URL.createObjectURL(photoBlob) : null), [photoBlob]);
+    useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+
     return (
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in duration-300">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
-                Identity Verification Pass
-            </h3>
+        <div>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Pickup pass</h3>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                {step === 'generated' ? 'Show this pass at the counter when you collect.' : 'Take a quick selfie so the printer can hand your prints to the right person.'}
+            </p>
 
             {step === 'camera' && !photoBlob && (
-                <div className="flex flex-col items-center space-y-4">
-                    <div className="relative w-full max-w-sm aspect-[3/4] bg-black rounded-lg overflow-hidden shadow-inner">
-                        <video
-                            ref={videoRef}
-                            autoPlay
-                            playsInline
-                            muted
-                            className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none border-2 border-white/30 rounded-lg m-4">
-                            <span className="text-white/50 text-sm font-medium bg-black/20 px-3 py-1 rounded-full backdrop-blur-sm">Align face here</span>
-                        </div>
+                <div className="mt-4 flex flex-col items-center gap-4">
+                    <div className="relative w-full max-w-xs aspect-[3/4] bg-slate-900 rounded-2xl overflow-hidden">
+                        <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+                        <div className="absolute inset-6 rounded-[40%] border border-white/40 pointer-events-none" aria-hidden="true" />
+                        <span className="absolute bottom-3 inset-x-0 text-center text-xs text-white/70">Fit your face in the oval</span>
                     </div>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 text-center">
-                        Please take a clear photo of yourself to verify this remote job.
-                    </p>
-                    <button
-                        onClick={takePhoto}
-                        className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-md transition-colors flex items-center justify-center gap-2"
-                    >
-                        <div className="w-5 h-5 border-2 border-white rounded-full"></div>
+                    <button onClick={takePhoto} className="btn btn-primary btn-lg w-full max-w-xs">
+                        <span className="w-4 h-4 rounded-full border-2 border-white" aria-hidden="true" />
                         Snap Photo
                     </button>
                     <canvas ref={canvasRef} className="hidden" />
@@ -209,55 +200,47 @@ const IdentityVerificationStep: React.FC<IdentityVerificationStepProps> = ({ job
             )}
 
             {step === 'camera' && photoBlob && (
-                <div className="flex flex-col items-center space-y-4">
-                    <div className="relative w-full max-w-sm aspect-[3/4] bg-black rounded-lg overflow-hidden shadow-inner">
-                        <img
-                            src={URL.createObjectURL(photoBlob)}
-                            alt="Verification Preview"
-                            className="w-full h-full object-cover"
-                        />
+                <div className="mt-4 flex flex-col items-center gap-4">
+                    <div className="w-full max-w-xs aspect-[3/4] bg-slate-900 rounded-2xl overflow-hidden">
+                        {previewUrl && <img src={previewUrl} alt="Your selfie" className="w-full h-full object-cover" />}
                     </div>
-                    <div className="flex gap-3 w-full">
-                        <button
-                            onClick={retakePhoto}
-                            className="flex-1 py-2.5 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-                        >
-                            Retake
-                        </button>
-                        <button
-                            onClick={handleConfirmAndGenerate}
-                            className="flex-1 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg shadow-md transition-colors"
-                        >
-                            Generate Pass
-                        </button>
+                    <div className="flex gap-2 w-full max-w-xs">
+                        <button onClick={retakePhoto} className="btn btn-secondary flex-1">Retake</button>
+                        <button onClick={handleConfirmAndGenerate} className="btn btn-primary flex-1">Generate Pass</button>
                     </div>
                 </div>
             )}
 
             {step === 'uploading' && (
-                <div className="flex flex-col items-center justify-center py-12 space-y-4">
-                    <SpinnerIcon className="w-10 h-10 text-blue-600 animate-spin" />
-                    <p className="text-slate-600 dark:text-slate-300 font-medium">Securing your identity...</p>
+                <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-600 dark:text-slate-300">
+                    <SpinnerIcon className="w-4 h-4 text-blue-600" /> Making your pass
                 </div>
             )}
 
             {step === 'generated' && (
-                <div className="flex flex-col items-center space-y-6 pt-2">
-                    <div className="bg-white p-4 rounded-xl shadow-lg border border-slate-100">
-                        <img src={qrCodeUrl} alt="Identity QR Code" className="w-64 h-64" />
+                // A ticket: name and code on top, a perforated tear line, and the QR code on the stub.
+                <div className="mt-5 mx-auto w-full max-w-[300px] animate-enter">
+                    <div className="relative rounded-2xl bg-white text-slate-900 border border-border shadow-sm dark:border-slate-600">
+                        <div className="p-5 pb-6">
+                            <p className="text-xs text-slate-500">Pickup pass</p>
+                            <p className="mt-0.5 text-base font-medium truncate">{customerName}</p>
+                            {verificationCode && (
+                                <>
+                                    <p className="mt-4 text-xs text-slate-500">Code</p>
+                                    <p className="text-3xl font-mono font-medium tracking-[0.2em]">{verificationCode}</p>
+                                </>
+                            )}
+                        </div>
+                        <div className="relative h-0" aria-hidden="true">
+                            <span className="absolute -left-3 -top-3 w-6 h-6 rounded-full bg-surface dark:bg-slate-800 border border-slate-200 dark:border-slate-600 [clip-path:inset(0_0_0_50%)]" />
+                            <span className="absolute -right-3 -top-3 w-6 h-6 rounded-full bg-surface dark:bg-slate-800 border border-slate-200 dark:border-slate-600 [clip-path:inset(0_50%_0_0)]" />
+                            <span className="absolute left-4 right-4 top-0 border-t-2 border-dashed border-border" />
+                        </div>
+                        <div className="p-5 pt-6 flex justify-center">
+                            <img src={qrCodeUrl} alt="Pickup pass QR code" className="w-48 h-48" />
+                        </div>
                     </div>
-                    <div className="text-center space-y-2">
-                        {verificationCode && (
-                            <div className="bg-slate-100 dark:bg-slate-700 rounded-lg p-3 mb-2 border border-slate-200 dark:border-slate-600">
-                                <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Verification Code</p>
-                                <p className="text-3xl font-mono font-bold text-slate-900 dark:text-white tracking-[0.2em]">{verificationCode}</p>
-                            </div>
-                        )}
-                        <p className="text-emerald-600 dark:text-emerald-400 font-bold text-lg">Verification Ready</p>
-                        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
-                            Show this QR code to the printer when you pick up your job.
-                        </p>
-                    </div>
+                    <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">Screenshot this pass so you have it at pickup.</p>
                 </div>
             )}
         </div>

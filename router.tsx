@@ -12,16 +12,15 @@ import ResetPasswordPage from './components/ResetPasswordPage';
 import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
 import { useAuth } from './hooks/useAuth';
-import { ThemeProvider } from './hooks/useTheme';
 import { LogoFull } from './components/Logo';
 import { SpinnerIcon } from './components/icons';
 
 const LoadingSplash: React.FC = () => (
-  <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center">
-    <LogoFull className="w-full max-w-sm" />
-    <div className="mt-8 flex items-center gap-3 text-slate-500 dark:text-slate-400">
-      <SpinnerIcon className="w-5 h-5" />
-      <span>Connecting securely...</span>
+  <div className="min-h-screen flex flex-col justify-center items-center">
+    <LogoFull />
+    <div className="mt-6 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+      <SpinnerIcon className="w-4 h-4" />
+      <span>Loading</span>
     </div>
   </div>
 );
@@ -97,11 +96,11 @@ export const AppRouter = () => {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/code" element={<CodeEntryPage />} />
-        <Route path="/p/:printerId" element={<ThemeProvider><CustomerPage /></ThemeProvider>} />
-        <Route path="/history/files" element={<ThemeProvider><FileHistoryPage /></ThemeProvider>} />
-        <Route path="/history/scanned" element={<ThemeProvider><ScannedHistoryPage /></ThemeProvider>} />
-        <Route path="/history/requests" element={<ThemeProvider><RequestHistoryPage /></ThemeProvider>} />
-        <Route path="/payment/:receiptId" element={<ThemeProvider><PaymentPage /></ThemeProvider>} />
+        <Route path="/p/:printerId" element={<CustomerPage />} />
+        <Route path="/history/files" element={<FileHistoryPage />} />
+        <Route path="/history/scanned" element={<ScannedHistoryPage />} />
+        <Route path="/history/requests" element={<RequestHistoryPage />} />
+        <Route path="/payment/:receiptId" element={<PaymentPage />} />
 
         {/* Handle root and any other unmatched routes */}
         <Route path="*" element={<RootRedirect />} />

@@ -52,10 +52,7 @@ const AuditLogViewer: React.FC = () => {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <HistoryIcon className="w-8 h-8 text-blue-500" />
-                        Security Audit Logs
-                    </h1>
+                    <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Audit log</h1>
                     <p className="text-slate-500 dark:text-slate-400 text-sm">Immutable record of all administrative actions for forensics and accountability.</p>
                 </div>
 
@@ -66,14 +63,14 @@ const AuditLogViewer: React.FC = () => {
                             placeholder="Search logs..."
                             value={filter}
                             onChange={(e) => setFilter(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 text-sm"
+                            className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 focus:ring-2 focus:ring-blue-500 text-sm"
                         />
                         <SearchIcon className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                     </div>
                     <button
                         onClick={loadLogs}
                         disabled={loading}
-                        className="p-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+                        className="p-2 bg-surface dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-surface-hover dark:hover:bg-slate-700 transition"
                         title="Refresh Logs"
                     >
                         <RefreshCwIcon className={`w-5 h-5 text-slate-600 dark:text-slate-300 ${loading ? 'animate-spin' : ''}`} />
@@ -81,39 +78,39 @@ const AuditLogViewer: React.FC = () => {
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div className="card overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
-                        <thead className="bg-slate-50 dark:bg-slate-700/50">
+                        <thead className="bg-slate-50/80 dark:bg-slate-900/40">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">Time</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">Admin</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">Action</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">Details</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">Target ID</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Time</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Admin</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Action</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Details</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Target ID</th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
+                        <tbody className="bg-surface dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
                             {loading && logs.length === 0 ? (
                                 <tr><td colSpan={5} className="p-8 text-center text-slate-500">Retrieving security records...</td></tr>
                             ) : filteredLogs.length === 0 ? (
                                 <tr><td colSpan={5} className="p-8 text-center text-slate-500">No logs found matching your criteria.</td></tr>
                             ) : (
                                 filteredLogs.map((log) => (
-                                    <tr key={log.$id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
+                                    <tr key={log.$id} className="hover:bg-surface-hover dark:hover:bg-slate-700/30 transition-colors">
                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-mono">
                                             {new Date(log.$createdAt).toLocaleString()}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <div className="flex items-center">
-                                                <div className="h-6 w-6 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs font-bold mr-2">
+                                                <div className="h-6 w-6 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs font-semibold mr-2">
                                                     {log.adminName.charAt(0)}
                                                 </div>
                                                 <span className="text-sm font-medium text-slate-900 dark:text-white">{log.adminName}</span>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className={`px-2 py-1 text-xs font-bold rounded-full border border-opacity-20 ${getActionColor(log.actionType)}`}>
+                                            <span className={`px-2 py-1 text-xs font-semibold rounded-full border border-opacity-20 ${getActionColor(log.actionType)}`}>
                                                 {log.actionType}
                                             </span>
                                         </td>
