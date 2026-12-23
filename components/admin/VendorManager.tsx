@@ -99,7 +99,7 @@ const VendorManager: React.FC = () => {
                 <div className="relative w-full sm:w-64">
                     <input
                         type="text"
-                        placeholder="Search vendors..."
+                        placeholder="Search printers"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500"
@@ -113,7 +113,7 @@ const VendorManager: React.FC = () => {
                     <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
                         <thead className="bg-slate-50/80 dark:bg-slate-900/40">
                             <tr>
-                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Vendor</th>
+                                <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Printer</th>
                                 <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Contact</th>
                                 <th className="px-4 h-10 text-left text-xs font-medium text-slate-500 dark:text-slate-400">Status</th>
                                 <th className="px-4 h-10 text-right text-xs font-medium text-slate-500 dark:text-slate-400">Actions</th>
@@ -137,7 +137,7 @@ const VendorManager: React.FC = () => {
                                                         {printer.fullName}
                                                         {printer.status === 'verified' && <CheckCircleIcon className="w-4 h-4 text-blue-500" />}
                                                     </div>
-                                                    <div className="text-xs text-slate-500 dark:text-slate-400">Joined: {new Date(printer.$createdAt).toLocaleDateString()}</div>
+                                                    <div className="text-xs text-slate-500 dark:text-slate-400">Joined {new Date(printer.$createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
                                                 </div>
                                             </div>
                                         </td>
@@ -146,11 +146,9 @@ const VendorManager: React.FC = () => {
                                             <div className="text-sm text-slate-500 dark:text-slate-400">{printer.phoneNumber}</div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                                ${printer.status === 'verified' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
-                                                    printer.status === 'suspended' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
-                                                        'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'}`}>
-                                                {printer.status || 'Pending'}
+                                            <span className="inline-flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-300">
+                                                <span className={`dot ${printer.status === 'verified' ? 'bg-green-500' : printer.status === 'suspended' ? 'bg-red-500' : 'bg-amber-500'}`} />
+                                                {printer.status === 'verified' ? 'Verified' : printer.status === 'suspended' ? 'Suspended' : 'Pending'}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">

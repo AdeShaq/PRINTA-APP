@@ -12,7 +12,6 @@ import ResetPasswordPage from './components/ResetPasswordPage';
 import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
 import { useAuth } from './hooks/useAuth';
-import { ThemeProvider } from './hooks/useTheme';
 import { LogoFull } from './components/Logo';
 import { SpinnerIcon } from './components/icons';
 
@@ -97,11 +96,11 @@ export const AppRouter = () => {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/code" element={<CodeEntryPage />} />
-        <Route path="/p/:printerId" element={<ThemeProvider><CustomerPage /></ThemeProvider>} />
-        <Route path="/history/files" element={<ThemeProvider><FileHistoryPage /></ThemeProvider>} />
-        <Route path="/history/scanned" element={<ThemeProvider><ScannedHistoryPage /></ThemeProvider>} />
-        <Route path="/history/requests" element={<ThemeProvider><RequestHistoryPage /></ThemeProvider>} />
-        <Route path="/payment/:receiptId" element={<ThemeProvider><PaymentPage /></ThemeProvider>} />
+        <Route path="/p/:printerId" element={<CustomerPage />} />
+        <Route path="/history/files" element={<FileHistoryPage />} />
+        <Route path="/history/scanned" element={<ScannedHistoryPage />} />
+        <Route path="/history/requests" element={<RequestHistoryPage />} />
+        <Route path="/payment/:receiptId" element={<PaymentPage />} />
 
         {/* Handle root and any other unmatched routes */}
         <Route path="*" element={<RootRedirect />} />
