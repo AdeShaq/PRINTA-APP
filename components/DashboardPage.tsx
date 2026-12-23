@@ -374,7 +374,7 @@ const DashboardPage: React.FC = () => {
 
         try {
             await setJobVerified(verificationJob.id);
-            toast.success("Customer marked as verified!");
+            toast.success("Customer verified");
         } catch (error: any) {
             console.error("Verification update failed:", error);
             setJobs(originalJobs);
@@ -404,7 +404,7 @@ const DashboardPage: React.FC = () => {
         try {
             toast.loading('Downloading file...', { id: 'download-toast' });
             saveBlob(await loadJobFile(job), job.fileName);
-            toast.success('Download complete!', { id: 'download-toast' });
+            toast.success('Downloaded', { id: 'download-toast' });
         } catch (error: any) {
             console.error('Download failed:', error);
             toast.error(error?.message || 'Could not download file.', { id: 'download-toast' });
@@ -496,7 +496,7 @@ const DashboardPage: React.FC = () => {
     const JobCard: React.FC<{ job: PrintJob; isSelected: boolean; onSelect: (id: string) => void, isFirst: boolean }> = ({ job, isSelected, onSelect, isFirst }) => {
         const date = new Date(job.createdAt);
         return (
-            <div ref={isFirst ? jobCardRef : null} className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-all ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700 border' : 'bg-white dark:bg-slate-800'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
+            <div ref={isFirst ? jobCardRef : null} className={`p-4 rounded-lg shadow-md flex items-start sm:items-center gap-4 transition-colors ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700 border' : 'bg-white dark:bg-slate-800'} ${job.status === 'completed' ? 'opacity-70' : ''}`}>
                 <div className="flex-shrink-0 pt-1 sm:pt-0">
                     <input
                         type="checkbox"
@@ -646,7 +646,7 @@ const DashboardPage: React.FC = () => {
                     <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
                         <div className="bg-red-600 p-6 flex flex-col items-center text-center">
                             <AlertTriangleIcon className="w-16 h-16 text-white mb-2" />
-                            <h1 className="text-2xl font-bold text-white">Account Suspended</h1>
+                            <h1 className="text-2xl font-semibold text-white">Account Suspended</h1>
                             <p className="text-red-100 mt-2">Your access to Printa has been revoked.</p>
                         </div>
                         <div className="p-8 space-y-6">
@@ -673,7 +673,7 @@ const DashboardPage: React.FC = () => {
                                 <button
                                     onClick={handleAppeal}
                                     disabled={submittingAppeal || !appealMessage.trim()}
-                                    className="mt-3 w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="mt-3 w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {submittingAppeal ? 'Sending...' : 'Submit Appeal'}
                                 </button>
@@ -826,7 +826,7 @@ const DashboardPage: React.FC = () => {
     }
 
     const tourSteps = [
-        { target: welcomeRef, content: 'Welcome to your Dashboard! This is where you can manage all your print jobs.' },
+        { target: welcomeRef, content: 'This is your print queue. New files from customers appear here.' },
         { target: qrCodeButtonRef, content: 'Click here to display your unique QR code. Customers can scan this to send you files directly.' },
         { target: editProfileButtonRef, content: 'You can update your profile information, including payment details, at any time.' },
         { target: statusFilterRef, content: 'Filter your jobs by status to keep things organized. You can view pending, completed, or all jobs.' },
@@ -856,7 +856,7 @@ const DashboardPage: React.FC = () => {
                 <div ref={welcomeRef} className="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
                     <div>
                         <div className="flex items-center gap-2">
-                            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+                            <h1 className="text-3xl font-semibold text-gray-900 dark:text-white">Dashboard</h1>
                             {printer?.status === 'verified' && (
                                 <span title="Verified Printer">
                                     <CheckCircleIcon className="w-6 h-6 text-blue-500" />

@@ -49,7 +49,7 @@ export const NotificationCenter: React.FC = () => {
 
                     {/* Badge */}
                     {unreadCount > 0 && (
-                        <span className="absolute top-0 right-0 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white transform translate-x-1/4 -translate-y-1/4 bg-red-600 rounded-full">
+                        <span className="absolute top-0 right-0 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-semibold leading-none text-white transform translate-x-1/4 -translate-y-1/4 bg-red-600 rounded-full">
                             {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
                     )}
@@ -110,7 +110,7 @@ export const NotificationCenter: React.FC = () => {
                             ${selectedBroadcast.type === 'alert' ? 'bg-red-50 dark:bg-red-900/20' :
                                 selectedBroadcast.type === 'warning' ? 'bg-amber-50 dark:bg-amber-900/20' : 'bg-slate-50 dark:bg-slate-800/50'}`}>
                             {getIcon(selectedBroadcast.type, "w-6 h-6")}
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white capitalize">
+                            <h3 className="text-lg font-semibold text-slate-900 dark:text-white capitalize">
                                 System {selectedBroadcast.type}
                             </h3>
                             <button

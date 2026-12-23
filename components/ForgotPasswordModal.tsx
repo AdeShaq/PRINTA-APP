@@ -44,7 +44,7 @@ const ForgotPasswordModal: React.FC<{
                 >
                     <XIcon className="w-6 h-6" />
                 </button>
-                <h3 id="forgot-title" className="text-xl font-bold text-slate-900 dark:text-white">Reset Your Password</h3>
+                <h3 id="forgot-title" className="text-xl font-semibold text-slate-900 dark:text-white">Reset Your Password</h3>
                 {sent ? (
                     <p role="status" className="mt-4 text-sm text-green-800 dark:text-green-300 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md p-3">
                         If an account exists for that email, we have sent a link to reset your password. Check your inbox and spam folder.

@@ -45,7 +45,7 @@ const AdminDashboard: React.FC = () => {
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Executive Dashboard</h1>
+                    <h1 className="text-3xl font-semibold text-slate-900 dark:text-white">Executive Dashboard</h1>
                     <p className="text-slate-600 dark:text-slate-400 mt-1">Welcome back, {admin?.name}. Platform status overview.</p>
                 </div>
                 <button
@@ -71,8 +71,8 @@ const AdminDashboard: React.FC = () => {
                     <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                         <UserIcon className="w-24 h-24 text-blue-600" />
                     </div>
-                    <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider relative z-10">Total Printers</h3>
-                    <p className="mt-2 text-4xl font-bold text-slate-900 dark:text-white relative z-10">
+                    <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 relative z-10">Total Printers</h3>
+                    <p className="mt-2 text-4xl font-semibold text-slate-900 dark:text-white relative z-10">
                         {loading ? <SpinnerIcon className="w-8 h-8 opacity-50" /> : (stats?.totalPrinters ?? '--')}
                     </p>
                     <p className="mt-4 text-xs text-green-600 font-medium relative z-10 flex items-center">
@@ -85,8 +85,8 @@ const AdminDashboard: React.FC = () => {
                     <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                         <CheckCircleIcon className="w-24 h-24 text-blue-600" />
                     </div>
-                    <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider relative z-10">Job Success Rate</h3>
-                    <p className="mt-2 text-4xl font-bold text-blue-600 dark:text-blue-400 relative z-10">
+                    <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 relative z-10">Job Success Rate</h3>
+                    <p className="mt-2 text-4xl font-semibold text-blue-600 dark:text-blue-400 relative z-10">
                         {loading ? <SpinnerIcon className="w-8 h-8 opacity-50" /> : (stats?.successRate ?? '--')}%
                     </p>
                     <p className="mt-4 text-xs text-blue-600 font-medium relative z-10 flex items-center">
@@ -104,22 +104,22 @@ const AdminDashboard: React.FC = () => {
                 {/* System Health Widget */}
                 <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
                     <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                             <ActivityIcon className="w-5 h-5 text-blue-500" /> System Pulse
                         </h3>
-                        <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${health?.status === 'healthy' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        <span className={`px-2 py-1 rounded text-xs font-semibold ${health?.status === 'healthy' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                             {health?.status || 'Unknown'}
                         </span>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div className="p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg group relative">
-                            <p className="text-xs text-slate-500 dark:text-slate-400 uppercase border-b border-dotted border-slate-400 inline-block cursor-help" title="Time taken for the server to process a request">Avg. Response Time</p>
-                            <p className="text-xl font-mono font-bold mt-1 text-slate-900 dark:text-white">{health?.latency ? `${health.latency}ms` : '--'}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 border-b border-dotted border-slate-400 inline-block cursor-help" title="Time taken for the server to process a request">Avg. Response Time</p>
+                            <p className="text-xl font-mono font-semibold mt-1 text-slate-900 dark:text-white">{health?.latency ? `${health.latency}ms` : '--'}</p>
                             <p className="text-[10px] text-slate-400 mt-1">Server & Database Ping</p>
                         </div>
                         <div className="p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
-                            <p className="text-xs text-slate-500 dark:text-slate-400 uppercase">24h Actions</p>
-                            <p className="text-xl font-mono font-bold mt-1 text-slate-900 dark:text-white">{health?.dailyActions ?? 0}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">24h Actions</p>
+                            <p className="text-xl font-mono font-semibold mt-1 text-slate-900 dark:text-white">{health?.dailyActions ?? 0}</p>
                         </div>
                     </div>
                 </div>
@@ -127,7 +127,7 @@ const AdminDashboard: React.FC = () => {
                 {/* Recent Activity Feed */}
                 <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
                     <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                             <HistoryIcon className="w-5 h-5 text-indigo-500" /> Recent Activity
                         </h3>
                     </div>
@@ -142,7 +142,7 @@ const AdminDashboard: React.FC = () => {
                                     <div className="mt-1 min-w-[6px] h-[6px] rounded-full bg-blue-400"></div>
                                     <div>
                                         <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                                            <span className="font-bold text-slate-900 dark:text-white">{log.adminName}</span> {log.actionType.toLowerCase().replace('_', ' ')}
+                                            <span className="font-semibold text-slate-900 dark:text-white">{log.adminName}</span> {log.actionType.toLowerCase().replace('_', ' ')}
                                         </p>
                                         <p className="text-xs text-slate-500 mt-0.5">
                                             {new Date(log.$createdAt).toLocaleTimeString()} - <span className="italic">{log.targetId}</span>

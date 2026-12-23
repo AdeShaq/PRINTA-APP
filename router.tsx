@@ -17,11 +17,11 @@ import { LogoFull } from './components/Logo';
 import { SpinnerIcon } from './components/icons';
 
 const LoadingSplash: React.FC = () => (
-  <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col justify-center items-center">
-    <LogoFull className="w-full max-w-sm" />
-    <div className="mt-8 flex items-center gap-3 text-slate-500 dark:text-slate-400">
-      <SpinnerIcon className="w-5 h-5" />
-      <span>Connecting securely...</span>
+  <div className="min-h-screen flex flex-col justify-center items-center">
+    <LogoFull />
+    <div className="mt-6 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+      <SpinnerIcon className="w-4 h-4" />
+      <span>Loading</span>
     </div>
   </div>
 );

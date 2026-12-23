@@ -112,7 +112,7 @@ const Tour: React.FC<TourProps> = ({ steps, isOpen, onClose, initialStep = 0 }) 
       {/* Highlighted area */}
        {step.target.current && (
          <div
-           className="absolute transition-all duration-300 ease-in-out"
+           className="absolute transition-colors duration-300 ease-in-out"
            style={{
              top: position.top - 4,
              left: position.left - 4,

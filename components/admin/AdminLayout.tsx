@@ -51,7 +51,7 @@ const AdminLayout: React.FC = () => {
                     <div className="dark">
                         <LogoNavbar className="h-8 w-auto text-white" />
                     </div>
-                    <div className="mt-2 text-xs text-slate-400 uppercase tracking-widest font-semibold">Admin Portal</div>
+                    <div className="mt-2 text-xs text-slate-400 font-semibold">Admin Portal</div>
                 </div>
 
                 <nav className="flex-grow px-4 space-y-1 mt-4">
@@ -72,7 +72,7 @@ const AdminLayout: React.FC = () => {
 
                 <div className="p-4 border-t border-slate-700">
                     <div className="flex items-center gap-3 mb-4">
-                        <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center font-bold">
+                        <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center font-semibold">
                             {admin.name.charAt(0)}
                         </div>
                         <div className="overflow-hidden">

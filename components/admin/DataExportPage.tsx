@@ -25,7 +25,7 @@ const DataExportPage: React.FC = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                     <DownloadIcon className="w-8 h-8 text-blue-500" />
                     Data Export Center
                 </h1>
@@ -41,7 +41,7 @@ const DataExportPage: React.FC = () => {
                             <PrinterIcon className="w-6 h-6" />
                         </div>
                         <div>
-                            <h3 className="font-bold text-slate-900 dark:text-white">Vendor Registry</h3>
+                            <h3 className="font-semibold text-slate-900 dark:text-white">Vendor Registry</h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400">Contact info & verification status</p>
                         </div>
                     </div>
@@ -61,7 +61,7 @@ const DataExportPage: React.FC = () => {
                             <FileTextIcon className="w-6 h-6" />
                         </div>
                         <div>
-                            <h3 className="font-bold text-slate-900 dark:text-white">Job History</h3>
+                            <h3 className="font-semibold text-slate-900 dark:text-white">Job History</h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400">All print requests & statuses</p>
                         </div>
                     </div>
@@ -81,7 +81,7 @@ const DataExportPage: React.FC = () => {
                             <FileTextIcon className="w-6 h-6" /> {/* Reusing FileText as Shield/Log icon */}
                         </div>
                         <div>
-                            <h3 className="font-bold text-slate-900 dark:text-white">Security Logs</h3>
+                            <h3 className="font-semibold text-slate-900 dark:text-white">Security Logs</h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400">Full immutable audit trail</p>
                         </div>
                     </div>

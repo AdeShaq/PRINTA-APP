@@ -206,7 +206,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                     <div className="flex justify-center mb-4">
                         <LogoNavbar className="h-10 w-auto" />
                     </div>
-                    <h2 className="text-2xl font-bold text-center text-slate-800 dark:text-white mb-4">{printer.fullName}</h2>
+                    <h2 className="text-2xl font-semibold text-center text-slate-800 dark:text-white mb-4">{printer.fullName}</h2>
                     <div className="flex justify-center p-4 bg-white rounded-md">
                         <canvas ref={canvasRef} />
                     </div>
@@ -218,7 +218,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({ printer, onClose }) => {
                                 onClick={handleCopyCode}
                                 title="Click to copy"
                             >
-                                <span data-id="printer-code" className="font-mono text-lg font-bold text-slate-800 dark:text-slate-200 tracking-widest">
+                                <span data-id="printer-code" className="font-mono text-lg font-semibold text-slate-800 dark:text-slate-200 tracking-widest">
                                     {printer.printerCode.split('-').pop()}
                                 </span>
                                 <div className="w-5 h-5">

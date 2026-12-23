@@ -5,10 +5,12 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='64' height='64' rx='12' fill='%231E293B'/%3E%3Cpath d='M23 18H35C38.3137 18 41 20.6863 41 24C41 27.3137 38.3137 30 35 30H29V46H23V18Z' fill='%233B82F6'/%3E%3C/svg%3E" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>PRINTA</title>
-  <meta name="description" content="Modern Printing Management Application" />
-  <meta name="theme-color" content="#1E293B" />
+  <meta name="description" content="Send files to your print shop from your phone, pay by transfer and pick up when it is ready." />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <script src="/theme-init.js"></script>
   <link rel="apple-touch-icon" href="/pwa-192x192.png" />
   <link rel="mask-icon" href="/maskable-icon-512x512.png" color="#1E293B" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -18,7 +20,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
 </head>
 
-<body class="bg-slate-50">
+<body>
   <noscript>PRINTA needs JavaScript to run.</noscript>
   <div id="root"></div>
   <script type="module" src="/index.tsx"></script>

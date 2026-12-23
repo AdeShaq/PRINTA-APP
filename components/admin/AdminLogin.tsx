@@ -34,7 +34,7 @@ const AdminLogin: React.FC = () => {
                     <LogoFull className="h-12 text-white" />
                 </div>
 
-                <h2 className="text-2xl font-bold text-white text-center mb-6">Admin Portal Access</h2>
+                <h2 className="text-2xl font-semibold text-white text-center mb-6">Admin Portal Access</h2>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>

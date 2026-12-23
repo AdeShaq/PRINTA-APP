@@ -90,7 +90,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ printer, onClose, onProfile
     <div className="fixed inset-0 bg-black/60 dark:bg-black/80 flex justify-center items-center z-50 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl relative max-w-md w-full max-h-[95vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-6 md:p-8 border-b border-gray-200 dark:border-slate-800">
-          <h2 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+          <h2 className="text-2xl font-semibold text-slate-800 dark:text-white flex items-center gap-2">
             Edit Profile
             {printer.status === 'verified' && (
               <span title="Verified Printer">

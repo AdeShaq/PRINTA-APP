@@ -174,7 +174,7 @@ const AuthPage: React.FC = () => {
     const renderSignIn = () => (
         <div className="w-full max-w-sm space-y-6 bg-white dark:bg-slate-800 p-8 rounded-lg shadow-lg">
             <div className="text-center">
-                <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-200">Welcome Back</h2>
+                <h2 className="text-3xl font-semibold text-slate-800 dark:text-slate-200">Welcome Back</h2>
                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                     Or <button onClick={() => setView('signUp')} className="font-medium text-blue-600 hover:text-blue-500">create a new account</button>
                 </p>
@@ -214,7 +214,7 @@ const AuthPage: React.FC = () => {
     const renderSignUp = () => (
         <div className="w-full max-w-md space-y-6 bg-white dark:bg-slate-800 p-8 rounded-lg shadow-lg">
             <div className="text-center">
-                <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-200">Create your Account</h2>
+                <h2 className="text-3xl font-semibold text-slate-800 dark:text-slate-200">Create your Account</h2>
                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                     Already have an account? <button onClick={() => setView('signIn')} className="font-medium text-blue-600 hover:text-blue-500">Sign in</button>
                 </p>

@@ -6,7 +6,7 @@ import { checkFileBeforeUpload, RETENTION } from '../shared/validation.js';
 import { Link } from 'react-router-dom';
 import { addScannedPrinter, addFileToHistory } from '../services/history';
 import type { Printer } from '../types';
-import { ArrowLeftIcon, CopyIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon, PhoneIcon, VolumeUpIcon, XIcon } from './icons';
+import { ArrowLeftIcon, CopyIcon, CheckIcon, UploadCloudIcon, CheckCircleIcon, ExternalLinkIcon, SpinnerIcon, AlertTriangleIcon, RefreshCwIcon, UserIcon, FileTextIcon, HistoryIcon, PhoneIcon, VolumeUpIcon, XIcon } from './icons';
 import { findBank } from '../services/bankInfo';
 import { client, getReceiptsCollectionId, databases, APPWRITE_DATABASE_ID, JOBS_COLLECTION_ID } from '../services/appwrite';
 import { Query } from 'appwrite';
@@ -15,6 +15,11 @@ import Footer from './Footer';
 import PillNav from './PillNav';
 import ThemeToggleButton from './ThemeToggleButton';
 import IdentityVerificationStep from './IdentityVerificationStep';
+import RubberSegment from './bits/RubberSegment';
+import FoldSend from './bits/FoldSend';
+import { DrawCheckbox } from './easy/DrawCheckbox';
+import { useTheme } from '../hooks/useTheme';
+import { formatBytes } from '../services/files';
 
 interface UploadableFile {
     id: string;
@@ -49,6 +54,11 @@ const CustomerPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [isConfigError, setIsConfigError] = useState(false);
     const [bankRedirectInfo, setBankRedirectInfo] = useState<string | null>(null);
+
+    const [sent, setSent] = useState(false);
+    const [dragOver, setDragOver] = useState(false);
+    const [copied, setCopied] = useState(false);
+    const { theme } = useTheme();
 
     const [totalBytes, setTotalBytes] = useState(0);
     const [uploadedBytes, setUploadedBytes] = useState(0);
@@ -123,7 +133,7 @@ const CustomerPage: React.FC = () => {
                     return;
                 }
 
-                toast.success('Reminder set! We recommend setting a personal alarm as well.', { duration: 2000 });
+                toast.success('Reminder set. A phone alarm is a good backup.', { duration: 2000 });
 
                 if ('Notification' in window && Notification.permission === 'granted') {
                     new Notification('Print Job Reminder', {
@@ -143,7 +153,7 @@ const CustomerPage: React.FC = () => {
 
                     (window as any).pickupNotificationTimeout = setTimeout(() => {
                         playNotificationSound();
-                        const notification = new Notification('Time to Pick Up Your Order!', {
+                        const notification = new Notification('Your print is ready for pickup', {
                             body: `Your print job is scheduled for pickup now from ${printer?.fullName}.`,
                             tag: 'pickup-time-notification',
                             silent: false, // We handle sound manually for better reliability
@@ -286,7 +296,7 @@ const CustomerPage: React.FC = () => {
                             toast.dismiss(t.id);
                             navigate(`/payment/${payload.$id}`, { state: { receiptId: payload.$id, printerName: printer.fullName, amount: payload.amount, accountNumber: printer.accountNumber, printerId: printer.uid } });
                         }}>
-                            <p className="font-bold">Payment Request from {printer.fullName}</p>
+                            <p className="font-semibold">Payment Request from {printer.fullName}</p>
                             <p>Amount: {payload.amount} NGN. Click to upload receipt.</p>
                         </div>
                     ), {
@@ -333,8 +343,9 @@ const CustomerPage: React.FC = () => {
 
     const handleFileCopy = () => {
         if (!printer) return;
-        navigator.clipboard.writeText(printer.accountNumber);
-        toast.success('Account number copied to clipboard.', { duration: 2000 });
+        navigator.clipboard.writeText(printer.accountNumber).catch(() => {});
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1600);
     };
 
     const handleBankRedirect = () => {
@@ -358,7 +369,7 @@ const CustomerPage: React.FC = () => {
             return;
         }
         if (bankDetails.deepLink) {
-            setBankRedirectInfo(`Copied! Trying to open your ${bankDetails.name} app...`);
+            setBankRedirectInfo(`Account number copied. Opening ${bankDetails.name}…`);
             let fallbackTimeout: number;
             const cleanup = () => {
                 clearTimeout(fallbackTimeout);
@@ -389,11 +400,12 @@ const CustomerPage: React.FC = () => {
         return Math.round((uploadedBytes / totalBytes) * 100);
     }, [uploadedBytes, totalBytes]);
 
-    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files) {
-            const rejected = Array.from(e.target.files).map((f: File) => checkFileBeforeUpload(f)).filter(Boolean) as string[];
+    const addFiles = (list: FileList | File[] | null) => {
+        if (list && list.length) {
+            const files = Array.from(list);
+            const rejected = files.map((f: File) => checkFileBeforeUpload(f)).filter(Boolean) as string[];
             rejected.forEach((msg) => toast.error(msg, { duration: 4000 }));
-            const newFiles = Array.from(e.target.files).filter((f: File) => !checkFileBeforeUpload(f)).map((file: File) => ({
+            const newFiles = files.filter((f: File) => !checkFileBeforeUpload(f)).map((file: File) => ({
                 id: `${file.name}-${file.lastModified}-${file.size}`,
                 file,
                 status: 'pending' as const,
@@ -412,20 +424,26 @@ const CustomerPage: React.FC = () => {
         setIsConfigError(false);
     };
 
-    const handleBatchUpload = async () => {
+    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+        addFiles(e.target.files);
+        e.target.value = '';
+    };
+
+    const handleBatchUpload = async (): Promise<boolean> => {
         if (!customerName || uploadableFiles.length === 0) {
-            setError('Please provide your name and select at least one file.');
-            return;
+            setError('Add your name and at least one file.');
+            return false;
         }
         if (!acceptedTerms) {
-            setError('Please accept the Terms and Privacy Policy before sending.');
-            return;
+            setError('Accept the Terms and Privacy Policy before sending.');
+            return false;
         }
         setError(null);
         setIsConfigError(false);
         setIsUploading(true);
 
         let currentUploadedBytes = 0;
+        let allSent = true;
 
         for (const fileToUpload of uploadableFiles) {
             // Retrying after a failure must not send files that already went through.
@@ -483,11 +501,13 @@ const CustomerPage: React.FC = () => {
                 if (message.toLowerCase().includes('permission') || message.toLowerCase().includes('hostname')) {
                     setIsConfigError(true);
                 }
+                allSent = false;
                 break;
             }
         }
 
         setIsUploading(false);
+        return allSent;
     };
 
     const FilePreviewModal: React.FC<{
@@ -496,289 +516,299 @@ const CustomerPage: React.FC = () => {
         onConfirm: () => void;
         file: UploadableFile | null;
     }> = ({ isOpen, onClose, onConfirm, file }) => {
+        const fileUrl = useMemo(() => (isOpen && file?.file.type.startsWith('image/') ? URL.createObjectURL(file.file) : null), [isOpen, file]);
+        useEffect(() => () => { if (fileUrl) URL.revokeObjectURL(fileUrl); }, [fileUrl]);
         if (!isOpen || !file) return null;
-
-        const isImage = file.file.type.startsWith('image/');
-        const fileUrl = URL.createObjectURL(file.file);
+        const others = uploadableFiles.length - 1;
 
         return (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-md p-6">
-                    <h3 className="text-lg font-medium text-slate-900 dark:text-white">Confirm Upload</h3>
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+                <div className="card w-full max-w-md p-6 shadow-xl animate-enter">
+                    <h3 id="preview-title" className="text-lg font-semibold text-slate-900 dark:text-white">Send {uploadableFiles.length === 1 ? 'this file' : `these ${uploadableFiles.length} files`}?</h3>
                     <div className="mt-4">
-                        {isImage ? (
-                            <img src={fileUrl} alt="File preview" className="max-h-60 w-full object-contain rounded-md" />
+                        {fileUrl ? (
+                            <img src={fileUrl} alt={`Preview of ${file.file.name}`} className="max-h-60 w-full object-contain rounded-lg bg-slate-50 dark:bg-slate-900" />
                         ) : (
-                            <div className="p-4 bg-slate-100 dark:bg-slate-700 rounded-md text-center">
-                                <FileTextIcon className="w-16 h-16 mx-auto text-slate-400" />
-                                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{file.file.name}</p>
+                            <div className="flex items-center gap-3 p-4 rounded-lg bg-slate-50 dark:bg-slate-900">
+                                <FileTextIcon className="w-8 h-8 shrink-0 text-slate-400" />
+                                <div className="min-w-0">
+                                    <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{file.file.name}</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 num">{formatBytes(file.file.size)}</p>
+                                </div>
                             </div>
                         )}
+                        {others > 0 && <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">and {others} more</p>}
                     </div>
-                    <div className="mt-6 flex justify-end gap-3">
-                        <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md">
-                            Cancel
-                        </button>
-                        <button onClick={onConfirm} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md">
-                            Confirm Selection
-                        </button>
+                    <div className="mt-6 flex justify-end gap-2">
+                        <button onClick={onClose} className="btn btn-secondary">Choose again</button>
+                        <button onClick={onConfirm} className="btn btn-primary">Confirm Selection</button>
                     </div>
                 </div>
             </div>
         );
     };
 
-    const FileStatusItem: React.FC<{ item: UploadableFile }> = ({ item }) => {
-        return (
-            <div className="p-3 bg-slate-50 rounded-md flex items-center gap-3">
-                <div className="flex-shrink-0">
-                    {item.status === 'uploading' && <SpinnerIcon className="w-5 h-5 text-blue-500" />}
-                    {item.status === 'success' && <CheckCircleIcon className="w-5 h-5 text-green-500" />}
-                    {item.status === 'error' && <AlertTriangleIcon className="w-5 h-5 text-red-500" />}
-                    {item.status === 'pending' && <div className="w-5 h-5"><UploadCloudIcon className="w-5 h-5 text-slate-400" /></div>}
-                </div>
-                <div className="flex-grow min-w-0">
-                    <p className="text-sm font-medium text-slate-800 truncate" title={item.file.name}>{item.file.name}</p>
-                    {item.status === 'error' && <p className="text-xs text-red-600 truncate" title={item.errorMessage}>{item.errorMessage}</p>}
-                </div>
+    // Each chosen file shows as a small sheet of paper with its name, size and upload state.
+    const FileStatusItem: React.FC<{ item: UploadableFile; index: number }> = ({ item, index }) => (
+        <li className="flex items-center gap-3 h-14 px-3 rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 animate-sheet-in" style={{ animationDelay: `${index * 40}ms` }}>
+            <span className="relative grid place-items-center w-8 h-10 shrink-0 rounded-[4px] border border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-800" aria-hidden="true">
+                <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-bl-[3px] border-b border-l border-slate-200 bg-white dark:border-slate-600 dark:bg-slate-700" />
+                <span className="mt-1 text-[8px] font-mono font-medium text-slate-500 dark:text-slate-400">{(item.file.name.split('.').pop() || '').slice(0, 4).toUpperCase()}</span>
+            </span>
+            <div className="flex-grow min-w-0">
+                <p className="text-sm font-medium text-slate-900 dark:text-white truncate" title={item.file.name}>{item.file.name}</p>
+                {item.status === 'error'
+                    ? <p className="text-xs text-red-600 dark:text-red-400 truncate" title={item.errorMessage}>{item.errorMessage}</p>
+                    : <p className="text-xs text-slate-500 dark:text-slate-400 num">{formatBytes(item.file.size)}</p>}
             </div>
-        );
-    };
+            <span className="shrink-0 w-5 h-5 grid place-items-center" aria-label={item.status}>
+                {item.status === 'uploading' && <SpinnerIcon className="w-4 h-4 text-blue-600" />}
+                {item.status === 'success' && <CheckIcon className="w-4 h-4 text-green-600" />}
+                {item.status === 'error' && <AlertTriangleIcon className="w-4 h-4 text-red-600" />}
+            </span>
+        </li>
+    );
 
     const ConfigurationError = () => (
-        <div role="alert" className="text-sm text-amber-800 bg-amber-50 p-4 rounded-md border border-amber-200 mt-4">
-            <h4 className="font-bold">Configuration Needed</h4>
-            <p className="mt-1">
-                An upload failed due to a configuration issue. This usually means the app's hostname hasn't been added as a Web Platform in your Appwrite project, or bucket permissions are incorrect.
-            </p>
-            <p className="mt-2">
-                <strong>Action:</strong> Please check your <a href="https://cloud.appwrite.io" target="_blank" rel="noopener noreferrer" className="font-medium underline hover:text-amber-900">Appwrite Dashboard</a>. Ensure your hostname is added under **Platforms**, and that the **`uploads`** bucket has **Create** and **Read** permissions for the **Any** role.
-            </p>
+        <div role="alert" className="text-sm text-amber-800 bg-amber-50 p-4 rounded-lg border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-200">
+            <h4 className="font-medium">Upload blocked</h4>
+            <p className="mt-1">The upload was refused by the server. Try again in a moment, or ask the printer to send you a fresh link.</p>
         </div>
     );
 
-    if (loading) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-slate-500 dark:text-slate-400 animate-pulse">Loading Printer Profile...</p></div>;
-    if (error && !printer) return <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex items-center justify-center"><p className="text-red-600 bg-red-100 dark:bg-red-900/20 dark:text-red-400 p-4 rounded-md">{error}</p></div>;
-    if (!printer) return <div className="min-h-screen flex items-center justify-center dark:bg-slate-900 dark:text-white">Loading...</div>;
+    const centered = (content: React.ReactNode) => (
+        <div className="min-h-screen flex items-center justify-center p-4">{content}</div>
+    );
 
-    // --- SUSPRNSION LOCK ---
+    if (loading) return centered(<p className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400"><SpinnerIcon className="w-4 h-4" /> Loading printer</p>);
+    if (error && !printer) return centered(<p role="alert" className="max-w-sm text-sm text-red-700 bg-red-50 dark:bg-red-900/20 dark:text-red-300 p-4 rounded-lg">{error}</p>);
+    if (!printer) return centered(<p className="text-sm text-slate-500 dark:text-slate-400">Loading</p>);
+
     if (printer.status === 'suspended') {
-        return (
-            <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-4">
-                <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-xl shadow-lg p-8 text-center border border-slate-200 dark:border-slate-700">
-                    <div className="mx-auto w-16 h-16 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center mb-4">
-                        <AlertTriangleIcon className="w-8 h-8 text-slate-500 dark:text-slate-400" />
-                    </div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Service Unavailable</h1>
-                    <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
-                        We apologize, but <strong>{printer.fullName}</strong> is currently unable to accept new print jobs.
-                        <br /><br />
-                        Please check back later or try finding another <strong>PRINTA verified vendor.</strong>
-                    </p>
-                    <a href="/" className="inline-block px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-medium transition-colors">
-                        Find a Printer
-                    </a>
+        return centered(
+            <div className="card max-w-md w-full p-8 text-center">
+                <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-700 grid place-items-center mb-4">
+                    <AlertTriangleIcon className="w-6 h-6 text-slate-500 dark:text-slate-400" />
                 </div>
+                <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{printer.fullName} is not taking jobs</h1>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">This printer can't accept new files right now. Try again later, or use another printer's code.</p>
+                <Link to="/code" className="btn btn-primary mt-6">Enter another code</Link>
             </div>
         );
     }
 
+    const dark = theme === 'dark';
+    const canSend = !!customerName.trim() && uploadableFiles.length > 0 && acceptedTerms;
+    const showSent = sent || (jobType === 'Remote' && createdJobIds.length > 0 && hasFailedFiles && !isUploading);
+    const recentlyChanged = printer.bankDetailsUpdatedAt && Date.now() - new Date(printer.bankDetailsUpdatedAt).getTime() < 72 * 60 * 60 * 1000;
+    const resetForMore = () => { setUploadableFiles([]); setTotalBytes(0); setUploadedBytes(0); setCreatedJobIds([]); setSent(false); };
+
     return (
-        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 flex flex-col" onClick={handlePageInteraction}>
-            <main className="flex-grow flex items-center justify-center p-4">
-                <div className="relative w-full max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-xl shadow-lg flex flex-col" style={{ maxHeight: 'calc(100vh - 4rem)' }}>
+        <div className="min-h-screen flex flex-col" onClick={handlePageInteraction}>
+            <header className="flex items-center justify-between h-16 px-4 sm:px-8 no-print">
+                <button onClick={() => navigate('/code')} className="btn btn-ghost btn-sm -ml-2" aria-label="Back to code entry">
+                    <ArrowLeftIcon className="w-[18px] h-[18px]" /> Code
+                </button>
+                <ThemeToggleButton />
+            </header>
 
-                    {!soundReady && jobType === 'Remote' && (
-                        <div className="absolute -top-14 left-0 right-0 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center justify-between z-50 animate-bounce">
-                            <div className="flex items-center gap-2">
-                                <VolumeUpIcon className="w-5 h-5" />
-                                <span className="text-sm font-medium">Tap here to enable reminder sounds</span>
-                            </div>
-                            <button onClick={(e) => { e.stopPropagation(); handlePageInteraction(); }} className="p-1 hover:bg-blue-700 rounded-full">
-                                <XIcon className="w-4 h-4" />
-                            </button>
+            <main className="flex-grow w-full max-w-5xl mx-auto px-4 sm:px-8 pb-8">
+                {!soundReady && jobType === 'Remote' && (
+                    <button onClick={(e) => { e.stopPropagation(); handlePageInteraction(); }} className="mb-4 w-full flex items-center gap-2 h-10 px-3 rounded-lg bg-blue-50 text-blue-800 text-sm dark:bg-blue-900/30 dark:text-blue-200">
+                        <VolumeUpIcon className="w-[18px] h-[18px]" /> Tap to allow the pickup reminder sound
+                    </button>
+                )}
+
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start animate-enter">
+                    {/* Who you are paying */}
+                    <section aria-labelledby="printer-name" className="lg:sticky lg:top-6 space-y-4">
+                        <div>
+                            <h1 id="printer-name" className="text-[28px] sm:text-[32px] leading-tight font-semibold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                                {printer.fullName}
+                                {printer.status === 'verified' && (
+                                    <span title="Verified by PRINTA" className="inline-flex"><CheckCircleIcon className="w-6 h-6 text-blue-600" /><span className="sr-only">Verified</span></span>
+                                )}
+                            </h1>
+                            <p className="mt-1 text-slate-600 dark:text-slate-400">Send your files, then pay by transfer.</p>
                         </div>
-                    )}
-                    <div className="absolute top-4 left-4">
-                        <button onClick={() => navigate('/code')} className="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors" aria-label="Go back">
-                            <ArrowLeftIcon className="w-6 h-6" />
-                        </button>
-                    </div>
-                    <div className="absolute top-4 right-4">
-                        <ThemeToggleButton />
-                    </div>
-                    <div className="p-6 sm:p-8 shrink-0">
-                        <h1 className="text-2xl sm:text-3xl font-bold text-center text-slate-800 dark:text-white pt-8 flex items-center justify-center gap-2">
-                            {printer.fullName}
-                            {printer.status === 'verified' && (
-                                <span title="Verified Printer">
-                                    <CheckCircleIcon className="w-6 h-6 text-blue-500" />
-                                </span>
-                            )}
-                        </h1>
-                        <p className="text-center text-slate-500 dark:text-slate-400 mt-1">Send your files for printing.</p>
 
-                        <div className="mt-6 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-700 rounded-lg p-4">
-                            <p className="text-sm font-medium text-slate-600 dark:text-slate-300 text-center">Payment Details</p>
-                            <div className="mt-3 text-center">
-                                <p className="font-semibold text-blue-900 dark:text-blue-300">{printer.bankName}</p>
-                                <div className="flex justify-center items-center gap-2 mt-1">
-                                    <p className="text-xl sm:text-2xl text-slate-700 dark:text-slate-200 tracking-wider font-mono">{printer.accountNumber}</p>
-                                    <button onClick={handleFileCopy} className="p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-md transition-colors" aria-label="Copy account number">
-                                        <CopyIcon className="w-5 h-5" />
-                                    </button>
-                                </div>
-                                {printer.accountName && <p className="text-sm text-slate-700 dark:text-slate-300 mt-1">Account name: <strong>{printer.accountName}</strong></p>}
+                        <div className="card p-5">
+                            <p className="text-sm text-slate-500 dark:text-slate-400">Pay by transfer · {printer.bankName}</p>
+                            <div className="mt-2 flex items-center gap-2">
+                                <p className="text-2xl font-mono font-medium tracking-wider text-slate-900 dark:text-white num">{printer.accountNumber}</p>
+                                <button onClick={handleFileCopy} className="btn btn-ghost btn-icon" aria-label={copied ? 'Copied' : 'Copy account number'}>
+                                    {copied ? <CheckIcon className="w-[18px] h-[18px] text-green-600" /> : <CopyIcon className="w-[18px] h-[18px]" />}
+                                </button>
+                                <span aria-live="polite" className={`text-xs text-green-700 dark:text-green-400 transition-opacity ${copied ? 'opacity-100' : 'opacity-0'}`}>Copied</span>
                             </div>
-                            <p className="mt-3 text-xs text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-2">
-                                <strong>Stay safe:</strong> only pay the account shown on this page{printer.accountName ? ', and check your bank shows the account name above before you confirm' : ''}.
+                            {printer.accountName && <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{printer.accountName}</p>}
+
+                            <p className="mt-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                Only pay the account shown here{printer.accountName ? ', and check your bank shows the same account name before you confirm' : ''}.
                             </p>
-                            {printer.bankDetailsUpdatedAt && Date.now() - new Date(printer.bankDetailsUpdatedAt).getTime() < 72 * 60 * 60 * 1000 && (
-                                <p role="alert" className="mt-2 text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded p-2">
-                                    These payment details were changed in the last 3 days. If you have paid this printer before, confirm the new account with them before paying.
+                            {recentlyChanged && (
+                                <p role="alert" className="mt-3 text-xs leading-relaxed text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
+                                    These payment details changed in the last 3 days. If you have paid this printer before, confirm the new account with them first.
                                 </p>
                             )}
-                            <button onClick={handleBankRedirect} className="mt-4 w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                                Pay with {printer.bankName} App <ExternalLinkIcon className="w-4 h-4" />
+                            <button onClick={handleBankRedirect} className="btn btn-secondary w-full mt-4">
+                                Open {printer.bankName} <ExternalLinkIcon className="w-4 h-4" />
                             </button>
-                            {bankRedirectInfo && <p className="text-xs text-center text-slate-500 dark:text-slate-400 mt-2">{bankRedirectInfo}</p>}
+                            {bankRedirectInfo && <p className="hint text-center">{bankRedirectInfo}</p>}
                         </div>
+                    </section>
 
-                        <div className="mt-6">
-                            <div className="flex justify-center rounded-lg bg-slate-100 dark:bg-slate-700 p-1">
-                                <button
-                                    onClick={() => setJobType('On-Site')}
-                                    className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors focus:outline-none ${jobType === 'On-Site' ? 'bg-white dark:bg-slate-800 shadow text-blue-600' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600/50'}`}
-                                >
-                                    On-Site
-                                </button>
-                                <button
-                                    onClick={() => setJobType('Remote')}
-                                    className={`w-full px-3 py-2 text-sm font-medium rounded-md transition-colors focus:outline-none ${jobType === 'Remote' ? 'bg-white dark:bg-slate-800 shadow text-blue-600' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600/50'}`}
-                                >
-                                    Remote
-                                </button>
+                    {/* What you are sending */}
+                    <section aria-label="Send files" className="card p-5 sm:p-6">
+                        {showSent ? (
+                            <div>
+                                <div className="flex items-start gap-3">
+                                    <span className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-green-50 dark:bg-green-900/30"><CheckIcon className="w-5 h-5 text-green-600" /></span>
+                                    <div>
+                                        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Files sent to the printer</h2>
+                                        <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+                                            {jobType === 'Remote' ? 'Make your pickup pass below so the printer can hand them to you.' : 'Tell the printer your name at the counter.'}
+                                        </p>
+                                    </div>
+                                </div>
+                                <ul className="mt-5 space-y-2">{uploadableFiles.map((item, i) => <FileStatusItem key={item.id} item={item} index={i} />)}</ul>
+                                <button onClick={resetForMore} className="btn btn-secondary mt-5">Send more files</button>
+
+                                {jobType === 'Remote' && createdJobIds.length > 0 && (
+                                    <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700">
+                                        <IdentityVerificationStep jobIds={createdJobIds} customerName={customerName} onComplete={() => { }} />
+                                    </div>
+                                )}
                             </div>
-                        </div>
-                    </div>
-                    <div className="flex-grow overflow-y-auto px-6 sm:px-8 pb-8">
-                        <div className="mt-8">
-                            {(uploadCompleted || (jobType === 'Remote' && createdJobIds.length > 0)) ? (
-                                <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-300 rounded-lg border border-green-200 dark:border-green-800/30">
-                                    <CheckCircleIcon className="w-12 h-12 mx-auto text-green-500" />
-                                    <h3 className="mt-2 text-lg font-semibold">Upload Successful!</h3>
-                                    <p className="mt-1 text-sm">Your file(s) have been sent to the printer.</p>
-                                    <button onClick={() => { setUploadableFiles([]); setTotalBytes(0); setUploadedBytes(0); setCreatedJobIds([]); }} className="mt-4 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-100 dark:bg-blue-900/50 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/80 rounded-md">
-                                        Send More Files
-                                    </button>
-
-                                    {jobType === 'Remote' && createdJobIds.length > 0 && (
-                                        <div className="mt-8 text-left border-t border-slate-200 dark:border-slate-700 pt-6">
-                                            <IdentityVerificationStep
-                                                jobIds={createdJobIds}
-                                                customerName={customerName}
-                                                onComplete={() => { }}
-                                            />
-                                        </div>
-                                    )}
+                        ) : (
+                            <div className="space-y-5">
+                                <div>
+                                    <p className="label" id="job-type-label">How you'll collect</p>
+                                    <div role="group" aria-labelledby="job-type-label" className="w-full">
+                                        <RubberSegment
+                                            items={[{ value: 'On-Site', label: "I'm at the shop" }, { value: 'Remote', label: 'Pick up later' }]}
+                                            value={jobType}
+                                            onChange={(v) => setJobType(v as 'On-Site' | 'Remote')}
+                                            equalSlots
+                                            size="md"
+                                            radius={10}
+                                            trackColor={dark ? '#0f172a' : '#f1f5f9'}
+                                            thumbColor={dark ? '#334155' : '#ffffff'}
+                                            textColor={dark ? '#94a3b8' : '#64748b'}
+                                            activeTextColor={dark ? '#f8fafc' : '#0f172a'}
+                                            disabled={isUploading}
+                                            className="w-full"
+                                        />
+                                    </div>
+                                    <p className="hint">{jobType === 'On-Site' ? 'The printer prints while you wait.' : 'You get a pickup pass to show when you collect.'}</p>
                                 </div>
-                            ) : (
-                                <div className="space-y-4">
-                                    <div>
-                                        <label htmlFor="customer-name" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Your Name</label>
-                                        <input type="text" id="customer-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm text-gray-900 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., Ada Okoro" disabled={isUploading} aria-required="true" />
-                                    </div>
 
-                                    <div>
-                                        <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700 dark:text-slate-300">File(s) to Print</label>
-                                        <div className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-slate-600 border-dashed rounded-md ${!customerName ? 'opacity-50 cursor-not-allowed' : ''}`}>
-                                            <div className="space-y-1 text-center">
-                                                <UploadCloudIcon className="mx-auto h-12 w-12 text-gray-400 dark:text-slate-500" />
-                                                <div className="flex text-sm text-gray-600 dark:text-slate-400">
-                                                    <label htmlFor="file-upload" className={`relative rounded-md font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500 ${!customerName ? 'cursor-not-allowed' : 'cursor-pointer bg-white dark:bg-slate-800'}`}>
-                                                        <span>Select file(s)</span>
-                                                        <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} disabled={isUploading || !customerName} />
-                                                    </label>
-                                                    <p className="pl-1">or drag and drop</p>
-                                                </div>
-                                                <p className="text-xs text-gray-500 dark:text-slate-500">PDF, DOCX, PNG, JPG etc.</p>
-                                                <p className="text-xs text-gray-500 dark:text-slate-500 mt-1">Max file size: 50MB per file.</p>
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div>
+                                    <label htmlFor="customer-name" className="label">Your name</label>
+                                    <input type="text" id="customer-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="field" placeholder="Ada Okoro" autoComplete="name" disabled={isUploading} aria-required="true" />
+                                </div>
 
-                                    {uploadableFiles.length > 0 && (
-                                        <div className="space-y-2">
-                                            {uploadableFiles.map(item => <FileStatusItem key={item.id} item={item} />)}
-                                        </div>
-                                    )}
-
-                                    {isConfigError && <ConfigurationError />}
-                                    {error && !isConfigError && <p role="alert" className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-3 rounded-md">{error}</p>}
-
-                                    {jobType === 'Remote' && (
-                                        <div className="space-y-4 mt-4">
-                                            <div>
-                                                <label htmlFor="job-description" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Task</label>
-                                                <textarea id="job-description" value={jobDescription} onChange={(e) => setJobDescription(e.target.value)} rows={3} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm text-gray-900 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., Print in color, double-sided"></textarea>
-                                            </div>
-                                            <div>
-                                                <label htmlFor="pickup-time" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Pickup Time</label>
-                                                <input type="datetime-local" id="pickup-time" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm text-gray-900 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
-                                            </div>
-                                            <div>
-                                                <label htmlFor="customer-contact" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Your Contact Number</label>
-                                                <input type="tel" id="customer-contact" value={customerContact} onChange={(e) => setCustomerContact(e.target.value)} className="mt-1 block w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm text-gray-900 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., 08012345678" />
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {isUploading && (
-                                        <div className="my-4" aria-live="polite">
-                                            <div className="flex justify-between mb-1 gap-4">
-                                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Overall Progress</span>
-                                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{overallProgress}%</span>
-                                            </div>
-                                            <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5">
-                                                <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${overallProgress}%` }}></div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    <label className="mt-4 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400">
-                                        <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} disabled={isUploading} className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600" />
-                                        <span>
-                                            I agree to the <Link to="/terms" target="_blank" className="underline text-blue-600">Terms</Link> and understand the <Link to="/privacy" target="_blank" className="underline text-blue-600">Privacy Policy</Link>: only this printer can open my files, and they are deleted automatically {RETENTION.JOB_HOURS} hours after upload.
-                                        </span>
+                                <div>
+                                    <p className="label" id="files-label">Files to print</p>
+                                    <label
+                                        htmlFor="file-upload"
+                                        aria-labelledby="files-label"
+                                        onDragOver={(e) => { e.preventDefault(); if (customerName) setDragOver(true); }}
+                                        onDragLeave={() => setDragOver(false)}
+                                        onDrop={(e) => { e.preventDefault(); setDragOver(false); if (customerName && !isUploading) addFiles(e.dataTransfer.files); }}
+                                        className={`flex flex-col items-center justify-center gap-1 h-36 px-6 rounded-xl border border-dashed text-center transition-colors ${
+                                            !customerName || isUploading
+                                                ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60 dark:border-slate-700 dark:bg-slate-900'
+                                                : dragOver
+                                                    ? 'cursor-copy border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                                                    : 'cursor-pointer border-slate-300 bg-slate-50 hover:border-slate-400 hover:bg-white dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500'
+                                        }`}
+                                    >
+                                        <UploadCloudIcon className="w-6 h-6 text-slate-400" />
+                                        <span className="mt-1 text-sm text-slate-700 dark:text-slate-200"><span className="font-medium text-blue-600 dark:text-blue-400">Choose files</span> or drop them here</span>
+                                        <span className="text-xs text-slate-500 dark:text-slate-400">PDF, Word, Excel, PowerPoint or images · up to 25 MB each</span>
+                                        <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} disabled={isUploading || !customerName} />
                                     </label>
-
-                                    <div className={`mt-6 flex gap-3 ${jobType === 'Remote' ? 'justify-between' : 'justify-center'}`}>
-                                        <button
-                                            onClick={handleBatchUpload}
-                                            disabled={isUploading || !customerName || uploadableFiles.length === 0 || !acceptedTerms}
-                                            className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400 disabled:cursor-not-allowed"
-                                        >
-                                            {isUploading ? 'Uploading...' : 'Send to Printer'}
-                                        </button>
-                                        {jobType === 'Remote' && (
-                                            <a
-                                                href={`tel:${printer.phoneNumber}`}
-                                                className="flex-shrink-0 flex items-center justify-center p-3 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                                                aria-label="Call printer"
-                                            >
-                                                <PhoneIcon className="w-5 h-5" />
-                                            </a>
-                                        )}
-                                    </div>
+                                    {!customerName && <p className="hint">Add your name first.</p>}
                                 </div>
-                            )}
-                        </div>
-                    </div>
+
+                                {uploadableFiles.length > 0 && (
+                                    <ul className="space-y-2">{uploadableFiles.map((item, i) => <FileStatusItem key={item.id} item={item} index={i} />)}</ul>
+                                )}
+
+                                {isConfigError && <ConfigurationError />}
+                                {error && !isConfigError && <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">{error}</p>}
+
+                                {jobType === 'Remote' && (
+                                    <div className="space-y-5 pt-1">
+                                        <div>
+                                            <label htmlFor="job-description" className="label">Instructions for the printer</label>
+                                            <textarea id="job-description" value={jobDescription} onChange={(e) => setJobDescription(e.target.value)} rows={3} className="field" placeholder="Colour, double-sided, 2 copies"></textarea>
+                                        </div>
+                                        <div className="grid gap-5 sm:grid-cols-2">
+                                            <div>
+                                                <label htmlFor="pickup-time" className="label">Pickup time</label>
+                                                <input type="datetime-local" id="pickup-time" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} className="field" />
+                                            </div>
+                                            <div>
+                                                <label htmlFor="customer-contact" className="label">Your phone number</label>
+                                                <input type="tel" id="customer-contact" value={customerContact} onChange={(e) => setCustomerContact(e.target.value)} className="field" placeholder="0801 234 5678" autoComplete="tel" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {isUploading && (
+                                    <div aria-live="polite">
+                                        <div className="flex justify-between mb-1.5 text-sm text-slate-600 dark:text-slate-300">
+                                            <span>Uploading</span>
+                                            <span className="num">{overallProgress}%</span>
+                                        </div>
+                                        <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
+                                            <div className="h-full rounded-full bg-blue-600 origin-left transition-transform duration-300" style={{ transform: `scaleX(${overallProgress / 100})` }} />
+                                        </div>
+                                    </div>
+                                )}
+
+                                <DrawCheckbox
+                                    checked={acceptedTerms}
+                                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                                    disabled={isUploading}
+                                    label={<span className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">
+                                        I agree to the <Link to="/terms" target="_blank" className="underline underline-offset-2 text-slate-900 dark:text-white">Terms</Link> and understand the <Link to="/privacy" target="_blank" className="underline underline-offset-2 text-slate-900 dark:text-white">Privacy Policy</Link>. Only this printer can open my files, and they are deleted {RETENTION.JOB_HOURS} hours after upload.
+                                    </span>}
+                                />
+
+                                <div className="flex items-center justify-between gap-3 pt-1">
+                                    {jobType === 'Remote' ? (
+                                        <a href={`tel:${printer.phoneNumber}`} className="btn btn-secondary" aria-label="Call the printer">
+                                            <PhoneIcon className="w-[18px] h-[18px]" /> Call
+                                        </a>
+                                    ) : <span />}
+                                    <FoldSend
+                                        label="Send to Printer"
+                                        pendingLabel="Sending"
+                                        successLabel="Sent"
+                                        retryLabel="Try again"
+                                        onSend={async () => { const ok = await handleBatchUpload(); if (!ok) throw new Error('Upload failed'); }}
+                                        onSuccess={() => window.setTimeout(() => setSent(true), 400)}
+                                        disabled={!canSend && !isUploading}
+                                        background="#2563eb"
+                                        color="#ffffff"
+                                        successColor="#16a34a"
+                                        errorColor="#dc2626"
+                                        width={220}
+                                        height={48}
+                                        radius={12}
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </section>
                 </div>
             </main>
 
             <PillNav printerId={printerId} />
-
             <Footer />
 
             <FilePreviewModal
@@ -787,9 +817,7 @@ const CustomerPage: React.FC = () => {
                     setIsPreviewModalOpen(false);
                     setUploadableFiles([]);
                 }}
-                onConfirm={() => {
-                    setIsPreviewModalOpen(false);
-                }}
+                onConfirm={() => setIsPreviewModalOpen(false)}
                 file={selectedFile}
             />
         </div>

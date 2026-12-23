@@ -123,7 +123,7 @@ const StorageManager: React.FC = () => {
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <UploadCloudIcon className="w-8 h-8 text-blue-500" />
                         Storage Manager
                     </h1>
@@ -172,11 +172,11 @@ const StorageManager: React.FC = () => {
                                         className="rounded text-blue-600 focus:ring-blue-500"
                                     />
                                 </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">File Name</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Size</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Type</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Uploaded</th>
-                                <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">File Name</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Size</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Type</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500">Uploaded</th>
+                                <th className="px-6 py-3 text-right text-xs font-medium text-slate-500">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 dark:divide-slate-700">

@@ -93,7 +93,7 @@ const VendorManager: React.FC = () => {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Vendor Directory & Governance</h1>
+                    <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Vendor Directory & Governance</h1>
                     <p className="text-slate-500 dark:text-slate-400 text-sm">Manage, verify, and monitor all print shops.</p>
                 </div>
                 <div className="relative w-full sm:w-64">
@@ -113,10 +113,10 @@ const VendorManager: React.FC = () => {
                     <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
                         <thead className="bg-slate-50 dark:bg-slate-700/50">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-white uppercase tracking-wider">Vendor</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-white uppercase tracking-wider">Contact</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-white uppercase tracking-wider">Status</th>
-                                <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 dark:text-white uppercase tracking-wider">Actions</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-white">Vendor</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-white">Contact</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-white">Status</th>
+                                <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 dark:text-white">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
@@ -129,7 +129,7 @@ const VendorManager: React.FC = () => {
                                     <tr key={printer.$id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <div className="flex items-center">
-                                                <div className="h-10 w-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-bold">
+                                                <div className="h-10 w-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-semibold">
                                                     {printer.fullName?.charAt(0) || '?'}
                                                 </div>
                                                 <div className="ml-4">
@@ -222,7 +222,7 @@ const VendorManager: React.FC = () => {
                                 }`}>
                                 <AlertTriangleIcon className="w-6 h-6" />
                             </div>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white capitalize">
+                            <h3 className="text-lg font-semibold text-slate-900 dark:text-white capitalize">
                                 {confirmation.action} Printer?
                             </h3>
                         </div>

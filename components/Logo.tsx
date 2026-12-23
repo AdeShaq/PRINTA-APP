@@ -1,63 +1,25 @@
 import React from 'react';
 
-export const LogoFull: React.FC<{ className?: string }> = ({ className }) => (
-    <svg 
-        viewBox="0 0 336 54" 
-        xmlns="http://www.w3.org/2000/svg" 
-        className={className} 
-        aria-label="PRINTA Logo"
-        role="img"
-    >
-        <defs>
-            <filter id="blue-glow" x="-20%" y="-20%" width="140%" height="140%">
-                <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#3B82F6" floodOpacity="0.7"/>
-                <feDropShadow dx="0" dy="1" stdDeviation="1" floodColor="#3B82F6" floodOpacity="1"/>
-            </filter>
-        </defs>
-        <text 
-            x="50%" 
-            y="50%" 
-            dy=".35em" 
-            textAnchor="middle" 
-            fontFamily="Space Grotesk, sans-serif" 
-            fontSize="58" 
-            fontWeight="bold" 
-            className="fill-current text-slate-800 dark:text-white"
-            filter="url(#blue-glow)"
-            letterSpacing="-0.02em"
-        >
-            PRINTA
-        </text>
-    </svg>
+// PRINTA's mark: an ink tile with the blue P. Flat, no glow.
+const Mark: React.FC<{ size: number }> = ({ size }) => (
+  <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden="true" className="shrink-0">
+    <rect width="60" height="60" rx="14" className="fill-slate-900 dark:fill-white" />
+    <path d="M21 15H32C36.4183 15 40 18.5817 40 23C40 27.4183 36.4183 31 32 31H27V45H21V15Z" fill="#3B82F6" />
+  </svg>
 );
 
-export const LogoNavbar: React.FC<{ className?: string }> = ({ className }) => (
-    <svg 
-        viewBox="0 0 231 62" 
-        xmlns="http://www.w3.org/2000/svg" 
-        className={className}
-        aria-label="PRINTA Logo"
-        role="img"
-    >
-        <g clipPath="url(#clip0_105_2)">
-            <rect width="60" height="60" rx="12" className="fill-current text-slate-800 dark:text-white"/>
-            <path d="M19 16H30C33.3137 16 36 18.6863 36 22C36 25.3137 33.3137 28 30 28H24V44H19V16Z" fill="#3B82F6"/>
-            <text 
-                x="80" 
-                y="31" 
-                dy=".3em"
-                fontFamily="Space Grotesk, sans-serif" 
-                fontSize="36" 
-                fontWeight="bold" 
-                className="fill-current text-slate-800 dark:text-white"
-            >
-                PRINTA
-            </text>
-        </g>
-        <defs>
-            <clipPath id="clip0_105_2">
-                <rect width="231" height="62"/>
-            </clipPath>
-        </defs>
-    </svg>
+/** Mark and wordmark, for the home and sign-in screens. */
+export const LogoFull: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <span role="img" aria-label="PRINTA" className={`inline-flex items-center gap-3 ${className}`}>
+    <Mark size={40} />
+    <span className="text-[28px] leading-none font-semibold tracking-tight text-slate-900 dark:text-white">PRINTA</span>
+  </span>
+);
+
+/** Compact mark and wordmark, for headers. */
+export const LogoNavbar: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <span role="img" aria-label="PRINTA" className={`inline-flex items-center gap-2.5 ${className}`}>
+    <Mark size={28} />
+    <span className="text-lg leading-none font-semibold tracking-tight text-slate-900 dark:text-white">PRINTA</span>
+  </span>
 );

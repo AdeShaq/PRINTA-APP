@@ -42,7 +42,7 @@ const BroadcastManager: React.FC = () => {
 
         try {
             await sendBroadcast(message, type);
-            toast.success("Broadcast sent to all vendors!");
+            toast.success("Broadcast sent to all printers");
             setMessage('');
             loadBroadcasts();
         } catch (error: any) {
@@ -77,7 +77,7 @@ const BroadcastManager: React.FC = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                     <MegaphoneIcon className="w-8 h-8 text-blue-500" />
                     Megaphone (Broadcasts)
                 </h1>
@@ -142,7 +142,7 @@ const BroadcastManager: React.FC = () => {
                                         <div className="flex items-center gap-2 mb-1">
                                             {b.type === 'alert' && <AlertTriangleIcon className="w-4 h-4" />}
                                             {b.type === 'info' && <InfoIcon className="w-4 h-4" />}
-                                            <span className="font-bold text-xs uppercase tracking-wider">{b.type}</span>
+                                            <span className="font-semibold text-xs">{b.type}</span>
                                             {!b.active && <span className="text-xs bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded-full dark:text-slate-300">Expired</span>}
                                         </div>
                                         <p className="text-sm font-medium">{b.message}</p>

@@ -31,7 +31,7 @@ const SystemHealthPage: React.FC = () => {
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <ActivityIcon className="w-8 h-8 text-blue-500" />
                         System Pulse
                     </h1>
@@ -53,19 +53,19 @@ const SystemHealthPage: React.FC = () => {
                     <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-4 ${getStatusColor(health?.status)}`}>
                         <ActivityIcon className="w-12 h-12" />
                     </div>
-                    <h2 className="text-3xl font-bold text-slate-900 dark:text-white capitalize">{health?.status || 'Unknown'}</h2>
+                    <h2 className="text-3xl font-semibold text-slate-900 dark:text-white capitalize">{health?.status || 'Unknown'}</h2>
                     <p className="text-slate-500 dark:text-slate-400 mt-2">Overall System Status</p>
 
                     <div className="mt-8 grid grid-cols-2 gap-8 w-full max-w-sm">
                         <div className="text-center">
-                            <p className="text-sm text-slate-400 uppercase tracking-wider font-semibold">Latency</p>
-                            <p className={`text-2xl font-bold ${health && health.latency < 500 ? 'text-green-500' : 'text-amber-500'}`}>
+                            <p className="text-sm text-slate-400 font-semibold">Latency</p>
+                            <p className={`text-2xl font-semibold ${health && health.latency < 500 ? 'text-green-500' : 'text-amber-500'}`}>
                                 {health?.latency ?? '--'} ms
                             </p>
                         </div>
                         <div className="text-center">
-                            <p className="text-sm text-slate-400 uppercase tracking-wider font-semibold">Uptime</p>
-                            <p className="text-2xl font-bold text-blue-500">99.9%</p>
+                            <p className="text-sm text-slate-400 font-semibold">Uptime</p>
+                            <p className="text-2xl font-semibold text-blue-500">99.9%</p>
                         </div>
                     </div>
                 </div>
@@ -79,7 +79,7 @@ const SystemHealthPage: React.FC = () => {
                                 <ActivityIcon className="w-6 h-6" />
                             </div>
                             <div>
-                                <h3 className="font-bold text-slate-900 dark:text-white">Client Connectivity</h3>
+                                <h3 className="font-semibold text-slate-900 dark:text-white">Client Connectivity</h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">{health?.clientInfo?.online ? 'Connected to Internet' : 'Offline Mode'}</p>
                             </div>
                         </div>
@@ -90,7 +90,7 @@ const SystemHealthPage: React.FC = () => {
 
                     <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
                         <div className="flex justify-between items-center mb-2">
-                            <h3 className="font-bold text-slate-900 dark:text-white">Bucket Status</h3>
+                            <h3 className="font-semibold text-slate-900 dark:text-white">Bucket Status</h3>
                             <span className={`text-xs px-2 py-1 rounded-full ${health?.storage ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}`}>
                                 {health?.storage ? 'Active' : 'Error'}
                             </span>
@@ -109,7 +109,7 @@ const SystemHealthPage: React.FC = () => {
                             </div>
                             <div>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">24h Admin Actions</p>
-                                <p className="text-2xl font-bold text-slate-900 dark:text-white">{health?.dailyActions || 0}</p>
+                                <p className="text-2xl font-semibold text-slate-900 dark:text-white">{health?.dailyActions || 0}</p>
                             </div>
                         </div>
                     </div>
@@ -165,7 +165,7 @@ const SystemHealthPage: React.FC = () => {
             {/* Latency History Chart */}
             <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
                 <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Response Time History (Last 20 checks)</h3>
+                    <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400">Response Time History (Last 20 checks)</h3>
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-white">
                         <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-400"></span> <span>&lt; 1s</span></div>
                         <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400"></span> <span>&gt; 1s</span></div>
@@ -185,7 +185,7 @@ const SystemHealthPage: React.FC = () => {
                         {history.length > 0 ? history.map((val, i) => (
                             <div key={i} className="flex-1 flex flex-col justify-end group relative h-full">
                                 <div
-                                    className={`w-full rounded-t-sm transition-all duration-500 ${val < 1000 ? 'bg-blue-400 dark:bg-blue-600' : 'bg-amber-400 dark:bg-amber-600'} hover:opacity-80`}
+                                    className={`w-full rounded-t-sm transition-colors duration-500 ${val < 1000 ? 'bg-blue-400 dark:bg-blue-600' : 'bg-amber-400 dark:bg-amber-600'} hover:opacity-80`}
                                     style={{ height: `${Math.min(100, (val / 2000) * 100)}%` }} // Normalized to 2000ms max
                                 >
                                     {/* Tooltip */}
