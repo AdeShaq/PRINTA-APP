@@ -7,10 +7,9 @@
 | Guidelines book (19 pages) | `PRINTA-brand-guidelines.pdf`, pages as PNG in `pages/` |
 | Logo files | `logo/`: tile on light, tile on ink, one-colour ink and white, lockups |
 | Mockups (renders, not photos) | `mockups/`: counter poster, stickers, phone and pickup pass, campus wall, shop sign, mug |
-| Social series | `social/feed/` 5 posts, 1080 x 1350, each a different idea: three print processes, the shop notice, the stamp, the project cover, one queue |
-| Stories | `social/stories/` 1080 x 1920 |
-| Print | `print/`: counter test page and wall notice with tear-off tabs, A4 at 300 dpi, both with the real QR |
-| Series source and rules | `series/` (`series.md` holds the constants and the plan; `series.js` builds every piece) |
+| Social | `social/feed/` 5 posts (1080 x 1350) and `social/stories/` 2 stories (1080 x 1920): generated photography and 3D renders, type and logo set on top |
+| Print | `print/PRINTA-counter-poster-A4.png`, with the real, tested QR |
+| Source | `photo/` (`photo.js` builds every piece; `photo/img/` holds the generated images) |
 | Every value | `brand.js` (colours, type, voice, lines) |
 | Fonts | `assets/`: Space Grotesk and JetBrains Mono, both SIL Open Font License |
 
@@ -30,11 +29,14 @@ Needs Node 22, Chrome and ffmpeg. `S` is the brand-identity skill's `scripts` fo
 node $S/render.mjs still guidelines.html --at 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 --size 1920x1080 --out pages
 node $S/pdf.mjs "pages/t*.png" --out PRINTA-brand-guidelines.pdf
 node $S/render.mjs still mockups.html --at 0,1,2,3,4,5 --size 1920x1200 --out mockups
-# series: run inside series/
+# social and print: run inside photo/
 node $S/render.mjs still post.html --at 100,101,102,103,104 --size 1080x1350 --out out/post
 node $S/render.mjs still story.html --at 100,101 --size 1080x1920 --out out/story
-node $S/render.mjs still print.html --at 100,101 --size 2480x3508 --out out/print
+node $S/render.mjs still print.html --at 100 --size 2480x3508 --out out/print
 ```
 
 ## Before anything goes to a printer
 These are screen files. A printer needs bleed (usually 3 mm), dielines for round stickers, and CMYK or spot colours matched to these hex values. Ask them for a proof. `K7P-29Q` and `Final_Project_Ch3.pdf` are sample values, not a real shop or customer.
+
+## About the images
+The photos and renders in `photo/img/` were generated with Unicorn Studio's image model (1K resolution). The people, shops and objects in them are illustrative, not real customers or a real shop. At A4 the photo area is upscaled about 2.8 times and looks soft up close; the type, logo and QR are sharp because they are set in code. For large prints, regenerate the images at a higher resolution or use real photography.
