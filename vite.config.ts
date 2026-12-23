@@ -49,7 +49,7 @@ export default defineConfig(() => {
       ),
     },
     build: {
-      // The QR poster (jsPDF + html2canvas) is a large chunk, loaded only when a printer opens it.
+      // Some vendor chunks (jsPDF) are large but load only where they are used.
       chunkSizeWarningLimit: 800,
     },
     test: {
