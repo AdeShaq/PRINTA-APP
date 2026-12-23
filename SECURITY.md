@@ -42,3 +42,14 @@ Printers: edit profile, **Export** and **Delete my account** (deletes jobs, rece
 - Never put an Appwrite API key in client code or a `VITE_` variable. Functions use the per-execution dynamic key.
 - `shared/validation.js` is the single source of validation rules; run `npm run sync:functions` after editing it.
 - Keep the CSP in `vercel.json` strict. Run `npm run check` before releasing.
+
+## Password and sign-in protection
+
+| Layer | What it does |
+| --- | --- |
+| Appwrite firewall | Max 20 email/password sign-in attempts per network per 10 minutes, and 5 password-reset requests per 15 minutes (rules `rl-password-signin`, `rl-password-recovery`). Over the limit the server answers 429. |
+| Admin login function | Locks a name or email after repeated failures for 15 minutes, and logs every failure to the audit log. |
+| Device guard (`services/authGuard.ts`) | After 5 wrong passwords on a device, sign-in pauses for 30 s, then 1, 2, 5 and 15 minutes. Errors never say whether the email or the password was wrong. |
+| Password policy | At least 8 characters, not one of the 10,000 most common passwords, no name/email/phone in it, not one of the last 5 used, and not in a known data breach (Have I Been Pwned, k-anonymity). Sign-in with a breached password is refused until it is reset. |
+| Sessions | Expire after 30 days, at most 5 signed-in devices per account, an email alert on each new sign-in, and all sessions end when the password changes. |
+| Attack surface | GraphQL is turned off; only REST and realtime are open. |
